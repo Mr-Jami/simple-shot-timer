@@ -7,6 +7,26 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   // Source contracts only: these do not prove rendered layout or Dynamic Type.
+  test('one Help sheet and inline tip leave the gesture on the guarded timer', () {
+    final watch = File('ios/ShotTimerWatch/ShotTimerWatchApp.swift').readAsStringSync();
+    expect(watch, contains(r'.sheet(isPresented: $model.helpPresented)'));
+    expect(watch, contains('if model.showDoubleTapTip'));
+    expect(watch, contains('Text("Try Double Tap").font(.headline)\n                            .frame(maxWidth: .infinity, alignment: .center)\n                            .multilineTextAlignment(.center)'));
+    expect(watch.indexOf('ForEach(model.resultLines'), lessThan(watch.indexOf('if model.showDoubleTapTip')));
+    expect(watch.indexOf('if model.showDoubleTapTip'), lessThan(watch.indexOf('Label("Help"')));
+    expect(watch, contains('Button("Got it") { model.dismissDoubleTapTip() }'));
+    expect(watch, contains('Button("Learn how")'));
+    expect(watch, contains('scrollTo("doubleTap", anchor: .top)'));
+    expect(watch, contains('struct WatchHelpView: View'));
+    expect(watch, isNot(contains('Button("Close Help")')));
+    expect(watch, isNot(contains('@Environment(\\.dismiss)')));
+    expect(watch, contains('}.buttonStyle(.plain).padding(.top, 16).padding(.bottom, 8)'));
+    expect(watch, contains('VStack(spacing: 6)'));
+    expect('.handGestureShortcut'.allMatches(watch).length, 1);
+    final help = watch.substring(watch.indexOf('struct WatchHelpView: View'));
+    expect(help, isNot(contains('model.send')));
+    expect(help, isNot(contains('performPrimaryAction')));
+  });
   test('status reserves stable primary control space', () {
     final watch =
         File('ios/ShotTimerWatch/ShotTimerWatchApp.swift').readAsStringSync();
