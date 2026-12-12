@@ -14,6 +14,7 @@ import '../models/par_schedule.dart';
 import '../models/shot.dart';
 import '../models/timer_state.dart';
 import '../models/timer_string.dart';
+import '../services/timer_ports.dart';
 import 'history_provider.dart';
 import 'providers.dart';
 import 'settings_provider.dart';
@@ -75,38 +76,54 @@ class TimerNotifier extends Notifier<TimerState> {
   bool _starting = false;
   bool _stopping = false;
   bool _cancelRequested = false;
+  Completer<void>? _startDone, _stopDone;
+
+  bool get canStart =>
+      !_starting &&
+      !_stopping &&
+      (state.phase == TimerPhase.idle || state.phase == TimerPhase.finished);
 
   @override
   TimerState build() {
-    ref.onDispose(_cleanup);
+    final env = ref.read(runEnvironmentProvider);
+    final detector = ref.read(shotSourceProvider);
+    ref.onDispose(() => _cleanup(env, detector));
     return TimerState.idle();
   }
 
-  Future<void> start() async {
+  Future<void> start({Future<bool> Function()? allowed}) async {
     if (_starting || _stopping) return;
     _starting = true;
+    _startDone = Completer<void>();
     _cancelRequested = false;
+    state = state.copyWith(); // Notify readiness before async setup.
     try {
-      await _start();
+      await _start(allowed: allowed);
     } finally {
       _starting = false;
       _cancelRequested = false;
+      _startDone!.complete();
+      state = state.copyWith(); // Publish restored start eligibility.
     }
   }
 
   Future<void> stop() async {
-    if (_stopping) return;
+    if (_stopping) return _stopDone!.future;
     if (_starting) {
       // The countdown is on screen but the mic is still coming up. The
       // start path tears down as soon as its current wait returns.
       _cancelRequested = true;
-      return;
+      return _startDone!.future;
     }
     _stopping = true;
+    _stopDone = Completer<void>();
+    state = state.copyWith();
     try {
       await _stop();
     } finally {
       _stopping = false;
+      _stopDone!.complete();
+      state = state.copyWith(); // Teardown/save has released ownership.
     }
   }
 
@@ -118,10 +135,11 @@ class TimerNotifier extends Notifier<TimerState> {
     state = _idleKeepingCounter().copyWith(error: error);
   }
 
-  Future<void> _start() async {
+  Future<void> _start({Future<bool> Function()? allowed}) async {
     if (state.phase != TimerPhase.idle && state.phase != TimerPhase.finished) {
       return;
     }
+    if (allowed != null && !await allowed()) return;
     final settings = ref.read(settingsProvider);
     final detector = ref.read(shotSourceProvider);
     if (!await detector.hasPermission()) {
@@ -167,6 +185,10 @@ class TimerNotifier extends Notifier<TimerState> {
     // tap, and the check only decides whether a one-line notice is shown.
     unawaited(_checkBeepAudible());
 
+    if (_cancelRequested || (allowed != null && !await allowed())) {
+      await _abortStart();
+      return;
+    }
     // Subscribe to detections first so the stream is ready when the beep fires.
     _detectionSub = detector.events.listen(_onDetection);
     // And to beep-onset events, so we can rebase t=0 onto the audible beep.
@@ -190,7 +212,7 @@ class TimerNotifier extends Notifier<TimerState> {
       await _abortStart(error: 'errors.micStartFailed');
       return;
     }
-    if (_cancelRequested) {
+    if (_cancelRequested || (allowed != null && !await allowed())) {
       await _abortStart();
       return;
     }
@@ -244,7 +266,8 @@ class TimerNotifier extends Notifier<TimerState> {
       shots: shots,
       // Capture par-mode structure so the review screen can reconstruct the
       // exact drill the user ran (par duration, repeats, interval).
-      parRepeatCount: _runMode == DrillMode.par ? settings.parRepeatCount : null,
+      parRepeatCount:
+          _runMode == DrillMode.par ? settings.parRepeatCount : null,
       parIntervalMs: _runMode == DrillMode.par ? settings.parIntervalMs : null,
     );
 
@@ -284,7 +307,9 @@ class TimerNotifier extends Notifier<TimerState> {
   }
 
   void reset() {
-    _cleanup();
+    // Finished runs have already released capture. A second, unawaited stop
+    // could finish after the next start and tear down that new run instead.
+    if (!canStart) return;
     _pendingDraft = null;
     state = _idleKeepingCounter();
   }
@@ -307,8 +332,7 @@ class TimerNotifier extends Notifier<TimerState> {
         ? _clock.elapsedMilliseconds - _cycleStartClockMs
         : (state.shots.isEmpty
             ? 0
-            : state.shots.last.timeMs +
-                _snapshot.echoFilterMs.clamp(20, 1000));
+            : state.shots.last.timeMs + _snapshot.echoFilterMs.clamp(20, 1000));
     // Inherit the last shot's cycle for post-run additions (so a manual
     // add after the run still groups under the same cycle); use the live
     // cycle counter during a run.
@@ -383,8 +407,7 @@ class TimerNotifier extends Notifier<TimerState> {
         if (i != index) state.shots[i],
     ];
     final reindexed = [
-      for (var i = 0; i < updated.length; i++)
-        updated[i].copyWith(index: i),
+      for (var i = 0; i < updated.length; i++) updated[i].copyWith(index: i),
     ];
     state = state.copyWith(shots: reindexed);
     if (state.phase == TimerPhase.finished && state.savedStringId != null) {
@@ -649,8 +672,8 @@ class TimerNotifier extends Notifier<TimerState> {
     if (_latencyEstimateMs != _snapshot.beepLatencyEstimateMs) {
       // Persist what this run learned about the output route, once.
       unawaited(ref.read(settingsProvider.notifier).update(
-        (c) => c.copyWith(beepLatencyEstimateMs: _latencyEstimateMs),
-      ));
+            (c) => c.copyWith(beepLatencyEstimateMs: _latencyEstimateMs),
+          ));
     }
     // Not awaited: nothing depends on the cancel completing, and a broadcast
     // subscription's cancel future resolves outside the caller's zone.
@@ -672,7 +695,7 @@ class TimerNotifier extends Notifier<TimerState> {
     _signalTimers.clear();
   }
 
-  void _cleanup() {
+  void _cleanup(RunEnvironment env, ShotSource detector) {
     _beepTimer?.cancel();
     _tickTimer?.cancel();
     _onsetTimeoutTimer?.cancel();
@@ -691,10 +714,9 @@ class TimerNotifier extends Notifier<TimerState> {
       ..stop()
       ..reset();
     // Best-effort release of everything the run held; ignore failures.
-    final env = ref.read(runEnvironmentProvider);
     env.setKeepAwake(false).catchError((_) {});
     env.setForeground(false).catchError((_) {});
-    ref.read(shotSourceProvider).stop().catchError((_) {});
+    detector.stop().catchError((_) {});
   }
 }
 

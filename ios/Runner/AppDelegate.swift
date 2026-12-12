@@ -10,6 +10,7 @@ import UIKit
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   // The video feature's channels (lib/services/video/), kept for the app's
   // lifetime.
+  private var watchBridge: WatchBridge?
   private var clipAudio: ClipAudioChannel?
   private var clipFiles: ClipFilesChannel?
   private var clipExport: ClipExportChannel?
@@ -64,6 +65,7 @@ import UIKit
     }
 
     let messenger = engineBridge.applicationRegistrar.messenger()
+    watchBridge = WatchBridge(messenger: messenger)
     clipAudio = ClipAudioChannel(messenger: messenger)
     clipFiles = ClipFilesChannel(messenger: messenger)
     clipExport = ClipExportChannel(messenger: messenger)
