@@ -11,6 +11,7 @@ import '../models/enums.dart';
 import '../providers/settings_provider.dart';
 import '../providers/timer_provider.dart';
 import '../services/video/clip_audio_source.dart';
+import '../services/watch_link.dart';
 import '../utils/motion.dart';
 import '../widgets/app_navigation_bar.dart';
 import '../widgets/flash_overlay.dart';
@@ -37,11 +38,55 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell> {
   int _index = 0;
+  WatchLink? _watch;
+
+  @override
+  void initState() {
+    super.initState();
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      _watch = WatchLink(
+        read: () => ref.read(timerProvider),
+        runKeepAwake: () =>
+            ref.read(settingsProvider).keepScreenAwake &&
+            (ref.read(timerProvider).phase == TimerPhase.running ||
+                ref.read(timerProvider).phase == TimerPhase.countdown),
+        start: () => ref
+            .read(timerProvider.notifier)
+            .start(allowed: () => _watch!.ready()),
+        stop: () => ref.read(timerProvider.notifier).stop(),
+        canStart: () => ref.read(timerProvider.notifier).canStart,
+        screenReady: () =>
+            mounted &&
+            _index == 0 &&
+            (ModalRoute.of(context)?.isCurrent ?? false),
+      );
+      // listenManual is owned by this ConsumerState and closed on unmount.
+      ref.listenManual(timerProvider, (_, __) => _watch?.stateChanged());
+      ref.listenManual(settingsProvider, (_, __) => _watch?.stateChanged());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // ModalRoute.isCurrent registers a dependency: push/pop changes readiness.
+    ModalRoute.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _watch?.stateChanged();
+    });
+  }
+
+  @override
+  void dispose() {
+    _watch?.dispose();
+    super.dispose();
+  }
 
   void _select(int index) {
     if (index == _index) return;
     if (_index == 0) ref.read(timerProvider.notifier).resetIfFinished();
     setState(() => _index = index);
+    _watch?.stateChanged();
   }
 
   @override
