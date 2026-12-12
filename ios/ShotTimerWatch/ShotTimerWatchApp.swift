@@ -28,6 +28,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     @Published var pending: String?
     @Published private(set) var pendingAction: String?
     @Published var showRetry = false
+    @Published var helpPresented = false
     private var connectingSince = Date()
     var connecting: Bool { active && !fresh && !showRetry }
     func updateConnection(now: Date = Date()) {
@@ -77,16 +78,34 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
     var canStop: Bool {
-        active && fresh && WCSession.default.isReachable && pending == nil
+        !helpPresented && active && fresh && WCSession.default.isReachable && pending == nil
             && state["ready"] as? Bool == true && ["countdown", "running"].contains(phase)
     }
     var canStart: Bool {
         WatchDisplay.canStart(phase: phase,
                               ready: state["ready"] as? Bool == true && state["canStart"] as? Bool == true,
-                              fresh: active && fresh && WCSession.default.isReachable, pending: pending != nil)
+                              fresh: !helpPresented && active && fresh && WCSession.default.isReachable, pending: pending != nil)
     }
-    override init() {
+    // Onboarding lasts for the app data lifetime, across launches and upgrades.
+    private let defaults: UserDefaults
+    private static let tipOfferedKey = "doubleTapTipOffered"
+    private static let tipDismissedKey = "doubleTapTipDismissed"
+    @Published private(set) var tipOffered = false
+    @Published private(set) var tipDismissed = false
+    private var observedRunning = false
+    private var completedObservedRun = false
+    var showDoubleTapTip: Bool {
+        tipOffered && !tipDismissed && phase == "finished" && canStart
+    }
+    func dismissDoubleTapTip() {
+        tipDismissed = true
+        defaults.set(true, forKey: Self.tipDismissedKey)
+    }
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         super.init()
+        tipOffered = defaults.bool(forKey: Self.tipOfferedKey)
+        tipDismissed = defaults.bool(forKey: Self.tipDismissedKey)
         WCSession.default.delegate = self
         WCSession.default.activate()
         ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -115,6 +134,28 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         showRetry = false
         if transportError { error = ""; transportError = false }
         reconcileReadinessError()
+        // Informational run history survives wrist sleep and transport gaps.
+        // Both observations must still pass the freshness guards above; this
+        // never enables commands or infers a run from an initial finished cache.
+        if phase == "preparing" && pendingAction == "stop" {
+            // WatchBridge masks the running/finished phase during STOP teardown.
+            // Preserve tip history only; readiness still blocks every command.
+        } else if state["ready"] as? Bool != true {
+            observedRunning = false
+            completedObservedRun = false
+        } else if phase == "running" {
+            observedRunning = true
+        } else if phase == "finished" {
+            completedObservedRun = completedObservedRun || observedRunning
+            observedRunning = false
+        } else {
+            observedRunning = false
+            completedObservedRun = false
+        }
+        if completedObservedRun && phase == "finished" && canStart && !tipDismissed && !tipOffered {
+            tipOffered = true
+            defaults.set(true, forKey: Self.tipOfferedKey)
+        }
     }
     func send(_ action: String) {
         guard active, pending == nil else { return }
@@ -192,6 +233,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
 
 struct WatchTimerView: View {
     @ObservedObject var model: WatchModel
+    @State private var helpAtDoubleTap = false
     @ScaledMetric(relativeTo: .title2) private var statusHeight: CGFloat = 36
     private var isContextualStatus: Bool {
         ["Check iPhone connection", "Open Shot Timer app on iPhone."].contains(model.status)
@@ -241,6 +283,29 @@ struct WatchTimerView: View {
                     Text("Results (stale)").foregroundStyle(.orange).font(.caption)
                 }
                 ForEach(model.resultLines, id: \.self) { Text($0) }
+                if model.showDoubleTapTip {
+                    VStack(alignment: .center, spacing: 6) {
+                        Text("Try Double Tap").font(.headline)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .multilineTextAlignment(.center)
+                        Text("Raise your wrist, then tap your thumb and index finger together twice to start or stop.")
+                            .font(.caption)
+                        Button("Got it") { model.dismissDoubleTapTip() }
+                        Button("Learn how") {
+                            helpAtDoubleTap = true
+                            model.helpPresented = true
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 8)
+                }
+                Button {
+                    helpAtDoubleTap = false
+                    model.helpPresented = true
+                } label: {
+                    Label("Help", systemImage: "info.circle").font(.caption)
+                }.buttonStyle(.plain).padding(.top, 16).padding(.bottom, 8)
                 if !model.error.isEmpty { Text(model.error).font(.caption).foregroundStyle(.orange) }
                 if let error = model.state["error"] as? String, !error.isEmpty {
                     Text("Phone: \(error)").font(.caption).foregroundStyle(.orange)
@@ -250,6 +315,34 @@ struct WatchTimerView: View {
                 }
             }.monospacedDigit()
         }
+        .sheet(isPresented: $model.helpPresented) {
+            WatchHelpView(atDoubleTap: helpAtDoubleTap)
+        }
+    }
+}
 
+struct WatchHelpView: View {
+    let atDoubleTap: Bool
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Using the watch").font(.headline)
+                    Text("START uses the delay selected on iPhone. STOP during countdown cancels it and STOP while running finishes the run.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Double Tap").font(.headline)
+                        Text("Raise your wrist and tap your thumb and index finger together twice. On a supported Apple Watch, Double Tap activates the current eligible START or STOP button. You can always tap the screen instead.")
+                        Text("Check Settings on Apple Watch: Gestures → Double Tap. On some watchOS versions, look under Tap Gestures. Availability and wording depend on your watch and watchOS. This app does not automatically enable the setting.")
+                    }.id("doubleTap")
+                    Text("Keep iPhone ready").font(.headline)
+                    Text("Leave iPhone awake and unlocked with Shot Timer in the foreground and the Timer tab visible.")
+                    Text("Listen to iPhone").font(.headline)
+                    Text("The phone plays the beep and detects shots. The watch only controls the timer and displays the results.")
+                }.font(.caption).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .onAppear {
+                if atDoubleTap { reader.scrollTo("doubleTap", anchor: .top) }
+            }
+        }
     }
 }

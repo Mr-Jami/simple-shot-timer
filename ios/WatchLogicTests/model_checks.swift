@@ -1,10 +1,21 @@
 import Foundation
+var testSuites: [String] = []
+func freshDefaults() -> UserDefaults {
+    let name = "WatchModelTests.\(UUID().uuidString)"
+    testSuites.append(name)
+    let defaults = UserDefaults(suiteName: name)!
+    defaults.removePersistentDomain(forName: name)
+    return defaults
+}
+defer {
+    for name in testSuites { UserDefaults(suiteName: name)!.removePersistentDomain(forName: name) }
+}
 func drain() { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
 func snapshot(_ phase: String, sent: Double = Date().timeIntervalSince1970) -> [String: Any] {
     ["phase": phase, "ready": true, "canStart": true, "sent": sent, "observed": sent, "count": 1, "first": 2210, "total": 2210]
 }
 // UI placeholders must not create phone observations or freshness.
-let results = WatchModel()
+let results = WatchModel(defaults: freshDefaults())
 let placeholders = ["Shots 0", "First —", "Total —"]
 assert(results.resultLines == placeholders, "No snapshot still shows three separate result lines")
 assert(results.state.isEmpty && !results.fresh, "Rendering cannot fabricate a fresh observation")
@@ -27,7 +38,7 @@ assert(results.resultLines == placeholders, "Metrics alone do not invent a shot 
 results.state = ["count": 0]
 assert(results.resultLines == placeholders, "Reset removes prior results even while stale")
 // Exercise actual snapshot acceptance, completion, disconnect and a new run.
-let lifecycle = WatchModel()
+let lifecycle = WatchModel(defaults: freshDefaults())
 lifecycle.active = true
 assert(lifecycle.status == "Connecting…" && lifecycle.resultLines == placeholders)
 assert(!lifecycle.resultsAreStale && lifecycle.state.isEmpty && !lifecycle.fresh)
@@ -59,7 +70,7 @@ lifecycle.fresh = false
 assert(!lifecycle.resultsAreStale, "No measured results in this run to mark stale")
 results.state = ["count": 2, "first": NSNull(), "total": -1, "split": -1]
 assert(results.resultLines == ["Shots 2", "First —", "Total —"])
-let recovery = WatchModel()
+let recovery = WatchModel(defaults: freshDefaults())
 recovery.active = true
 let opened = Date()
 assert(recovery.status == "Connecting…" && !recovery.showRetry)
@@ -104,7 +115,7 @@ assert(recovery.showRetry && !recovery.fresh, "Cached state cannot hide recovery
 recovery.session(WCSession.default, didReceiveMessage: snapshot("idle"))
 drain()
 assert(!recovery.showRetry)
-let model = WatchModel()
+let model = WatchModel(defaults: freshDefaults())
 model.active = true
 WCSession.default.isReachable = false
 model.send("sync")
@@ -240,7 +251,7 @@ assert(model.showRetry && model.status == "Check iPhone connection")
 // Readiness rejections are contextual, not permanent command failures.
 for instruction in ["Keep iPhone unlocked with app open.", "Open Timer on iPhone.", "Open Shot Timer app on iPhone."] {
     for phase in ["idle", "countdown", "running", "finished"] {
-        let recovered = WatchModel()
+        let recovered = WatchModel(defaults: freshDefaults())
         recovered.active = true
         recovered.send("sync")
         var notReady = snapshot("idle")
@@ -265,4 +276,183 @@ for instruction in ["Keep iPhone unlocked with app open.", "Open Timer on iPhone
         assert(recovered.error.isEmpty, "Late readiness rejection must not override current ready state")
     }
 }
-print("Watch model recovery and primary control checks passed")
+// An accepted running -> finished observation qualifies, including zero shots.
+let tipDefaults = freshDefaults()
+let tip = WatchModel(defaults: tipDefaults)
+tip.active = true
+func observeTip(_ phase: String, ready: Bool = true, canStart: Bool = true) {
+    var value = snapshot(phase)
+    value["count"] = 0
+    value["ready"] = ready
+    value["canStart"] = canStart
+    tip.session(WCSession.default, didReceiveMessage: value)
+    drain()
+}
+assert(!tip.showDoubleTapTip)
+var staleFinish = snapshot("finished")
+staleFinish["observed"] = Date().timeIntervalSince1970 - 10
+tip.session(WCSession.default, didReceiveMessage: staleFinish)
+drain()
+assert(!tip.tipOffered && !tip.fresh)
+observeTip("idle")
+tip.send("start")
+WCSession.default.reply?(["accepted": false, "error": "Start cancelled.", "state": snapshot("idle")])
+drain()
+assert(!tip.tipOffered && !tip.showDoubleTapTip, "Failed start does not qualify")
+observeTip("finished")
+assert(!tip.showDoubleTapTip, "Initial finished snapshot is not a completed observed session")
+observeTip("countdown")
+observeTip("finished")
+assert(!tip.showDoubleTapTip, "Cancelled countdown is not a run")
+observeTip("running", canStart: false)
+assert(!tip.showDoubleTapTip)
+observeTip("finished")
+assert(tip.showDoubleTapTip, "Phone or watch operated zero-shot run qualifies")
+let reopenedTip = WatchModel(defaults: tipDefaults)
+reopenedTip.active = true
+assert(!reopenedTip.showDoubleTapTip, "Persisted offer still requires fresh eligible results")
+reopenedTip.session(WCSession.default, didReceiveMessage: snapshot("finished"))
+drain()
+assert(reopenedTip.tipOffered && !reopenedTip.tipDismissed && reopenedTip.showDoubleTapTip, "Earned offer survives relaunch with fresh finished results")
+reopenedTip.dismissDoubleTapTip()
+assert(!reopenedTip.showDoubleTapTip)
+let dismissedTip = WatchModel(defaults: tipDefaults)
+dismissedTip.active = true
+dismissedTip.session(WCSession.default, didReceiveMessage: snapshot("finished"))
+drain()
+assert(!dismissedTip.showDoubleTapTip, "Dismissal survives relaunch")
+// Help covering an active scene must block both gesture and direct commands.
+for phase in ["idle", "countdown", "running", "finished"] {
+    observeTip(phase)
+    tip.helpPresented = true
+    let count = WCSession.default.messages.count
+    assert(!tip.canPerformPrimaryAction && !tip.showDoubleTapTip)
+    tip.performPrimaryAction()
+    tip.send("start")
+    tip.send("stop")
+    assert(WCSession.default.messages.count == count)
+    tip.helpPresented = false
+    assert(tip.canPerformPrimaryAction)
+}
+for reason in ["pending", "stale", "notReady", "countdown", "running"] {
+    observeTip("finished")
+    if reason == "pending" { tip.pending = "test" }
+    if reason == "stale" { tip.fresh = false }
+    if reason == "notReady" { tip.state["ready"] = false }
+    if ["countdown", "running"].contains(reason) { observeTip(reason) }
+    assert(!tip.showDoubleTapTip, "Hide the offer during \(reason)")
+    tip.pending = nil
+}
+// Explicit phone reset/readiness changes cancel an uncompleted observation.
+for interruption in ["idle", "notReady"] {
+    let candidate = WatchModel(defaults: freshDefaults())
+    candidate.active = true
+    candidate.session(WCSession.default, didReceiveMessage: snapshot("running"))
+    drain()
+    var interrupted = snapshot("idle")
+    interrupted["ready"] = interruption != "notReady"
+    candidate.session(WCSession.default, didReceiveMessage: interrupted)
+    drain()
+    candidate.session(WCSession.default, didReceiveMessage: snapshot("finished"))
+    drain()
+    assert(!candidate.showDoubleTapTip && !candidate.tipOffered)
+}
+// A live run may finish on iPhone while the wrist is down.
+let wristDefaults = freshDefaults()
+let wrist = WatchModel(defaults: wristDefaults)
+wrist.active = true
+for _ in 0..<2 {
+    wrist.session(WCSession.default, didReceiveMessage: snapshot("running"))
+    drain()
+    wrist.active = false
+    wrist.session(WCSession.default, didReceiveMessage: snapshot("finished"))
+    drain()
+    let preWakeFinish = snapshot("finished")
+    wrist.active = true
+    wrist.session(WCSession.default, didReceiveMessage: preWakeFinish)
+    drain()
+    assert(!wrist.fresh && !wrist.showDoubleTapTip, "Pre-wake cache cannot show the tip or enable commands")
+    wrist.send("sync")
+    WCSession.default.reply?(["accepted": true, "state": snapshot("finished")])
+    drain()
+    assert(wrist.canStart && wrist.tipOffered && wrist.showDoubleTapTip,
+           "Fresh wake completion must offer the tip after an observed run")
+}
+// Waking while still running can establish a new continuous observation sequence.
+wrist.session(WCSession.default, didReceiveMessage: snapshot("running"))
+drain()
+wrist.session(WCSession.default, didReceiveMessage: snapshot("finished"))
+drain()
+assert(wrist.showDoubleTapTip)
+wrist.active = false
+wrist.active = true
+wrist.session(WCSession.default, didReceiveMessage: snapshot("finished"))
+drain()
+assert(wrist.showDoubleTapTip, "Once earned, wrist lowering does not erase the current-process offer")
+// A transport gap hides controls, but must not erase informational run history.
+let gap = WatchModel(defaults: freshDefaults())
+gap.active = true
+let edgeRun = snapshot("running")
+gap.session(WCSession.default, didReceiveMessage: edgeRun)
+drain()
+gap.fresh = false // Transport invalidated without a new phone observation.
+gap.session(WCSession.default, didReceiveMessage: snapshot("finished"))
+drain()
+assert(gap.showDoubleTapTip, "Fresh finished after a transport gap completes the observed run")
+// WatchBridge masks every in-flight command (including STOP) as preparing/not-ready.
+let stopTip = WatchModel(defaults: freshDefaults())
+stopTip.active = true
+stopTip.session(WCSession.default, didReceiveMessage: snapshot("running"))
+drain()
+stopTip.send("stop")
+var preparing = snapshot("preparing")
+preparing["ready"] = false
+preparing["canStart"] = false
+stopTip.session(WCSession.default, didReceiveMessage: preparing)
+drain()
+assert(!stopTip.showDoubleTapTip && !stopTip.canPerformPrimaryAction)
+WCSession.default.reply?(["accepted": true, "state": snapshot("finished")])
+drain()
+assert(stopTip.showDoubleTapTip, "Bridge STOP preparing push must not erase the observed run")
+// Dismissal lasts through scene changes, sync, Help and subsequent runs.
+wrist.dismissDoubleTapTip()
+wrist.active = false
+wrist.active = true
+wrist.send("sync")
+WCSession.default.reply?(["state": snapshot("finished")])
+drain()
+wrist.helpPresented = true
+wrist.helpPresented = false
+for phase in ["running", "finished"] {
+    wrist.session(WCSession.default, didReceiveMessage: snapshot(phase))
+    drain()
+}
+assert(wrist.tipDismissed && !wrist.showDoubleTapTip)
+let relaunched = WatchModel(defaults: wristDefaults)
+assert(relaunched.tipOffered && relaunched.tipDismissed)
+relaunched.active = true
+relaunched.session(WCSession.default, didReceiveMessage: snapshot("finished"))
+drain()
+assert(!relaunched.showDoubleTapTip)
+for phase in ["running", "finished"] {
+    relaunched.session(WCSession.default, didReceiveMessage: snapshot(phase))
+    drain()
+}
+assert(!relaunched.showDoubleTapTip, "Dismissed tip stays dismissed after relaunch and new runs")
+gap.helpPresented = true
+assert(!gap.showDoubleTapTip)
+gap.helpPresented = false
+assert(gap.showDoubleTapTip, "Learn how does not dismiss the offer")
+// A separate clean app-data domain models a new install, never a new build token.
+let newInstall = WatchModel(defaults: freshDefaults())
+assert(!newInstall.tipOffered && !newInstall.tipDismissed)
+newInstall.active = true
+newInstall.session(WCSession.default, didReceiveMessage: snapshot("finished"))
+drain()
+assert(!newInstall.showDoubleTapTip, "Clean installation cannot earn from initial finished")
+for phase in ["running", "finished"] {
+    newInstall.session(WCSession.default, didReceiveMessage: snapshot(phase))
+    drain()
+}
+assert(newInstall.showDoubleTapTip, "New app data can earn onboarding independently")
+print("Watch model recovery, primary control, modal and install-lifetime tip checks passed")

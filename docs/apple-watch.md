@@ -3,6 +3,52 @@
 Native SwiftUI companion, watchOS 11+. The watch is a remote
 and result display, not a second timer or microphone.
 
+## Help and Double Tap tip
+
+A small **ⓘ Help** below the results opens a scrollable native sheet with
+the system **X** to dismiss. Help covers START/STOP, Double Tap setup, keeping iPhone ready, and the phone’s beep and shot detection. **Learn how**
+opens this same sheet at Double Tap. Help and tip buttons have no primary gesture shortcut;
+while Help covers the timer, the model blocks START/STOP even if the scene is active.
+
+**Try Double Tap** appears inline after results, before Help, only after this watch
+accepts live running then finished phone observations (zero shots qualifies).
+Informational run history survives wrist sleep, disconnect and expired observations;
+commands still require fresh post-wake communication. Explicit idle, new countdown,
+or phone-not-ready observations clear uncompleted history, except the bridge's
+`preparing`/not-ready masking while this watch awaits STOP. Initial finished
+snapshots, cancelled countdowns and failed starts do not qualify by themselves.
+Phone or watch controls can produce the observed run.
+The offer waits for fresh, ready, restart-eligible finished results with no command
+pending, and hides during another run or Help. Offered/dismissed flags persist in
+UserDefaults for the app data lifetime; an offered tip returns with eligible fresh
+finished results across relaunches until **Got it**. **Learn how** does not dismiss it.
+Only the inline title is centered; the explanatory body stays leading-aligned.
+
+This is not a popup and does not auto-scroll: scroll below the results to see it.
+Lowering your wrist can make the watch scene inactive. After an accepted running
+observation, a fresh finished observation after wake now earns the tip. Pre-wake
+cached results cannot earn or display it. This is informational onboarding, not
+proof of a particular run identity: the protocol has no run ID. No command guard
+is relaxed and no command is replayed. Host regression checks reproduce both
+wrist-down completion and the native bridge's STOP/preparing/finished ordering;
+they do not prove installation or rendering on a particular physical watch.
+
+**Once per install** means once per app data lifetime: a clean install starts
+unoffered, while relaunches, upgrades and rebuilds preserve **Got it**. Installing
+the exact same binary over an existing app also retains app data; there is no
+reliable every-install reset here, no build token and no build-phase reset.
+A persisted offer still requires fresh, ready finished results before display;
+a clean install must first observe a completed run. Help remains available.
+Host tests inject isolated UserDefaults suites and clean them up; builds and tests
+do not clear live preferences.
+
+Host checks: `python3 ios/WatchLogicTests/test_model.py` (set `TMPDIR` to a scratch directory).
+
+The signed development build was tested on an Apple Watch Series 10. The
+Double Tap tip, Help navigation and dismissal, and Double Tap Start/Stop worked
+on-device. The upstream PR checkout was also built without signing; that build
+was not installed on the watch.
+
 ## Use
 
 1. On iPhone, allow microphone access and select the drill and delay. Leave the
