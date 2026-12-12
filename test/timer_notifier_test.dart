@@ -6,18 +6,33 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:simple_shot_timer/i18n/app_localizations.dart';
 import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_state.dart';
+import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/app_busy_provider.dart';
+import 'package:simple_shot_timer/providers/history_provider.dart';
 import 'package:simple_shot_timer/providers/mic_access_provider.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
 
+import 'package:simple_shot_timer/screens/main_shell.dart';
+import 'package:simple_shot_timer/services/watch_link.dart';
+
 import 'timer_harness.dart';
+
+class _EmptyHistory extends HistoryNotifier {
+  @override
+  Future<List<TimerString>> build() async => [];
+}
 
 /// Drives a whole run through `TimerNotifier` with fakes behind the four
 /// ports, under FakeAsync so beep delays and save latency are deterministic.
@@ -86,6 +101,225 @@ void main() {
       h.press(add, async);
       expect(added, [false, false, true]);
       expect(h.store.strings.single.shots, hasLength(1));
+    });
+  });
+
+  testWidgets('shell observes phone events and route readiness until disposal',
+      (tester) async {
+    final h = TimerHarness(prefs,
+        overrides: [historyProvider.overrideWith(_EmptyHistory.new)]);
+    await h.container
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(delayMode: DelayMode.instant));
+    final states = <Map<dynamic, dynamic>>[];
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(WatchLink.channel, (call) async {
+      if (call.method == 'state') states.add(call.arguments as Map);
+      return call.method == 'ready' ? true : null;
+    });
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: h.container,
+        child: MaterialApp(
+            navigatorKey: navigator,
+            locale: const Locale('en'),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate
+            ],
+            home: const MainShell())));
+    for (var i = 0; find.byType(MainShell).evaluate().isEmpty && i < 200; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump();
+    }
+    await tester.pump();
+    expect(states.last['ready'], true);
+    navigator.currentState!
+        .push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+    await tester.pump();
+    expect(states.last['ready'], false);
+    navigator.currentState!.pop();
+    await tester.pump();
+    expect(states.last['ready'], true);
+    await h.timer.start();
+    await tester.pump();
+    expect(states.last['phase'], 'running');
+    await h.timer.stop();
+    await tester.pump();
+    expect(states.last['phase'], 'finished');
+    expect(states.last['canStart'], true);
+    await tester.pumpWidget(const SizedBox());
+    final count = states.length;
+    h.timer.reset();
+    await tester.pump(const Duration(seconds: 2));
+    expect(states.length, count,
+        reason: 'unmounted shell owns no subscription or heartbeat');
+    h.container.dispose();
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  test('remote readiness lost before capture prevents microphone launch', () {
+    fakeAsync((async) {
+      final h = TimerHarness(prefs);
+      h.timer.start(allowed: () async => false);
+      async.flushMicrotasks();
+      expect(h.source.startCalls, 0);
+      expect(h.phase, TimerPhase.idle);
+    });
+  });
+
+  test('remote readiness lost during mic setup aborts before beep', () {
+    fakeAsync((async) {
+      final h = TimerHarness(prefs);
+      var allowed = true;
+      h.source.startDelay = const Duration(seconds: 2);
+      h.timer.start(allowed: () async => allowed);
+      async.flushMicrotasks();
+      allowed = false;
+      async.elapse(const Duration(seconds: 3));
+      expect(h.beeps.startBeeps, 0);
+      expect(h.phase, TimerPhase.idle);
+    });
+  });
+
+  testWidgets(
+      'phone and watch commands publish authoritative phases and readiness',
+      (tester) async {
+    final h = TimerHarness(prefs);
+    await h.container
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(delayMode: DelayMode.instant));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final states = <Map<dynamic, dynamic>>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(WatchLink.channel, (call) async {
+      if (call.method == 'state') states.add(call.arguments as Map);
+      return call.method == 'ready' ? true : null;
+    });
+    final link = WatchLink(
+      read: () => h.container.read(timerProvider),
+      start: () => h.timer.start(),
+      stop: () => h.timer.stop(),
+      screenReady: () => true,
+      canStart: () => h.timer.canStart,
+    );
+    final subscription =
+        h.container.listen(timerProvider, (_, __) => link.stateChanged());
+    Future<Map<dynamic, dynamic>> command(String action) async {
+      const codec = StandardMethodCodec();
+      ByteData? reply;
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          WatchLink.channel.name,
+          codec.encodeMethodCall(MethodCall('command', {
+            'action': action,
+            'expires': DateTime.now().millisecondsSinceEpoch + 5000,
+          })),
+          (data) => reply = data);
+      await tester.pump();
+      return codec.decodeEnvelope(reply!) as Map;
+    }
+
+    await h.timer.start(); // Phone Start
+    await h.timer.addManualShot();
+    await tester.pump(); // No heartbeat advanced
+    expect(states.last['phase'], 'running');
+    expect(states.last['ready'], true, reason: 'running is not unavailable');
+    h.store.insertDelay = const Duration(milliseconds: 500);
+    final stop = h.timer.stop(); // Phone Stop
+    await tester.pump();
+    await link.publish();
+    expect(states.last['canStart'], false, reason: 'saving still owns the run');
+    await tester.pump(const Duration(milliseconds: 500));
+    await stop;
+    await tester.pump();
+    expect(states.last['phase'], 'finished');
+    expect(states.last['canStart'], true, reason: 'Again after teardown');
+    expect(states.last['count'], 1);
+    h.store.insertDelay = Duration.zero;
+    final stops = h.source.stopCalls;
+    h.timer.reset(); // Phone Reset
+    await tester.pump();
+    expect(states.last['phase'], 'idle');
+    expect(states.last['canStart'], true);
+    expect(h.source.stopCalls, stops,
+        reason: 'reset of finished data must not launch unawaited teardown');
+    expect((await command('start'))['accepted'], true);
+    expect(h.phase, TimerPhase.running);
+    expect((await command('stop'))['accepted'], true);
+    expect(h.phase, TimerPhase.finished);
+    expect(states.last['canStart'], true);
+    await h.container.read(settingsProvider.notifier).update(
+        (s) => s.copyWith(delayMode: DelayMode.fixed, fixedDelayMs: 2000));
+    expect((await command('start'))['accepted'], true);
+    expect(h.phase, TimerPhase.countdown);
+    expect((await command('stop'))['accepted'], true);
+    expect(h.phase, TimerPhase.idle, reason: 'watch Cancel reflected on phone');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    expect((await command('start'))['accepted'], false);
+    expect(h.phase, TimerPhase.idle);
+    expect(states.last['ready'], false);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    subscription.close();
+    link.dispose();
+    h.container.dispose();
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(WatchLink.channel, null);
+  });
+
+  test('stop acknowledgement waits for startup cancellation and teardown', () {
+    fakeAsync((async) {
+      final h = TimerHarness(prefs);
+      h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+      h.source.startDelay = const Duration(milliseconds: 500);
+      h.timer.start();
+      async.flushMicrotasks();
+      var stopped = false;
+      h.timer.stop().then((_) => stopped = true);
+      async.flushMicrotasks();
+      expect(stopped, false, reason: 'mic startup still owns the run');
+      async.elapse(const Duration(milliseconds: 500));
+      expect(stopped, true);
+      expect(h.phase, TimerPhase.idle);
+      expect(h.timer.canStart, true);
+      expect(h.beeps.startBeeps, 0);
+      h.container.dispose();
+    });
+  });
+
+  test('pending stop save cannot overwrite a reset or a newer run', () {
+    fakeAsync((async) {
+      final h = TimerHarness(prefs);
+      h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+      h.startRun(async);
+      h.timer.addManualShot();
+      async.flushMicrotasks();
+      h.store.insertDelay = const Duration(milliseconds: 500);
+      h.timer.stop();
+      async.flushMicrotasks();
+      var secondStopDone = false;
+      h.timer.stop().then((_) => secondStopDone = true);
+      h.timer.reset();
+      h.timer.start();
+      async.flushMicrotasks();
+      expect(h.timer.canStart, false);
+      expect(secondStopDone, false);
+      expect(h.phase, TimerPhase.running, reason: 'save still owns old run');
+      expect(h.source.startCalls, 1);
+      async.elapse(const Duration(milliseconds: 500));
+      expect(secondStopDone, true);
+      expect(h.phase, TimerPhase.finished);
+      expect(h.timer.canStart, true);
+      h.timer.reset();
+      h.startRun(async);
+      async.elapse(const Duration(seconds: 1));
+      expect(h.phase, TimerPhase.running);
+      expect(h.container.read(timerProvider).shotCount, 0);
+      expect(h.store.strings, hasLength(1));
+      h.container.dispose();
     });
   });
 

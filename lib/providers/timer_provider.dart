@@ -95,6 +95,12 @@ class TimerNotifier extends Notifier<TimerState> {
   bool _starting = false;
   bool _stopping = false;
   bool _cancelRequested = false;
+  Completer<void>? _startDone, _stopDone;
+
+  bool get canStart =>
+      !_starting &&
+      !_stopping &&
+      (state.phase == TimerPhase.idle || state.phase == TimerPhase.finished);
 
   /// What [start] was asked for; see there.
   bool _endsByItself = false;
@@ -115,8 +121,19 @@ class TimerNotifier extends Notifier<TimerState> {
   /// wait for the output latency), with room for a shot fired on the beep.
   static const int endTailMs = Beeps.parDurationMs + 800;
 
+  late final void Function() _releaseCapture;
+
   @override
   TimerState build() {
+    // Capture dependencies before disposal, when ref.read is still valid.
+    final env = ref.read(runEnvironmentProvider);
+    final detector = ref.read(shotSourceProvider);
+    final wake = ref.read(screenWakeProvider);
+    _releaseCapture = () {
+      unawaited(wake.release(this));
+      env.setForeground(false).catchError((_) {});
+      detector.stop().catchError((_) {});
+    };
     ref.onDispose(_cleanup);
     return TimerState.idle();
   }
@@ -136,42 +153,53 @@ class TimerNotifier extends Notifier<TimerState> {
   /// had left. Without the mic permission it is [micRefusedProvider] that
   /// says so. A screen that will not stay on is no such case: the run starts
   /// without it.
-  Future<void> start({bool endsByItself = false, String? label}) async {
+  ///
+  /// Watch starts recheck [allowed] across asynchronous setup.
+  Future<void> start({
+    bool endsByItself = false,
+    String? label,
+    Future<bool> Function()? allowed,
+  }) async {
     if (_starting || _stopping) return;
     _starting = true;
+    _startDone = Completer<void>();
     _cancelRequested = false;
     try {
-      await _start(endsByItself: endsByItself, label: label);
+      await _start(endsByItself: endsByItself, label: label, allowed: allowed);
     } finally {
       _starting = false;
       _cancelRequested = false;
-      // Still set when no run came of it.
-      if (state.starting) state = state.copyWith(starting: false);
+      _startDone!.complete();
+      // Publish readiness after releasing the start guard, even on failure.
+      state = state.copyWith(starting: false);
     }
   }
 
   Future<void> stop() async {
     if (_stopping) {
       _stopTapped = true;
-      return;
+      return _stopDone!.future;
     }
     if (_starting) {
       // The start is still waiting: for the service, or with the countdown
       // already on screen for the mic. It gives up as soon as that wait
       // returns.
       _cancelRequested = true;
-      return;
+      return _startDone!.future;
     }
     await _finish(byItself: false);
   }
 
   Future<void> _finish({required bool byItself}) async {
     _stopping = true;
+    _stopDone = Completer<void>();
     _stopTapped = false;
     try {
       await _stop(byItself: byItself);
     } finally {
       _stopping = false;
+      _stopDone!.complete();
+      state = state.copyWith(); // The watch can start again after teardown.
     }
   }
 
@@ -202,6 +230,7 @@ class TimerNotifier extends Notifier<TimerState> {
   Future<void> _start({
     required bool endsByItself,
     required String? label,
+    required Future<bool> Function()? allowed,
   }) async {
     if (state.phase != TimerPhase.idle && state.phase != TimerPhase.finished) {
       return;
@@ -209,6 +238,7 @@ class TimerNotifier extends Notifier<TimerState> {
     // What the last start reported is over. A start that fails the same way
     // a second time has to be seen, and heard, to have failed again.
     state = state.copyWith(starting: true, clearError: true);
+    if (allowed != null && !await allowed()) return;
     final settings = ref.read(settingsProvider);
     final detector = ref.read(shotSourceProvider);
     final micAllowed = await detector.hasPermission();
@@ -245,7 +275,7 @@ class TimerNotifier extends Notifier<TimerState> {
     }
     // From here on this run holds the wake lock and the service.
     _keptAlive = false;
-    if (_cancelRequested) {
+    if ((allowed != null && !await allowed()) || _cancelRequested) {
       // Called off before anything of this run showed: a playlist ended
       // while its next drill was starting. The last result stays as it is.
       await _releaseEnvironment();
@@ -310,7 +340,7 @@ class TimerNotifier extends Notifier<TimerState> {
       await _abortStart(error: 'errors.micStartFailed');
       return;
     }
-    if (_cancelRequested) {
+    if ((allowed != null && !await allowed()) || _cancelRequested) {
       await _abortStart();
       return;
     }
@@ -412,9 +442,15 @@ class TimerNotifier extends Notifier<TimerState> {
   }
 
   void reset() {
+    // Finished runs already stopped capture. Do not race a new start.
+    if (_starting || _stopping) return;
     _run++;
     _added = [];
-    _cleanup();
+    if (state.inProgress) {
+      _cleanup();
+    } else {
+      unawaited(_releaseKept());
+    }
     _pendingDraft = null;
     state = _idleKeepingCounter();
   }
@@ -948,12 +984,8 @@ class TimerNotifier extends Notifier<TimerState> {
     _clock
       ..stop()
       ..reset();
-    // Best-effort release of everything the run held; ignore failures.
     _keptAlive = false;
-    final env = ref.read(runEnvironmentProvider);
-    unawaited(ref.read(screenWakeProvider).release(this));
-    env.setForeground(false).catchError((_) {});
-    ref.read(shotSourceProvider).stop().catchError((_) {});
+    _releaseCapture();
   }
 }
 
