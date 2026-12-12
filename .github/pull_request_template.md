@@ -10,3 +10,8 @@ See README → "Commit messages are store release notes".
 ## Summary
 
 ## Test plan
+
+## Contributor terms
+
+<!-- Outside contributors: tick the box. A PR can't be merged without it. -->
+- [ ] I have read [CONTRIBUTING.md](https://github.com/Mr-Jami/simple-shot-timer/blob/main/CONTRIBUTING.md) and agree to its contributor terms for this contribution.
