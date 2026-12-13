@@ -229,5 +229,19 @@
   "227": "render_all.sh",
   "228": "render_font.py",
   "229": "check_icon_assets.py",
-  "230": "captions.js"
+  "230": "captions.js",
+  "231": "Contributing to Simple Shot Timer",
+  "232": "Duration",
+  "233": "ClipExporter",
+  "234": "TimelineController",
+  "235": "SettingsService",
+  "236": "export_service_test.dart",
+  "237": "DatabaseService",
+  "238": "dart:io",
+  "239": "VideoSession",
+  "240": "ShotSource",
+  "241": "isNoSpace",
+  "242": "VideoStringStore",
+  "243": "VolumeService",
+  "244": "_Still"
 }

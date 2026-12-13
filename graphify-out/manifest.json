@@ -1,11 +1,11 @@
 {
   ".release-please-manifest.json": {
-    "mtime": 1795649981.6155488,
+    "mtime": 1795827098.705268,
     "ast_hash": "1546c9e163cbc8ab67a608384b59bd04",
     "semantic_hash": ""
   },
   "android/app/build.gradle.kts": {
-    "mtime": 1793720629.0952885,
+    "mtime": 1797184780.272548,
     "ast_hash": "03b97be7ce12a5031e9389bafb4b5796",
     "semantic_hash": ""
   },
@@ -35,28 +35,28 @@
     "semantic_hash": "f276a44edd917afd836899357fdae60e"
   },
   "assets/i18n/de.json": {
-    "mtime": 1794513435.7074664,
-    "ast_hash": "f628d979c912edf35ad6a60f87577b3a",
+    "mtime": 1797184335.6007416,
+    "ast_hash": "ce6cd49c70946d2fbffd9e231d83cfa5",
     "semantic_hash": ""
   },
   "assets/i18n/en.json": {
-    "mtime": 1794513435.7074664,
-    "ast_hash": "d081096cb3e0180a8911980f8ad4a58c",
+    "mtime": 1797184335.2826984,
+    "ast_hash": "d7a11f9482d27f8add54b0dace143908",
     "semantic_hash": ""
   },
   "assets/i18n/es.json": {
-    "mtime": 1794513435.7088661,
-    "ast_hash": "5c0773361fa3c73b5d958f0930063450",
+    "mtime": 1797184335.8164325,
+    "ast_hash": "546c1e835a6fd0ee904af343266fdb66",
     "semantic_hash": ""
   },
   "assets/i18n/fr.json": {
-    "mtime": 1794513435.7098725,
-    "ast_hash": "3a33a3aa1bcddcbfcb5c532382c3a7dc",
+    "mtime": 1797184336.252436,
+    "ast_hash": "e559a621a9edac487f91b1eadd26332f",
     "semantic_hash": ""
   },
   "assets/i18n/ru.json": {
-    "mtime": 1794513435.7130096,
-    "ast_hash": "013679467edd5a96b2cb888faa3f9723",
+    "mtime": 1797184336.9188824,
+    "ast_hash": "3a82b0d2edfc1b41e3b810504618d7f8",
     "semantic_hash": ""
   },
   "ios/Flutter/ephemeral/flutter_lldb_helper.py": {
@@ -120,7 +120,7 @@
     "semantic_hash": ""
   },
   "lib/main.dart": {
-    "mtime": 1795649982.751228,
+    "mtime": 1795827100.2496226,
     "ast_hash": "19dcab681ec826d869a7610894848456",
     "semantic_hash": ""
   },
@@ -155,8 +155,8 @@
     "semantic_hash": ""
   },
   "lib/models/timer_state.dart": {
-    "mtime": 1793480013.661525,
-    "ast_hash": "9f24d040e14893f98657a1ab4cfebd23",
+    "mtime": 1797173048.855335,
+    "ast_hash": "b8ffc2e42bb110fbc26f84ba3ea5bd63",
     "semantic_hash": ""
   },
   "lib/models/timer_string.dart": {
@@ -185,8 +185,8 @@
     "semantic_hash": ""
   },
   "lib/providers/timer_provider.dart": {
-    "mtime": 1793480013.661525,
-    "ast_hash": "1f9f4809a9dafb65e96dcb60981b79c3",
+    "mtime": 1797175680.186408,
+    "ast_hash": "de754b464eba22f51810e6f7c0fc7edb",
     "semantic_hash": ""
   },
   "lib/screens/auto_configure_screen.dart": {
@@ -200,8 +200,8 @@
     "semantic_hash": ""
   },
   "lib/screens/home_screen.dart": {
-    "mtime": 1793720629.5826225,
-    "ast_hash": "755d4050cd98a1b4f88ca47513901ec8",
+    "mtime": 1797184725.2417896,
+    "ast_hash": "e92302074342e3b5df18e5db252393bc",
     "semantic_hash": ""
   },
   "lib/screens/mic_test_screen.dart": {
@@ -215,8 +215,8 @@
     "semantic_hash": ""
   },
   "lib/screens/settings_screen.dart": {
-    "mtime": 1793720629.5846279,
-    "ast_hash": "586f91aeb029d873c64eef156592fa53",
+    "mtime": 1797172808.0028653,
+    "ast_hash": "5977abcdb8843e7af267d441c8ce4818",
     "semantic_hash": ""
   },
   "lib/services/audio_service.dart": {
@@ -230,7 +230,7 @@
     "semantic_hash": ""
   },
   "lib/services/background_service.dart": {
-    "mtime": 1795649982.754246,
+    "mtime": 1795827100.2511606,
     "ast_hash": "6b88639aedaf5f4f2d7a19ce6982b6d6",
     "semantic_hash": ""
   },
@@ -255,8 +255,8 @@
     "semantic_hash": ""
   },
   "lib/services/settings_service.dart": {
-    "mtime": 1794513435.7533486,
-    "ast_hash": "29ff525efee1bf69884eb3683a1b5495",
+    "mtime": 1797175899.8277233,
+    "ast_hash": "9ad5d8450deb32d8e0cab34714d58434",
     "semantic_hash": ""
   },
   "lib/services/shot_detector.dart": {
@@ -275,8 +275,8 @@
     "semantic_hash": ""
   },
   "lib/widgets/big_time_display.dart": {
-    "mtime": 1791145913.2819383,
-    "ast_hash": "63a39ec81b0f5ed32804a7f8cb80ec06",
+    "mtime": 1797173048.8533342,
+    "ast_hash": "ca1a6df1fbefb0077dff58b3480dcc9b",
     "semantic_hash": ""
   },
   "lib/widgets/flash_overlay.dart": {
@@ -355,7 +355,7 @@
     "semantic_hash": "269aa4105ec2ad2b0ce69d17d9f83a0d"
   },
   "CHANGELOG.md": {
-    "mtime": 1795649981.6177714,
+    "mtime": 1795827098.7068105,
     "ast_hash": "05fa1e4271406a6808d69900852066f8",
     "semantic_hash": ""
   },
@@ -365,8 +365,8 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795649981.6198027,
-    "ast_hash": "ca8d8be83e36f149ff6295a30149e812",
+    "mtime": 1797184402.4271142,
+    "ast_hash": "320e5b498e27c17a99da94f03a6f8084",
     "semantic_hash": ""
   },
   "agent-os/standards/index.yml": {
@@ -385,7 +385,7 @@
     "semantic_hash": "f7ee1b402881509d197f34963e569927"
   },
   "pubspec.yaml": {
-    "mtime": 1795649982.7562454,
+    "mtime": 1795827100.2541726,
     "ast_hash": "deb7cc5c72234cef97aac35242e14752",
     "semantic_hash": ""
   },
@@ -675,28 +675,28 @@
     "semantic_hash": ""
   },
   "lib/models/drill_config.dart": {
-    "mtime": 1794355472.714509,
-    "ast_hash": "598ec3bc63aab59514f495edaf1ad0b1",
+    "mtime": 1797172513.1363482,
+    "ast_hash": "7d5d401339c3a5b69d4c62c10cd2641a",
     "semantic_hash": ""
   },
   "lib/providers/custom_drills_provider.dart": {
-    "mtime": 1792714246.4415884,
-    "ast_hash": "84d2cb59bd2eeb938e3d64112e6f953f",
+    "mtime": 1797175393.8923757,
+    "ast_hash": "dff2c22ea83ab930b2ea715cb445c459",
     "semantic_hash": ""
   },
   "lib/screens/custom_drill_flows.dart": {
-    "mtime": 1794355472.7165098,
-    "ast_hash": "a4f2a19b68be19eadd84b35131a2779f",
+    "mtime": 1797172944.029152,
+    "ast_hash": "e2791e64d558ccb218f96cbfd87e1302",
     "semantic_hash": ""
   },
   "lib/screens/custom_drills_screen.dart": {
-    "mtime": 1793480013.6637757,
-    "ast_hash": "8cdddd39edd6705c7e7b238a9e632736",
+    "mtime": 1797175543.161562,
+    "ast_hash": "1ba32e34acccf1623d13287b575c8636",
     "semantic_hash": ""
   },
   "lib/widgets/drill_name_dialog.dart": {
-    "mtime": 1791145913.2824442,
-    "ast_hash": "990924dc36612ff09d412ad9913d0af7",
+    "mtime": 1797172780.722713,
+    "ast_hash": "0db3c0b852f8a4d502471a3e0f44abd9",
     "semantic_hash": ""
   },
   "lib/widgets/drill_tile.dart": {
@@ -885,8 +885,8 @@
     "semantic_hash": ""
   },
   "lib/screens/main_shell.dart": {
-    "mtime": 1793720629.5826225,
-    "ast_hash": "2c8e81394bca6ed5f676064938ac8ddb",
+    "mtime": 1797173048.855335,
+    "ast_hash": "ad51f7a0d0f1fbbf2155c6c13ebc8053",
     "semantic_hash": ""
   },
   "lib/widgets/tab_header.dart": {
@@ -900,8 +900,8 @@
     "semantic_hash": ""
   },
   "test/timer_notifier_test.dart": {
-    "mtime": 1793480013.6743166,
-    "ast_hash": "e28e4c65441b35cdb4242c4cd79043a6",
+    "mtime": 1797175610.2888064,
+    "ast_hash": "1d0778af686fc45fd7fb6123317fd719",
     "semantic_hash": ""
   },
   ".github/scripts/play_release_notes.py": {
@@ -935,8 +935,8 @@
     "semantic_hash": ""
   },
   ".github/pull_request_template.md": {
-    "mtime": 1792439326.3870122,
-    "ast_hash": "ff93d85b49815ad02f0d7efefa233c8f",
+    "mtime": 1797107521.2064333,
+    "ast_hash": "9ac1a82238e1a76fbaac612b1a097537",
     "semantic_hash": ""
   },
   "brag-output/2026-09-24/brag-plan.md": {
@@ -1005,12 +1005,12 @@
     "semantic_hash": ""
   },
   "branding/store-listing/README.md": {
-    "mtime": 1795649981.6365297,
+    "mtime": 1795827098.7254305,
     "ast_hash": "c5ebd7b0483a202da5eec10e41b3ece6",
     "semantic_hash": ""
   },
   "branding/store-listing/index.html": {
-    "mtime": 1795649982.25587,
+    "mtime": 1795827099.5861561,
     "ast_hash": "8cbfbcd0aa0a3719d1df624aa93ec000",
     "semantic_hash": ""
   },
@@ -1350,13 +1350,13 @@
     "semantic_hash": ""
   },
   "website/src/screens.js": {
-    "mtime": 1795650414.184894,
-    "ast_hash": "2cd12e7431cf6815dedeb203d65bf604",
+    "mtime": 1795827100.3543036,
+    "ast_hash": "434112fc8331ada97c8544b5315b7010",
     "semantic_hash": ""
   },
   "website/vite.config.js": {
-    "mtime": 1795650608.0691144,
-    "ast_hash": "7167e8f2f10e3fdb7c3bf1a3eb40be7e",
+    "mtime": 1795827100.3588235,
+    "ast_hash": "6c76b88446a7ea14094cb8cb4526f989",
     "semantic_hash": ""
   },
   "website/404.html": {
@@ -1365,18 +1365,18 @@
     "semantic_hash": ""
   },
   "website/README.md": {
-    "mtime": 1795826719.178224,
-    "ast_hash": "f1569a06fa6e9384c9b7f21f7d4d3dc3",
+    "mtime": 1795827100.2607307,
+    "ast_hash": "5ddf141bba5890bef8aebef84fea2858",
     "semantic_hash": ""
   },
   "website/index.html": {
-    "mtime": 1795650598.336103,
-    "ast_hash": "48bc83ff2c985170a0e78d9466abdeaa",
+    "mtime": 1795827100.3183491,
+    "ast_hash": "5b190fc1cc6f495a0de41c2b1a70ac28",
     "semantic_hash": ""
   },
   "website/og-image/index.html": {
-    "mtime": 1795650978.1548302,
-    "ast_hash": "d34a41cba3b76d956e7b979209ac14b4",
+    "mtime": 1795827100.3319333,
+    "ast_hash": "06ada83b32defbef3648e7f1dcd2c166",
     "semantic_hash": ""
   },
   "website/public/robots.txt": {
@@ -1415,18 +1415,18 @@
     "semantic_hash": ""
   },
   "website/privacy/index.html": {
-    "mtime": 1793720629.6490903,
-    "ast_hash": "8c6bd22169eead9c017bb04e1cf68a27",
+    "mtime": 1797173640.3952577,
+    "ast_hash": "e688d7dd940f4a515385fb04f450920c",
     "semantic_hash": ""
   },
   "website/public/llms.txt": {
-    "mtime": 1795651251.1696792,
-    "ast_hash": "b1719d72729e5c98b642a87856fba7f8",
+    "mtime": 1795827100.3404846,
+    "ast_hash": "f5ee301d7b7a5a48660b2d2c3706d114",
     "semantic_hash": ""
   },
   "website/src/i18n.js": {
-    "mtime": 1795651668.1229203,
-    "ast_hash": "9e8beb76cd49a458d7227470e2042904",
+    "mtime": 1795827100.3526173,
+    "ast_hash": "2e804d0e65cdc0e0efa840a21c97a503",
     "semantic_hash": ""
   },
   "website/changelog/index.html": {
@@ -1445,8 +1445,8 @@
     "semantic_hash": ""
   },
   "website/de/datenschutz/index.html": {
-    "mtime": 1793720629.6460807,
-    "ast_hash": "dc0fdcde5350cc615a42d5602c23d60f",
+    "mtime": 1797173640.3952577,
+    "ast_hash": "ece1ef35b6b94f9687f04d68fdfa4a18",
     "semantic_hash": ""
   },
   "website/de/datenschutz/website/index.html": {
@@ -1460,8 +1460,8 @@
     "semantic_hash": ""
   },
   "website/de/index.html": {
-    "mtime": 1795650598.368822,
-    "ast_hash": "b8c3bb2474989825b89ca71945c39956",
+    "mtime": 1795827100.266917,
+    "ast_hash": "1a134a7dc8839655b30f508067b37d41",
     "semantic_hash": ""
   },
   "website/imprint/index.html": {
@@ -1500,18 +1500,18 @@
     "semantic_hash": ""
   },
   "assets/i18n/fi.json": {
-    "mtime": 1794513435.7098725,
-    "ast_hash": "f9f16594012fb829c8c48601872c1efa",
+    "mtime": 1797184336.033703,
+    "ast_hash": "16a25455692e24038050364a1bd739ad",
     "semantic_hash": ""
   },
   "assets/i18n/pl.json": {
-    "mtime": 1794513435.7113242,
-    "ast_hash": "d99d6fe669e5f22598b3750f0a41f3d0",
+    "mtime": 1797184336.487595,
+    "ast_hash": "bbad1412d9149ea4a1ae366a8a769fd0",
     "semantic_hash": ""
   },
   "assets/i18n/pt.json": {
-    "mtime": 1794513435.712185,
-    "ast_hash": "f1243371c2efddb0874d33844d7bc288",
+    "mtime": 1797184336.6984117,
+    "ast_hash": "3f70437d09a0ee43c65b05ef973b76c8",
     "semantic_hash": ""
   },
   "website/public/app-store-badge-de.svg": {
@@ -1525,17 +1525,17 @@
     "semantic_hash": ""
   },
   "test/store_listing_test.dart": {
-    "mtime": 1795649982.762394,
+    "mtime": 1795827100.259222,
     "ast_hash": "c7cc560141f55bc5ffd3f7cec3cac2f3",
     "semantic_hash": ""
   },
   ".github/workflows/update-store-listings.yml": {
-    "mtime": 1795649981.6145475,
+    "mtime": 1795827098.7031772,
     "ast_hash": "848ff85376d808b41d4c4a15b7f0306c",
     "semantic_hash": ""
   },
   "fastlane/metadata/README.md": {
-    "mtime": 1795649982.2653995,
+    "mtime": 1795827099.6040874,
     "ast_hash": "d0c511e42b23f9bc3b36da18d3efb1db",
     "semantic_hash": ""
   },
@@ -2000,12 +2000,12 @@
     "semantic_hash": ""
   },
   "branding/discovery/fdroid-merge-request.md": {
-    "mtime": 1795649981.631015,
+    "mtime": 1795827098.7208636,
     "ast_hash": "5e3407155f8fd9dd09d0b90cd732e20c",
     "semantic_hash": ""
   },
   "branding/discovery/fdroid.md": {
-    "mtime": 1795649981.6330154,
+    "mtime": 1795827098.7223818,
     "ast_hash": "8d59440bb56a9bfebed718dcdaeb4aeb",
     "semantic_hash": ""
   },
@@ -2025,43 +2025,43 @@
     "semantic_hash": ""
   },
   "website/de/ratgeber/app-oder-shot-timer/index.html": {
-    "mtime": 1795651251.1650448,
-    "ast_hash": "14c13c0c5f3ebdc99b7b7bc3c2f6a9c4",
+    "mtime": 1795827100.2855704,
+    "ast_hash": "58447b038d3b48f1671e9f55af5b752a",
     "semantic_hash": ""
   },
   "website/de/ratgeber/handy-als-shot-timer/index.html": {
-    "mtime": 1795651251.1660583,
-    "ast_hash": "89ab96b44325564934a9cb77546f5511",
+    "mtime": 1795827100.2880888,
+    "ast_hash": "f1b0780c9d81c58c26199e5905dc26ea",
     "semantic_hash": ""
   },
   "website/de/ratgeber/index.html": {
-    "mtime": 1795652032.0099463,
-    "ast_hash": "79806cf83c7b693cc84699f8a962e982",
+    "mtime": 1795827100.2896028,
+    "ast_hash": "ce861ebbea6a267f96dc985ce7bdaedc",
     "semantic_hash": ""
   },
   "website/de/ratgeber/par-drills-trockentraining/index.html": {
-    "mtime": 1795651251.1650448,
-    "ast_hash": "a2d3cb802c3e669927cae09d1ad2b35a",
+    "mtime": 1795827100.294643,
+    "ast_hash": "be9b65b418d1391763524b3a013c6ab6",
     "semantic_hash": ""
   },
   "website/guides/dry-fire-par-drills/index.html": {
-    "mtime": 1795651251.161667,
-    "ast_hash": "d9157ca9d5503d173cf59f80b6cd6f87",
+    "mtime": 1795827100.30241,
+    "ast_hash": "ed46e6113f0258bdfbfb5ab775663e0d",
     "semantic_hash": ""
   },
   "website/guides/index.html": {
-    "mtime": 1795652031.9987965,
-    "ast_hash": "072826e24853d69dad9f45c8adf88500",
+    "mtime": 1795827100.3067741,
+    "ast_hash": "7b89a73deb41bf1dd830db3145ae18a5",
     "semantic_hash": ""
   },
   "website/guides/phone-shot-timer/index.html": {
-    "mtime": 1795651251.1660583,
-    "ast_hash": "3a1d3c0faaaba2ba4c885d468556fab1",
+    "mtime": 1795827100.3112786,
+    "ast_hash": "22a2329903eea65471df1c560c4d31c4",
     "semantic_hash": ""
   },
   "website/guides/shot-timer-app-vs-dedicated-timer/index.html": {
-    "mtime": 1795651251.1626847,
-    "ast_hash": "84b074062bd2ee910c0697b365de24d5",
+    "mtime": 1795827100.3138037,
+    "ast_hash": "200036b3520150defc70a5e6ad9ddfc0",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/en-US/images/featureGraphic.png": {
@@ -2145,23 +2145,23 @@
     "semantic_hash": ""
   },
   "website/de/ratgeber/kostenlose-shot-timer-apps/index.html": {
-    "mtime": 1795652031.9947925,
-    "ast_hash": "49206376f2173ee96507aefd90abd23c",
+    "mtime": 1795827100.2931314,
+    "ast_hash": "cfa3e0890b4079c34831342e9dee93d1",
     "semantic_hash": ""
   },
   "website/de/ratgeber/par-timer-oder-shot-timer/index.html": {
-    "mtime": 1795651251.1674664,
-    "ast_hash": "20ec32c25b5f33be32fb473fc7574550",
+    "mtime": 1795827100.297808,
+    "ast_hash": "4ffcdd1ea5461eb29fc835eedb6a69d6",
     "semantic_hash": ""
   },
   "website/guides/free-shot-timer-apps/index.html": {
-    "mtime": 1795652031.9927871,
-    "ast_hash": "742f23230b2bee5f86bfb97e438475fb",
+    "mtime": 1795827100.3042545,
+    "ast_hash": "8e341a331652528aca7a03fd0b69d6c5",
     "semantic_hash": ""
   },
   "website/guides/par-timer-vs-shot-timer/index.html": {
-    "mtime": 1795651251.1670585,
-    "ast_hash": "28106202a46fecee39208645c407bc65",
+    "mtime": 1795827100.3087695,
+    "ast_hash": "7fa87101c641260de8a49d4fb920cf1c",
     "semantic_hash": ""
   },
   "android/app/src/main/kotlin/cc/jami/simpleshottimer/ClipFilesChannel.kt": {
@@ -2245,8 +2245,8 @@
     "semantic_hash": ""
   },
   "lib/widgets/pill_button.dart": {
-    "mtime": 1793720629.614047,
-    "ast_hash": "b2d2faf74ef9b1b1d1e3943100644b90",
+    "mtime": 1797184391.5175939,
+    "ast_hash": "f741419435110aa40d079e3ad694b3e7",
     "semantic_hash": ""
   },
   "lib/widgets/shot_badge.dart": {
@@ -2505,8 +2505,8 @@
     "semantic_hash": ""
   },
   "test/settings_delete_all_test.dart": {
-    "mtime": 1793720629.635191,
-    "ast_hash": "bb659dfe2002d9df8a08f436ca792579",
+    "mtime": 1797175733.093133,
+    "ast_hash": "5c96458ac9509c47be3308594322142b",
     "semantic_hash": ""
   },
   "test/video_editor_screen_test.dart": {
@@ -2560,12 +2560,12 @@
     "semantic_hash": ""
   },
   "test/ios_project_test.dart": {
-    "mtime": 1795649982.7603955,
+    "mtime": 1795827100.257212,
     "ast_hash": "1ff836b9b1daceb9570bf7302b7a5dc1",
     "semantic_hash": ""
   },
   "branding/store-listing/assets/video-editor.jpg": {
-    "mtime": 1795649982.2518694,
+    "mtime": 1795827099.5811925,
     "ast_hash": "de28e7b43c7c676b186d1b598aac49fe",
     "semantic_hash": ""
   },
@@ -2620,7 +2620,7 @@
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/creative/search-3840x2560.png": {
-    "mtime": 1795649981.6775563,
+    "mtime": 1795827098.8098283,
     "ast_hash": "000a6e51817f068dd0723b938e824b97",
     "semantic_hash": ""
   },
@@ -2905,838 +2905,928 @@
     "semantic_hash": ""
   },
   ".github/scripts/app_store_creative_assets.py": {
-    "mtime": 1795649981.6076665,
+    "mtime": 1795827098.6967282,
     "ast_hash": "af3d92ea9208df78b8d4c3274486eeb0",
     "semantic_hash": ""
   },
   ".github/scripts/check_icon_assets.py": {
-    "mtime": 1795649981.6096897,
+    "mtime": 1795827098.6987278,
     "ast_hash": "6783c2b03aa776d9503eaff03258c671",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/creative/video/header/hyperframes.json": {
-    "mtime": 1795649981.6982217,
+    "mtime": 1795827098.830067,
     "ast_hash": "aba6bd00e6045b850d60367f3b4de91b",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/creative/video/prepare.sh": {
-    "mtime": 1795649981.7018802,
+    "mtime": 1795827098.8331065,
     "ast_hash": "da395717bfcfc11f3cae0ac218547891",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/creative/video/search/hyperframes.json": {
-    "mtime": 1795649981.7028813,
+    "mtime": 1795827098.836231,
     "ast_hash": "aba6bd00e6045b850d60367f3b4de91b",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/preview/make-preview.sh": {
-    "mtime": 1795649981.7540438,
+    "mtime": 1795827098.9095314,
     "ast_hash": "28d1e64f35daeaf500bc7c5bc4a0e13f",
     "semantic_hash": ""
   },
   "branding/store-listing/captions.js": {
-    "mtime": 1795649982.2538688,
+    "mtime": 1795827099.5836306,
     "ast_hash": "bea76fe822ce4e431fac90916b2019de",
     "semantic_hash": ""
   },
   "branding/store-listing/render/editor_shot_test.dart": {
-    "mtime": 1795649982.2588725,
+    "mtime": 1795827099.5881667,
     "ast_hash": "cbc1fbe3c0b9553eac0e19b7015a3403",
     "semantic_hash": ""
   },
   "branding/store-listing/render/render_all.sh": {
-    "mtime": 1795649982.2604022,
+    "mtime": 1795827099.5891666,
     "ast_hash": "f3fb045827271e4ec7ef6580d5db9cd7",
     "semantic_hash": ""
   },
   "branding/store-listing/render/render_font.py": {
-    "mtime": 1795649982.2624006,
+    "mtime": 1795827099.5911672,
     "ast_hash": "dcec525e88f9181822d789d1a408edd1",
     "semantic_hash": ""
   },
   "branding/store-listing/render/store_shots_test.dart": {
-    "mtime": 1795649982.2644,
+    "mtime": 1795827099.5931902,
     "ast_hash": "86f43dda55da85ed35e6f3c1938e1d92",
     "semantic_hash": ""
   },
   "integration_test/app_preview.dart": {
-    "mtime": 1795649982.7386246,
+    "mtime": 1795827100.238055,
     "ast_hash": "54018e85814bdfaedb80e36af241c07d",
     "semantic_hash": ""
   },
   "ios/Runner/AppIcon.icon/icon.json": {
-    "mtime": 1795649982.7456217,
+    "mtime": 1795827100.247083,
     "ast_hash": "c69514c8d42974a5a08a5b90f578ccf8",
     "semantic_hash": ""
   },
   "test/android_project_test.dart": {
-    "mtime": 1795649982.7583761,
+    "mtime": 1795827100.2556808,
     "ast_hash": "a8818b2085eeaa2f7ce38cdb8905c5ce",
     "semantic_hash": ""
   },
   ".github/workflows/app-preview.yml": {
-    "mtime": 1795649981.6106913,
+    "mtime": 1795827098.6992373,
     "ast_hash": "1939027cde49788aa3182389eb6c7c04",
     "semantic_hash": ""
   },
   ".github/workflows/ios-icon.yml": {
-    "mtime": 1795649981.6125364,
+    "mtime": 1795827098.7017598,
     "ast_hash": "bd148146089635011cb64c8db36b967e",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/creative/video/header/index.html": {
-    "mtime": 1795649981.6999793,
+    "mtime": 1795827098.8315754,
     "ast_hash": "fd738de91807b22ba517feb124365af3",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/creative/video/search/index.html": {
-    "mtime": 1795649981.703878,
+    "mtime": 1795827098.8372288,
     "ast_hash": "c219812cf4b4a3f948b0b738659a1666",
     "semantic_hash": ""
   },
   "website/de/ratgeber/was-ist-ein-shot-timer/index.html": {
-    "mtime": 1795652056.608996,
-    "ast_hash": "e5df85a7ca642ae2876ce5f31dd61c23",
+    "mtime": 1795827100.299889,
+    "ast_hash": "b30c58329fbb636e937a097faefc7d97",
     "semantic_hash": ""
   },
   "website/guides/what-is-a-shot-timer/index.html": {
-    "mtime": 1795652031.9967875,
-    "ast_hash": "0cb2d5447958ed29e052cb177648e58a",
+    "mtime": 1795827100.315828,
+    "ast_hash": "5dfc2174ce9ce8a56da28127a3d3da9f",
     "semantic_hash": ""
   },
   "website/pl/index.html": {
-    "mtime": 1795652080.8654394,
-    "ast_hash": "e30f4438f4366af1ccc8cdfe09caccb4",
+    "mtime": 1795827100.335457,
+    "ast_hash": "797a898baa23a2257bf336fb3dacaf38",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/de-DE/01-running.jpg": {
-    "mtime": 1795649981.7618742,
+    "mtime": 1795827098.917572,
     "ast_hash": "4c5d414c2e5c857df9d47a862786c454",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/de-DE/02-video.jpg": {
-    "mtime": 1795649981.768873,
+    "mtime": 1795827098.9247692,
     "ast_hash": "11b6b8ff7431569566d68d0610a377ed",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/de-DE/03-review.jpg": {
-    "mtime": 1795649981.7753918,
+    "mtime": 1795827098.9308085,
     "ast_hash": "18487941bb2e63bda141bc5aa3f84468",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/de-DE/04-total.jpg": {
-    "mtime": 1795649981.7809224,
+    "mtime": 1795827098.9523551,
     "ast_hash": "0fc3539e7d7c0f509d45c91db9c6f5a4",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/de-DE/05-drills.jpg": {
-    "mtime": 1795649981.7879472,
+    "mtime": 1795827098.9588933,
     "ast_hash": "b9dbdb74206768fd6be6558635aa5273",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/de-DE/06-settings.jpg": {
-    "mtime": 1795649981.7944832,
+    "mtime": 1795827098.9654193,
     "ast_hash": "142ecab9d676918001d4ed7367e3bd76",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/de-DE/07-history.jpg": {
-    "mtime": 1795649981.8014812,
+    "mtime": 1795827098.971534,
     "ast_hash": "bc344875867107f2eb156d73d4e18d97",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/de-DE/08-mic.jpg": {
-    "mtime": 1795649981.808018,
+    "mtime": 1795827098.9786282,
     "ast_hash": "bb64d35608fbb0eb9087ce42beeb5fe0",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/de-DE/09-ready.jpg": {
-    "mtime": 1795649981.8140147,
+    "mtime": 1795827098.9856944,
     "ast_hash": "a4e51ba682d311b52fedc450a657b107",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/en-US/01-running.jpg": {
-    "mtime": 1795649981.8230195,
+    "mtime": 1795827098.9997795,
     "ast_hash": "3258fa8da950efc6074f538c555b66dc",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/en-US/02-video.jpg": {
-    "mtime": 1795649981.8290365,
+    "mtime": 1795827099.0068676,
     "ast_hash": "638774234c0a297301c14cb2643487f1",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/en-US/03-review.jpg": {
-    "mtime": 1795649981.8350365,
+    "mtime": 1795827099.0129125,
     "ast_hash": "87087c6b2f4eab3c1d6c0b956b9adc26",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/en-US/04-total.jpg": {
-    "mtime": 1795649981.8415158,
+    "mtime": 1795827099.0194697,
     "ast_hash": "7008bfe2dfc5b4bfc0db56172237b86c",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/en-US/05-drills.jpg": {
-    "mtime": 1795649981.8501296,
+    "mtime": 1795827099.0265403,
     "ast_hash": "c8447371d9ad5bdf5dbb602aade0164b",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/en-US/06-settings.jpg": {
-    "mtime": 1795649981.8578088,
+    "mtime": 1795827099.0416365,
     "ast_hash": "9ae92ca776540a2f337c3c39c8e19ba8",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/en-US/07-history.jpg": {
-    "mtime": 1795649981.863823,
+    "mtime": 1795827099.0477154,
     "ast_hash": "ec40b05cee3cf56405e2f208599be359",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/en-US/08-mic.jpg": {
-    "mtime": 1795649981.870826,
+    "mtime": 1795827099.0553544,
     "ast_hash": "b12558bdd3e7a32cc160d4edfc295e41",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/en-US/09-ready.jpg": {
-    "mtime": 1795649981.8763652,
+    "mtime": 1795827099.0608745,
     "ast_hash": "535945565bd783033d355153fe410708",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/es-ES/01-running.jpg": {
-    "mtime": 1795649981.8833601,
+    "mtime": 1795827099.0679512,
     "ast_hash": "b4f9fdfe91a78a222b32b7a435a31e07",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/es-ES/02-video.jpg": {
-    "mtime": 1795649981.8903768,
+    "mtime": 1795827099.0745375,
     "ast_hash": "86d4186fefd799de091191cefdf71e7d",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/es-ES/03-review.jpg": {
-    "mtime": 1795649981.8987794,
+    "mtime": 1795827099.1079557,
     "ast_hash": "9d69297bd29d816b68aff3ce02123dab",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/es-ES/04-total.jpg": {
-    "mtime": 1795649981.9053373,
+    "mtime": 1795827099.11348,
     "ast_hash": "ed1ed23c2c4624bc3e1a3f651d5ca361",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/es-ES/05-drills.jpg": {
-    "mtime": 1795649981.9119875,
+    "mtime": 1795827099.1200283,
     "ast_hash": "5737b9e6c25c6c1ebcbb37a5358f2b1d",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/es-ES/06-settings.jpg": {
-    "mtime": 1795649981.9200397,
+    "mtime": 1795827099.1270769,
     "ast_hash": "5e3d6123ebe8238e652f46a864aec6cb",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/es-ES/07-history.jpg": {
-    "mtime": 1795649981.9279685,
+    "mtime": 1795827099.1335943,
     "ast_hash": "01b154388b1b13eba0bd4197d2063ffe",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/es-ES/08-mic.jpg": {
-    "mtime": 1795649981.9369676,
+    "mtime": 1795827099.1612349,
     "ast_hash": "3af3c00090193d09e435570f60924ab3",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/es-ES/09-ready.jpg": {
-    "mtime": 1795649981.943083,
+    "mtime": 1795827099.1682913,
     "ast_hash": "bc755b8487d5e8ec6a7e9b4c687273dc",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fi/01-running.jpg": {
-    "mtime": 1795649981.9494283,
+    "mtime": 1795827099.1739123,
     "ast_hash": "e2209154cf4cc17f6c30caeb473e7cb7",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fi/02-video.jpg": {
-    "mtime": 1795649981.9564323,
+    "mtime": 1795827099.1811166,
     "ast_hash": "b3911aaa03b143c678b389e5f437a878",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fi/03-review.jpg": {
-    "mtime": 1795649981.963318,
+    "mtime": 1795827099.1871781,
     "ast_hash": "58c2720649253395b811104979453411",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fi/04-total.jpg": {
-    "mtime": 1795649981.969876,
+    "mtime": 1795827099.193045,
     "ast_hash": "2a2537e1fef962986472b82eb8ac833f",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fi/05-drills.jpg": {
-    "mtime": 1795649981.976453,
+    "mtime": 1795827099.2208073,
     "ast_hash": "163cbc3c652d75da5f60c6673c701871",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fi/06-settings.jpg": {
-    "mtime": 1795649981.9830675,
+    "mtime": 1795827099.228338,
     "ast_hash": "35c745bc6bc5eaf1125d8a668fab2ebe",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fi/07-history.jpg": {
-    "mtime": 1795649981.9880822,
+    "mtime": 1795827099.234124,
     "ast_hash": "e347a096876fc0d09feccb99612fbe84",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fi/08-mic.jpg": {
-    "mtime": 1795649981.996102,
+    "mtime": 1795827099.2411442,
     "ast_hash": "a4c28710416a86cbc104eb0b68ddec94",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fi/09-ready.jpg": {
-    "mtime": 1795649982.0011077,
+    "mtime": 1795827099.247703,
     "ast_hash": "a16ac84f4648f9c1578bfc845f08cc8c",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fr-FR/01-running.jpg": {
-    "mtime": 1795649982.0071373,
+    "mtime": 1795827099.269829,
     "ast_hash": "bd0557ad90a573910b93dd5ac303b0b1",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fr-FR/02-video.jpg": {
-    "mtime": 1795649982.0145164,
+    "mtime": 1795827099.2769282,
     "ast_hash": "aa2ce2c19e6a0d5f692110045f7e7556",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fr-FR/03-review.jpg": {
-    "mtime": 1795649982.020512,
+    "mtime": 1795827099.283461,
     "ast_hash": "16fcbe66f7cc12d4336b071d0972af85",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fr-FR/04-total.jpg": {
-    "mtime": 1795649982.0265293,
+    "mtime": 1795827099.2894974,
     "ast_hash": "ce38c2054aa20d9c3d15a6fa61350d01",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fr-FR/05-drills.jpg": {
-    "mtime": 1795649982.033531,
+    "mtime": 1795827099.2965903,
     "ast_hash": "4f5d3a5cd277f225125c55db3391361c",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fr-FR/06-settings.jpg": {
-    "mtime": 1795649982.0440753,
+    "mtime": 1795827099.303691,
     "ast_hash": "cd32255253520e85a0b616b67d08f8e6",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fr-FR/07-history.jpg": {
-    "mtime": 1795649982.0500703,
+    "mtime": 1795827099.3235016,
     "ast_hash": "a707e2e9693930945153de3234b892a7",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fr-FR/08-mic.jpg": {
-    "mtime": 1795649982.0580983,
+    "mtime": 1795827099.3295314,
     "ast_hash": "70da867ce62a78a2d932971d75c6e88e",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/fr-FR/09-ready.jpg": {
-    "mtime": 1795649982.0644403,
+    "mtime": 1795827099.3361535,
     "ast_hash": "0f5f763d5a6d7b9501570ee62318a549",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pl/01-running.jpg": {
-    "mtime": 1795649982.0724423,
+    "mtime": 1795827099.342199,
     "ast_hash": "ce4f35262f340ca3e01d74732061a1ec",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pl/02-video.jpg": {
-    "mtime": 1795649982.07997,
+    "mtime": 1795827099.3486989,
     "ast_hash": "02b4cc90f6aadcedf93ae608b6df82cb",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pl/03-review.jpg": {
-    "mtime": 1795649982.086982,
+    "mtime": 1795827099.366632,
     "ast_hash": "f5748efc2cd346abc4aa06ddbe1c84ac",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pl/04-total.jpg": {
-    "mtime": 1795649982.0939808,
+    "mtime": 1795827099.3736827,
     "ast_hash": "c66341ca88f77972f5c814052794e31c",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pl/05-drills.jpg": {
-    "mtime": 1795649982.1004977,
+    "mtime": 1795827099.3807144,
     "ast_hash": "22e1f1ff5440f70723ca3e24df2ce410",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pl/06-settings.jpg": {
-    "mtime": 1795649982.107027,
+    "mtime": 1795827099.3878205,
     "ast_hash": "cfc54596572d917d2335fbd429b5847d",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pl/07-history.jpg": {
-    "mtime": 1795649982.1130598,
+    "mtime": 1795827099.3938515,
     "ast_hash": "53b91ab2ccf63c4a7490d2288eb11170",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pl/08-mic.jpg": {
-    "mtime": 1795649982.1200602,
+    "mtime": 1795827099.4009078,
     "ast_hash": "73149fbf690cf5207b7444ae02d6846a",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pl/09-ready.jpg": {
-    "mtime": 1795649982.125579,
+    "mtime": 1795827099.4210227,
     "ast_hash": "5ae89ba580fc6b2d3d78026eddd1b0eb",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pt-BR/01-running.jpg": {
-    "mtime": 1795649982.1327684,
+    "mtime": 1795827099.4276125,
     "ast_hash": "9f4496a069a194af9f3a33f5217b072c",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pt-BR/02-video.jpg": {
-    "mtime": 1795649982.1400516,
+    "mtime": 1795827099.4336677,
     "ast_hash": "d62f5f6c8dddd8edb216d45f6a47123e",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pt-BR/03-review.jpg": {
-    "mtime": 1795649982.1466124,
+    "mtime": 1795827099.441226,
     "ast_hash": "99fb47872800dac931f5d2a4feaa78f8",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pt-BR/04-total.jpg": {
-    "mtime": 1795649982.1526117,
+    "mtime": 1795827099.4472814,
     "ast_hash": "bb6cbd4fc5d02835474e98e3ee567f9f",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pt-BR/05-drills.jpg": {
-    "mtime": 1795649982.1596358,
+    "mtime": 1795827099.4657423,
     "ast_hash": "8aacc00b3a91dbd12d571d8ff6578edf",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pt-BR/06-settings.jpg": {
-    "mtime": 1795649982.165066,
+    "mtime": 1795827099.4722638,
     "ast_hash": "f9fda144b8849daf84e6f4fea03ad905",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pt-BR/07-history.jpg": {
-    "mtime": 1795649982.171062,
+    "mtime": 1795827099.4784467,
     "ast_hash": "8c195192c5115cf435babb55aceefcc6",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pt-BR/08-mic.jpg": {
-    "mtime": 1795649982.1785862,
+    "mtime": 1795827099.485534,
     "ast_hash": "d7e23e68269357ae73aec415bc7d82a6",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/pt-BR/09-ready.jpg": {
-    "mtime": 1795649982.183983,
+    "mtime": 1795827099.4920762,
     "ast_hash": "e0d890d7102cd61ef08a444e16d78c58",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/ru/01-running.jpg": {
-    "mtime": 1795649982.193254,
+    "mtime": 1795827099.4976392,
     "ast_hash": "5ce9435c3e8905756db31bf2e95e9a3f",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/ru/02-video.jpg": {
-    "mtime": 1795649982.2002692,
+    "mtime": 1795827099.5208209,
     "ast_hash": "80b561da1c01f6987b4999199398ac2c",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/ru/03-review.jpg": {
-    "mtime": 1795649982.2062695,
+    "mtime": 1795827099.5268798,
     "ast_hash": "d4d12a5fc49c85e7b4ee12b9d05a5348",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/ru/04-total.jpg": {
-    "mtime": 1795649982.2123218,
+    "mtime": 1795827099.5323935,
     "ast_hash": "166a29e73b0737a10db20f08cd666a1c",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/ru/05-drills.jpg": {
-    "mtime": 1795649982.2193367,
+    "mtime": 1795827099.5397532,
     "ast_hash": "699ef4b57374860c1bccea2173257113",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/ru/06-settings.jpg": {
-    "mtime": 1795649982.2263308,
+    "mtime": 1795827099.5463266,
     "ast_hash": "c88c19320e597c67e1fc4276ba9769dc",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/ru/07-history.jpg": {
-    "mtime": 1795649982.2333386,
+    "mtime": 1795827099.5614555,
     "ast_hash": "1fe849985c5eea348567bb0ae374365f",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/ru/08-mic.jpg": {
-    "mtime": 1795649982.2403426,
+    "mtime": 1795827099.5691032,
     "ast_hash": "cd67f0d303a1ff8c54082105a8b86611",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/screenshots/ru/09-ready.jpg": {
-    "mtime": 1795649982.2458663,
+    "mtime": 1795827099.5761395,
     "ast_hash": "2f4420451ff28fe52578c62600ffa459",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/de-DE/images/phoneScreenshots/01-running.png": {
-    "mtime": 1795649982.2714095,
+    "mtime": 1795827099.6121814,
     "ast_hash": "3bb2a53d5ad3f14038c12b205a130ba4",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/de-DE/images/phoneScreenshots/02-video.png": {
-    "mtime": 1795649982.2809255,
+    "mtime": 1795827099.6213381,
     "ast_hash": "6653baddb281ab44a875bc586ab258e9",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/de-DE/images/phoneScreenshots/03-review.png": {
-    "mtime": 1795649982.2872288,
+    "mtime": 1795827099.6271148,
     "ast_hash": "38d5fd5c9b3375dcadbba870d1370047",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/de-DE/images/phoneScreenshots/04-total.png": {
-    "mtime": 1795649982.293244,
+    "mtime": 1795827099.634151,
     "ast_hash": "d9e93c8492044c53c1901c1f8d61deb1",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/de-DE/images/phoneScreenshots/05-drills.png": {
-    "mtime": 1795649982.2985418,
+    "mtime": 1795827099.6406982,
     "ast_hash": "7cf08268a2e7d1f314910695c08b4da5",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/de-DE/images/phoneScreenshots/06-settings.png": {
-    "mtime": 1795649982.305109,
+    "mtime": 1795827099.6472347,
     "ast_hash": "7eaf646b8fd89a39608dbe7ad545bf03",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/de-DE/images/phoneScreenshots/07-history.png": {
-    "mtime": 1795649982.3121302,
+    "mtime": 1795827099.6538353,
     "ast_hash": "5d1a3fed29efbaa5caf7ff35082ec10d",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/de-DE/images/phoneScreenshots/08-ready.png": {
-    "mtime": 1795649982.317661,
+    "mtime": 1795827099.6593578,
     "ast_hash": "8575ab3fa1c6d14fcdf0f905f2c6e98f",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/en-US/images/phoneScreenshots/01-running.png": {
-    "mtime": 1795649982.3236637,
+    "mtime": 1795827099.6664162,
     "ast_hash": "d39ee21b0e6a2739f4229c16b3b562e8",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/en-US/images/phoneScreenshots/02-video.png": {
-    "mtime": 1795649982.3311975,
+    "mtime": 1795827099.6740649,
     "ast_hash": "dc240469db0b0e407feef27d3c561a16",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/en-US/images/phoneScreenshots/03-review.png": {
-    "mtime": 1795649982.3382096,
+    "mtime": 1795827099.6836393,
     "ast_hash": "b1a8aba69d35fee4bbe98eba347c1f76",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/en-US/images/phoneScreenshots/04-total.png": {
-    "mtime": 1795649982.3442125,
+    "mtime": 1795827099.6896722,
     "ast_hash": "733dc4782fce49e01194f2788647641b",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/en-US/images/phoneScreenshots/05-drills.png": {
-    "mtime": 1795649982.3507311,
+    "mtime": 1795827099.6972184,
     "ast_hash": "d9271e7bc4cf21b5dffe458741a7b682",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/en-US/images/phoneScreenshots/06-settings.png": {
-    "mtime": 1795649982.356734,
+    "mtime": 1795827099.703311,
     "ast_hash": "25025bfbb92e41a324501aa119c3e402",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/en-US/images/phoneScreenshots/07-history.png": {
-    "mtime": 1795649982.3632517,
+    "mtime": 1795827099.710846,
     "ast_hash": "087568af4d6470e5173fed545848c464",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/en-US/images/phoneScreenshots/08-ready.png": {
-    "mtime": 1795649982.3679233,
+    "mtime": 1795827099.7168925,
     "ast_hash": "11d1affdd57b297a4b860e0cb4df157b",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/es-ES/images/phoneScreenshots/01-running.png": {
-    "mtime": 1795649982.37494,
+    "mtime": 1795827099.7351246,
     "ast_hash": "8cd87146b53c9d706407ba6493a2cbc7",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/es-ES/images/phoneScreenshots/02-video.png": {
-    "mtime": 1795649982.3819382,
+    "mtime": 1795827099.7437482,
     "ast_hash": "71ddc4ec047b9418d770ae872a7f63b0",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/es-ES/images/phoneScreenshots/03-review.png": {
-    "mtime": 1795649982.3885758,
+    "mtime": 1795827099.7508125,
     "ast_hash": "bd8415831d4f90bcea0ae62bafaefe6c",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/es-ES/images/phoneScreenshots/04-total.png": {
-    "mtime": 1795649982.3946812,
+    "mtime": 1795827099.7564294,
     "ast_hash": "f16d5e4a6cc8f532161ebe5bf4d230cb",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/es-ES/images/phoneScreenshots/05-drills.png": {
-    "mtime": 1795649982.4006836,
+    "mtime": 1795827099.7640579,
     "ast_hash": "abfe3c6c7af256907afb88e43476e4bb",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/es-ES/images/phoneScreenshots/06-settings.png": {
-    "mtime": 1795649982.4076998,
+    "mtime": 1795827099.770709,
     "ast_hash": "d3bdb85387f30f5ff9f6dd5ed6af9d72",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/es-ES/images/phoneScreenshots/07-history.png": {
-    "mtime": 1795649982.4136994,
+    "mtime": 1795827099.7772527,
     "ast_hash": "57cec08bbea82b4eb850fac43668a4fd",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/es-ES/images/phoneScreenshots/08-ready.png": {
-    "mtime": 1795649982.4198053,
+    "mtime": 1795827099.7832897,
     "ast_hash": "9938eaa8ee4899d24884a8cf2e9b5c29",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fi-FI/images/phoneScreenshots/01-running.png": {
-    "mtime": 1795649982.42599,
+    "mtime": 1795827099.7910051,
     "ast_hash": "7dcdd00d14f1a895c097361565827d25",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fi-FI/images/phoneScreenshots/02-video.png": {
-    "mtime": 1795649982.433988,
+    "mtime": 1795827099.7995584,
     "ast_hash": "47b6f889b45bc3e33138c73df063e3b4",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fi-FI/images/phoneScreenshots/03-review.png": {
-    "mtime": 1795649982.4405167,
+    "mtime": 1795827099.81121,
     "ast_hash": "eb78f3ee060516a8db3f75b38196a220",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fi-FI/images/phoneScreenshots/04-total.png": {
-    "mtime": 1795649982.4465315,
+    "mtime": 1795827099.8167384,
     "ast_hash": "b7d32337bb852e379e68a33a2c872b57",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fi-FI/images/phoneScreenshots/05-drills.png": {
-    "mtime": 1795649982.4528148,
+    "mtime": 1795827099.823307,
     "ast_hash": "83933c44df447e83e4df78d9fe2f011b",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fi-FI/images/phoneScreenshots/06-settings.png": {
-    "mtime": 1795649982.459813,
+    "mtime": 1795827099.8308587,
     "ast_hash": "ad9903177d9633e8806057224cf91556",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fi-FI/images/phoneScreenshots/07-history.png": {
-    "mtime": 1795649982.46534,
+    "mtime": 1795827099.8379476,
     "ast_hash": "e53ab77260174bbdd235f076cce853f2",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fi-FI/images/phoneScreenshots/08-ready.png": {
-    "mtime": 1795649982.471353,
+    "mtime": 1795827099.851545,
     "ast_hash": "f4bcefaec2bb82adc6b2d60571e90ca8",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fr-FR/images/phoneScreenshots/01-running.png": {
-    "mtime": 1795649982.4783523,
+    "mtime": 1795827099.858663,
     "ast_hash": "9d81f3153bd297333892f0f326c30d4d",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fr-FR/images/phoneScreenshots/02-video.png": {
-    "mtime": 1795649982.4858804,
+    "mtime": 1795827099.8692064,
     "ast_hash": "3c7db571eb1ada8596b7e4c4dc021dd2",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fr-FR/images/phoneScreenshots/03-review.png": {
-    "mtime": 1795649982.4928925,
+    "mtime": 1795827099.87627,
     "ast_hash": "48d891c7dda58d609be925d1e1cbac53",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fr-FR/images/phoneScreenshots/04-total.png": {
-    "mtime": 1795649982.4988928,
+    "mtime": 1795827099.8818223,
     "ast_hash": "40cfb46a25c386fbb49e2a0a34119cc2",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fr-FR/images/phoneScreenshots/05-drills.png": {
-    "mtime": 1795649982.505423,
+    "mtime": 1795827099.896485,
     "ast_hash": "7e8e2de053ceb8343620a6f45093ad8c",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fr-FR/images/phoneScreenshots/06-settings.png": {
-    "mtime": 1795649982.5116405,
+    "mtime": 1795827099.902525,
     "ast_hash": "6ab9a3637b54d5cbde67070d0f1d9342",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fr-FR/images/phoneScreenshots/07-history.png": {
-    "mtime": 1795649982.5221665,
+    "mtime": 1795827099.911172,
     "ast_hash": "dc22f52c80ac26d7dd250ca524e8d4ee",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/fr-FR/images/phoneScreenshots/08-ready.png": {
-    "mtime": 1795649982.5281682,
+    "mtime": 1795827099.9178126,
     "ast_hash": "8dbe326441c8a96b25a690b6ffa3fce3",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pl-PL/images/phoneScreenshots/01-running.png": {
-    "mtime": 1795649982.53471,
+    "mtime": 1795827099.9253972,
     "ast_hash": "c17cee9dd173105588b51ab8b1a4cd0e",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pl-PL/images/phoneScreenshots/02-video.png": {
-    "mtime": 1795649982.5427084,
+    "mtime": 1795827099.9354694,
     "ast_hash": "f7b92ac89fdd2cf70c657998beb363c5",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pl-PL/images/phoneScreenshots/03-review.png": {
-    "mtime": 1795649982.5493097,
+    "mtime": 1795827099.9425864,
     "ast_hash": "2e08492cccd85bb836bb8ed0aa23d300",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pl-PL/images/phoneScreenshots/04-total.png": {
-    "mtime": 1795649982.5552971,
+    "mtime": 1795827099.9496381,
     "ast_hash": "ea9eee988c703eccefece17a3051d513",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pl-PL/images/phoneScreenshots/05-drills.png": {
-    "mtime": 1795649982.5620453,
+    "mtime": 1795827099.9562593,
     "ast_hash": "a6c041567618446d9d1164211fa0fbdf",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pl-PL/images/phoneScreenshots/06-settings.png": {
-    "mtime": 1795649982.5690708,
+    "mtime": 1795827099.961779,
     "ast_hash": "421734c093bd5faaf8ef8ef80a38908d",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pl-PL/images/phoneScreenshots/07-history.png": {
-    "mtime": 1795649982.57507,
+    "mtime": 1795827099.9708514,
     "ast_hash": "9784157ac6f7eb31421849264e8651ff",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pl-PL/images/phoneScreenshots/08-ready.png": {
-    "mtime": 1795649982.5811675,
+    "mtime": 1795827099.9834213,
     "ast_hash": "861955afd216a5a24f9a740cb69afbf3",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pt-BR/images/phoneScreenshots/01-running.png": {
-    "mtime": 1795649982.587265,
+    "mtime": 1795827099.9910805,
     "ast_hash": "d92fe0facf1c759b129d1f1be83a26bf",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pt-BR/images/phoneScreenshots/02-video.png": {
-    "mtime": 1795649982.5962656,
+    "mtime": 1795827100.0001466,
     "ast_hash": "93801d462f5b19841b1b663a18fb2d22",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pt-BR/images/phoneScreenshots/03-review.png": {
-    "mtime": 1795649982.603283,
+    "mtime": 1795827100.0067277,
     "ast_hash": "37aa082397872a6a9bb797c96a28d5c8",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pt-BR/images/phoneScreenshots/04-total.png": {
-    "mtime": 1795649982.6085145,
+    "mtime": 1795827100.014333,
     "ast_hash": "ecfe3cf7efee375fa83cf0720dab14bb",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pt-BR/images/phoneScreenshots/05-drills.png": {
-    "mtime": 1795649982.614516,
+    "mtime": 1795827100.0243883,
     "ast_hash": "b1cb41919a096ea69e2842ae9ea92101",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pt-BR/images/phoneScreenshots/06-settings.png": {
-    "mtime": 1795649982.6210446,
+    "mtime": 1795827100.0314102,
     "ast_hash": "4e9150723d1dedadd79dafb4495b2a3a",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pt-BR/images/phoneScreenshots/07-history.png": {
-    "mtime": 1795649982.6305704,
+    "mtime": 1795827100.0375092,
     "ast_hash": "de97765531a3637781d8d0b731874240",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/pt-BR/images/phoneScreenshots/08-ready.png": {
-    "mtime": 1795649982.6375842,
+    "mtime": 1795827100.043558,
     "ast_hash": "7871a76453a5d24e64e9850aee0e6fcf",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/ru-RU/images/phoneScreenshots/01-running.png": {
-    "mtime": 1795649982.6435833,
+    "mtime": 1795827100.0511103,
     "ast_hash": "eaeacadb606738ad5ad530f082d0b7f1",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/ru-RU/images/phoneScreenshots/02-video.png": {
-    "mtime": 1795649982.652112,
+    "mtime": 1795827100.061692,
     "ast_hash": "004cc6a7dd130a9551dd00e2f08e7927",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/ru-RU/images/phoneScreenshots/03-review.png": {
-    "mtime": 1795649982.65812,
+    "mtime": 1795827100.0677576,
     "ast_hash": "2cd56073bc1bf1c8fbcd31c5e6c16d50",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/ru-RU/images/phoneScreenshots/04-total.png": {
-    "mtime": 1795649982.663587,
+    "mtime": 1795827100.074346,
     "ast_hash": "5f09614c424b6cefc0641faed09b62d9",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/ru-RU/images/phoneScreenshots/05-drills.png": {
-    "mtime": 1795649982.6705992,
+    "mtime": 1795827100.081385,
     "ast_hash": "006960ee20a82d171f272d65357faff5",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/ru-RU/images/phoneScreenshots/06-settings.png": {
-    "mtime": 1795649982.6770754,
+    "mtime": 1795827100.0879414,
     "ast_hash": "6a463ba109d59a48feb56d83bf3bbc0b",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/ru-RU/images/phoneScreenshots/07-history.png": {
-    "mtime": 1795649982.6830747,
+    "mtime": 1795827100.1000872,
     "ast_hash": "ffef086f809ec7bfdde311524fdc1759",
     "semantic_hash": ""
   },
   "fastlane/metadata/android/ru-RU/images/phoneScreenshots/08-ready.png": {
-    "mtime": 1795649982.68861,
+    "mtime": 1795827100.1192725,
     "ast_hash": "c3bf93c5f7ce7b1182dea1163ad9b59e",
     "semantic_hash": ""
   },
   "ios/Runner/AppIcon.icon/Assets/lines.svg": {
-    "mtime": 1795649982.7426229,
+    "mtime": 1795827100.2445707,
     "ast_hash": "9eaf8c1628027ea929ea0608c4fe2b60",
     "semantic_hash": ""
   },
   "ios/Runner/AppIcon.icon/Assets/ring.svg": {
-    "mtime": 1795649982.74362,
+    "mtime": 1795827100.2460778,
     "ast_hash": "7316d255ad5b9be1cea0a7ad3ec92c2c",
     "semantic_hash": ""
   },
   "website/public/app-store-badge-pl.svg": {
-    "mtime": 1795650444.7150779,
-    "ast_hash": "fd60a8628fef6feb54f14e29b479b6c0",
+    "mtime": 1795827100.3369784,
+    "ast_hash": "f1ec79a0884ab197be5a230f2f86716a",
     "semantic_hash": ""
   },
   "website/public/google-play-badge-pl.png": {
-    "mtime": 1795650435.1534305,
+    "mtime": 1795827100.3389745,
     "ast_hash": "260674ee5671eb565d51a811faa205f5",
     "semantic_hash": ""
   },
   "website/public/og-pl.png": {
-    "mtime": 1795650980.3591192,
+    "mtime": 1795827100.3445473,
     "ast_hash": "f24aeb684257603b97079141a22e17cd",
     "semantic_hash": ""
   },
   "website/public/screens/video-editor-pl.webp": {
-    "mtime": 1795650923.734276,
+    "mtime": 1795827100.3475654,
     "ast_hash": "a5f47ead10ea279a3b9546d74e900b73",
     "semantic_hash": ""
   },
   "website/public/screens/video-tab-pl.webp": {
-    "mtime": 1795650923.954816,
+    "mtime": 1795827100.350099,
     "ast_hash": "89b5495deb21d96527f20611a84a799c",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/creative/header.mp4": {
-    "mtime": 1795649981.654416,
+    "mtime": 1795827098.7681801,
     "ast_hash": "327c77b810bab757d71ce90f130328b8",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/creative/search.mp4": {
-    "mtime": 1795649981.6935663,
+    "mtime": 1795827098.8260567,
     "ast_hash": "b95c10c2a49460ad2949134f00b8b64d",
     "semantic_hash": ""
   },
   "branding/store-listing/app-store/preview/app-preview-886x1920.mp4": {
-    "mtime": 1795649981.7520468,
+    "mtime": 1795827098.9075346,
     "ast_hash": "c2ebcfc26f9705e2f895963fc8d0cadf",
+    "semantic_hash": ""
+  },
+  "lib/models/drill_playlist.dart": {
+    "mtime": 1797175436.2826455,
+    "ast_hash": "60bc51d7c1edd8bcd5a77dc3d916936e",
+    "semantic_hash": ""
+  },
+  "lib/models/playlist_session.dart": {
+    "mtime": 1797184400.2630985,
+    "ast_hash": "c4f35edadaf3cc7ab2bbc3eddb82252f",
+    "semantic_hash": ""
+  },
+  "lib/providers/drill_playlists_provider.dart": {
+    "mtime": 1797175436.2836578,
+    "ast_hash": "23139fb162c99bb5477f8789c54f2cae",
+    "semantic_hash": ""
+  },
+  "lib/providers/playlist_player_provider.dart": {
+    "mtime": 1797184397.8237498,
+    "ast_hash": "a780c8d11db4fab1c8acf1b41331b95e",
+    "semantic_hash": ""
+  },
+  "lib/screens/drill_playlist_flows.dart": {
+    "mtime": 1797172882.485464,
+    "ast_hash": "c25508f7b9a7e8863a6bddf2cad35504",
+    "semantic_hash": ""
+  },
+  "lib/screens/drill_playlist_screen.dart": {
+    "mtime": 1797175781.1908603,
+    "ast_hash": "f4d2cf21d74a438a0c33fc2e25cb99ed",
+    "semantic_hash": ""
+  },
+  "lib/screens/drill_playlists_view.dart": {
+    "mtime": 1797175520.3815842,
+    "ast_hash": "60397bb51b28fb0844b8e50a14d384fe",
+    "semantic_hash": ""
+  },
+  "lib/widgets/empty_state.dart": {
+    "mtime": 1797175520.378054,
+    "ast_hash": "d1e65cc033ec210ac78546e17e988f37",
+    "semantic_hash": ""
+  },
+  "lib/widgets/playlist_bar.dart": {
+    "mtime": 1797175520.3800528,
+    "ast_hash": "d10e568e823705d2f07aaa96755f19ce",
+    "semantic_hash": ""
+  },
+  "lib/widgets/playlist_tile.dart": {
+    "mtime": 1797175520.378054,
+    "ast_hash": "c5bb82de4278edd0abd9f97c7ea1c114",
+    "semantic_hash": ""
+  },
+  "lib/widgets/round_action_button.dart": {
+    "mtime": 1797184385.8144522,
+    "ast_hash": "69c8129e831f8e5dad70f4404e4bf769",
+    "semantic_hash": ""
+  },
+  "test/drill_playlist_test.dart": {
+    "mtime": 1797175610.2897909,
+    "ast_hash": "eef9ca6701e6b411da9514c376468f84",
+    "semantic_hash": ""
+  },
+  "test/drill_playlists_provider_test.dart": {
+    "mtime": 1797174554.5815296,
+    "ast_hash": "cbd8a1386f6f14e109752b829f6b6aa7",
+    "semantic_hash": ""
+  },
+  "test/drill_playlists_screen_test.dart": {
+    "mtime": 1797175789.1411953,
+    "ast_hash": "f8c7623d1d5d9174df8a06b4722792b1",
+    "semantic_hash": ""
+  },
+  "test/home_playlist_test.dart": {
+    "mtime": 1797184453.685516,
+    "ast_hash": "f87a92dd81debac2510f58bb0608af8e",
+    "semantic_hash": ""
+  },
+  "test/playlist_player_test.dart": {
+    "mtime": 1797184453.6965394,
+    "ast_hash": "40d669c55d4145c0ecfbf028b84cd1cd",
+    "semantic_hash": ""
+  },
+  "test/timer_harness.dart": {
+    "mtime": 1797175899.8267207,
+    "ast_hash": "afbccdb19506e8f744d065ef475a7523",
+    "semantic_hash": ""
+  },
+  "CONTRIBUTING.md": {
+    "mtime": 1797107926.0909047,
+    "ast_hash": "d272b8d65630d2e5ca645a473c5ef35d",
     "semantic_hash": ""
   }
 }
