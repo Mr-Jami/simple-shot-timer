@@ -17,6 +17,7 @@ class TimerState {
     this.savedStringId,
     this.savedAt,
     this.beepInaudible = false,
+    this.endedByItself = false,
     this.error,
   });
 
@@ -50,7 +51,16 @@ class TimerState {
   /// work; the UI shows a one-line notice.
   final bool beepInaudible;
 
+  /// True for a finished run that ended after its last beep instead of on
+  /// STOP (a drill of a playlist with auto-play, issue #89). False again
+  /// with the next start.
+  final bool endedByItself;
+
   final String? error;
+
+  /// A string is under way: waiting for its start beep, or running.
+  bool get inProgress =>
+      phase == TimerPhase.countdown || phase == TimerPhase.running;
 
   int get shotCount => shots.length;
   Shot? get lastShot => shots.isEmpty ? null : shots.last;
@@ -100,6 +110,7 @@ class TimerState {
     int? savedStringId,
     DateTime? savedAt,
     bool? beepInaudible,
+    bool? endedByItself,
     String? error,
     bool clearError = false,
     bool clearSavedId = false,
@@ -116,6 +127,7 @@ class TimerState {
             clearSavedId ? null : (savedStringId ?? this.savedStringId),
         savedAt: clearSavedId ? null : (savedAt ?? this.savedAt),
         beepInaudible: beepInaudible ?? this.beepInaudible,
+        endedByItself: endedByItself ?? this.endedByItself,
         error: clearError ? null : (error ?? this.error),
       );
 }

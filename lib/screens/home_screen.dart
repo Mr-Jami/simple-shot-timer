@@ -10,10 +10,12 @@ import '../i18n/app_localizations.dart';
 import '../models/app_settings.dart';
 import '../models/drill_config.dart';
 import '../models/enums.dart';
+import '../models/playlist_session.dart';
 import '../models/timer_state.dart';
 import '../models/timer_string.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/history_provider.dart';
+import '../providers/playlist_player_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
 import '../providers/timer_provider.dart';
@@ -22,6 +24,8 @@ import '../utils/time_format.dart';
 import '../widgets/big_time_display.dart';
 import '../widgets/mic_level_meter.dart';
 import '../widgets/pill_button.dart';
+import '../widgets/playlist_bar.dart';
+import '../widgets/round_action_button.dart';
 import 'review_screen.dart';
 
 /// Pushes [screen] from the timer and, on return, lets a finished result
@@ -31,12 +35,17 @@ typedef OpenScreen = Future<void> Function(Widget screen);
 
 /// The Timer tab: no header, the whole height for the string and the one
 /// button. Hosted by `MainShell`, which owns the bottom bar and the flash.
+///
+/// While a playlist plays (issue #89) a bar on top says which one and where
+/// the user is in it, and the button is joined by a second one once there
+/// is a choice: on to the next drill, or the same one again.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(timerProvider);
+    final playlist = ref.watch(playlistPlayerProvider);
 
     ref.listen(timerProvider, (prev, next) async {
       if (next.error != null && prev?.error != next.error) {
@@ -58,9 +67,27 @@ class HomeScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Expanded(child: _TimerArea(state: state, onOpen: open)),
+            AnimatedSize(
+              duration: motion(context, kMotionMedium),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: playlist == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: PlaylistBar(
+                        session: playlist,
+                        onEnd: state.inProgress
+                            ? null
+                            : ref.read(playlistPlayerProvider.notifier).end,
+                      ),
+                    ),
+            ),
+            Expanded(
+              child: _TimerArea(state: state, playlist: playlist, onOpen: open),
+            ),
             const SizedBox(height: 16),
-            _BigButton(state: state),
+            _Controls(state: state, playlist: playlist),
           ],
         ),
       ),
@@ -68,51 +95,145 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// The one control: START, or STOP while a string runs.
-class _BigButton extends ConsumerWidget {
-  const _BigButton({required this.state});
+/// The big button, START or STOP, and next to it the quieter second choice
+/// a playlist adds.
+///
+/// A playlist changes what the big button starts, never where it is: after
+/// a drill it says NEXT, after the last one START OVER, and during a break
+/// NEXT skips the rest of it. The round button beside it runs the drill
+/// again, shown by its icon alone, or during a break STOPs the next one
+/// from starting by itself.
+class _Controls extends ConsumerWidget {
+  const _Controls({required this.state, required this.playlist});
   final TimerState state;
+  final PlaylistSession? playlist;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(timerProvider.notifier);
-    final inProgress = state.phase == TimerPhase.running ||
-        state.phase == TimerPhase.countdown;
-    return PillButton(
-      icon: inProgress ? Icons.stop : Icons.play_arrow,
-      label: inProgress ? context.tr('home.stop') : context.tr('home.start'),
-      onPressed: inProgress ? notifier.stop : notifier.start,
-      background: inProgress ? Colors.red : null,
-      foreground: inProgress ? Colors.white : null,
-      contentKey: ValueKey(inProgress),
+    final timer = ref.read(timerProvider.notifier);
+    final player = ref.read(playlistPlayerProvider.notifier);
+    final p = playlist;
+
+    (IconData, String, VoidCallback) big() {
+      if (state.inProgress) return (Icons.stop, 'home.stop', timer.stop);
+      if (p == null) return (Icons.play_arrow, 'home.start', timer.start);
+      if (p.complete) {
+        return (Icons.skip_previous, 'playlists.startOver', player.startOver);
+      }
+      if (p.stepDone) {
+        return (Icons.skip_next, 'playlists.startNext', player.startNext);
+      }
+      return (Icons.play_arrow, 'home.start', player.start);
+    }
+
+    Widget? round() {
+      if (state.inProgress || p == null) return null;
+      if (p.onBreak) {
+        return RoundActionButton(
+          key: const ValueKey('stopBreak'),
+          icon: Icons.stop,
+          label: context.tr('home.stop'),
+          onPressed: player.stopBreak,
+        );
+      }
+      if (p.stepDone) {
+        return RoundActionButton(
+          key: const ValueKey('again'),
+          icon: Icons.replay,
+          label: context.tr('playlists.again'),
+          showLabel: false,
+          onPressed: player.start,
+        );
+      }
+      return null;
+    }
+
+    final (icon, label, action) = big();
+    final second = round();
+    return Row(
+      children: [
+        AnimatedSize(
+          duration: motion(context, kMotionMedium),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.centerLeft,
+          child: second == null
+              ? const SizedBox(height: PillButton.height)
+              : Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 12),
+                  child: second,
+                ),
+        ),
+        Expanded(
+          child: PillButton(
+            icon: icon,
+            label: context.tr(label),
+            onPressed: action,
+            background: state.inProgress ? Colors.red : null,
+            foreground: state.inProgress ? Colors.white : null,
+            contentKey: ValueKey(label),
+          ),
+        ),
+      ],
     );
   }
 }
 
 class _TimerArea extends ConsumerWidget {
-  const _TimerArea({required this.state, required this.onOpen});
+  const _TimerArea({
+    required this.state,
+    required this.playlist,
+    required this.onOpen,
+  });
   final TimerState state;
+  final PlaylistSession? playlist;
   final OpenScreen onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
-    final activeDrillName =
+    final p = playlist;
+    // A playlist names its drill itself. The saved drill the settings match
+    // could be another one with the same values.
+    final activeDrillName = p?.current.name ??
         ref.watch(activeDrillProvider.select((d) => d?.name));
-    final Widget view = switch (state.phase) {
-      TimerPhase.idle => _IdleView(
-          settings: settings,
-          activeDrillName: activeDrillName,
-          onOpen: onOpen,
-        ),
-      TimerPhase.countdown => _CountdownView(
-          state: state,
-          settings: settings,
-          activeDrillName: activeDrillName,
-        ),
-      TimerPhase.running => _RunningView(state: state, settings: settings),
-      TimerPhase.finished => _FinishedView(state: state, onOpen: onOpen),
-    };
+    final onBreak = p != null && p.onBreak;
+    return LayoutBuilder(builder: (context, box) {
+      // A short screen with a playlist's bar on top: the views give up the
+      // room they reserve above the centrepiece.
+      final compact = box.maxHeight < _compactBelow;
+      final Widget view = onBreak
+          ? _BreakView(state: state, playlist: p, compact: compact)
+          : switch (state.phase) {
+              TimerPhase.idle => _IdleView(
+                  settings: settings,
+                  activeDrillName: activeDrillName,
+                  playlist: p,
+                  onOpen: onOpen,
+                ),
+              TimerPhase.countdown => _CountdownView(
+                  state: state,
+                  settings: settings,
+                  activeDrillName: activeDrillName,
+                  compact: compact,
+                ),
+              TimerPhase.running => _RunningView(
+                  state: state,
+                  settings: settings,
+                  compact: compact,
+                ),
+              TimerPhase.finished =>
+                _FinishedView(state: state, onOpen: onOpen),
+            };
+      return _switcher(context, onBreak ? 'break' : state.phase, view);
+    });
+  }
+
+  /// Below this height the running view no longer has room for its top
+  /// slot, the number and the stats.
+  static const double _compactBelow = 320;
+
+  /// Fades from one view to the next. A new [key] counts as a new view.
+  Widget _switcher(BuildContext context, Object key, Widget view) {
     return AnimatedSwitcher(
       duration: motion(context, kMotionMedium),
       switchInCurve: Curves.easeOutCubic,
@@ -128,21 +249,42 @@ class _TimerArea extends ConsumerWidget {
         fit: StackFit.expand,
         children: [...previous, if (current != null) current],
       ),
-      child: KeyedSubtree(key: ValueKey(state.phase), child: view),
+      child: KeyedSubtree(key: ValueKey(key), child: view),
     );
   }
 }
 
 /// Reserves the same height above the centrepiece in the countdown and
-/// running views, so STAND BY and the big number sit on one anchor.
+/// running views, so STAND BY and the big number sit on one anchor. On a
+/// [compact] screen it is only as tall as what it holds.
 class _TopSlot extends StatelessWidget {
-  const _TopSlot({required this.child});
+  const _TopSlot({required this.child, this.compact = false});
   final Widget child;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 104),
+        constraints: BoxConstraints(minHeight: compact ? 0 : 104),
         child: Align(alignment: Alignment.topCenter, child: child),
+      );
+}
+
+/// Shrinks [child] to the room there is, at its full width, instead of
+/// letting it spill over its neighbours. Only a short screen ever makes it
+/// shrink anything.
+class _Fit extends StatelessWidget {
+  const _Fit({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth),
+            child: child,
+          ),
+        ),
       );
 }
 
@@ -190,10 +332,12 @@ class _IdleView extends ConsumerWidget {
   const _IdleView({
     required this.settings,
     required this.activeDrillName,
+    required this.playlist,
     required this.onOpen,
   });
   final AppSettings settings;
   final String? activeDrillName;
+  final PlaylistSession? playlist;
   final OpenScreen onOpen;
 
   @override
@@ -201,38 +345,60 @@ class _IdleView extends ConsumerWidget {
     final theme = Theme.of(context);
     final history = ref.watch(historyProvider).value;
     final last = history == null || history.isEmpty ? null : history.first;
+    // Back on the tab after a drill of a playlist: the big button starts
+    // the next drill, so that is the one to describe.
+    final p = playlist;
+    final next = p?.upNext;
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.timer_outlined, size: 96, color: theme.colorScheme.primary),
-          const SizedBox(height: 16),
-          Text(
-            context.tr('home.ready'),
-            style: theme.textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.tr('home.pressStartToBegin'),
-            style: theme.textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 24),
-          _SettingsSummary(
-            settings: settings,
-            activeDrillName: activeDrillName,
-          ),
-          if (last != null) ...[
+      child: _Fit(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.timer_outlined,
+                size: 96, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
-            _LastStringLine(
-              string: last,
-              onTap: () => onOpen(ReviewScreen(stringId: last.id!)),
+            Text(
+              context.tr('home.ready'),
+              style: theme.textTheme.headlineMedium,
             ),
+            const SizedBox(height: 8),
+            Text(
+              p != null && p.complete
+                  ? context.tr('playlists.finished')
+                  : next != null
+                      ? context.tr('playlists.next', args: {'name': next.name})
+                      : context.tr('home.pressStartToBegin'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 24),
+            _SettingsSummary(
+              config: next?.config ?? DrillConfig.fromSettings(settings),
+              activeDrillName: next == null ? activeDrillName : null,
+            ),
+            if (last != null) ...[
+              const SizedBox(height: 16),
+              _LastStringLine(
+                string: last,
+                onTap: () => onOpen(ReviewScreen(stringId: last.id!)),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
+
+/// A string's result on one line: "Last 4.31s · 6 shots".
+String _lastResult(BuildContext context, int timeMs, int shots) => shots == 1
+    ? context.tr('home.lastStringOne', args: {
+        'seconds': formatSeconds(timeMs),
+      })
+    : context.tr('home.lastString', args: {
+        'seconds': formatSeconds(timeMs),
+        'count': shots,
+      });
 
 /// One line on the idle screen keeping the newest result within reach.
 class _LastStringLine extends StatelessWidget {
@@ -253,14 +419,7 @@ class _LastStringLine extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              string.shotCount == 1
-                  ? context.tr('home.lastStringOne', args: {
-                      'seconds': formatSeconds(string.totalTimeMs),
-                    })
-                  : context.tr('home.lastString', args: {
-                      'seconds': formatSeconds(string.totalTimeMs),
-                      'count': string.shotCount,
-                    }),
+              _lastResult(context, string.totalTimeMs, string.shotCount),
               style: theme.textTheme.bodyMedium?.copyWith(color: color),
             ),
             const SizedBox(width: 4),
@@ -277,10 +436,12 @@ class _CountdownView extends StatelessWidget {
     required this.state,
     required this.settings,
     required this.activeDrillName,
+    required this.compact,
   });
   final TimerState state;
   final AppSettings settings;
   final String? activeDrillName;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -288,33 +449,39 @@ class _CountdownView extends StatelessWidget {
     return Column(
       children: [
         _TopSlot(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: _SettingsSummary(
-              settings: settings,
-              activeDrillName: activeDrillName,
-            ),
-          ),
+          compact: compact,
+          // No room for the chips on a compact screen.
+          child: compact
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: _SettingsSummary(
+                    config: DrillConfig.fromSettings(settings),
+                    activeDrillName: activeDrillName,
+                  ),
+                ),
         ),
         Expanded(
           child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.hourglass_top,
-                  size: 96,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  context.tr('home.standBy'),
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    letterSpacing: 4,
-                    color: theme.colorScheme.onSurfaceVariant,
+            child: _Fit(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.hourglass_top,
+                    size: 96,
+                    color: theme.colorScheme.primary,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Text(
+                    context.tr('home.standBy'),
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      letterSpacing: 4,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -329,17 +496,80 @@ class _CountdownView extends StatelessWidget {
   }
 }
 
-/// The drill's configuration as read-only chips, led by the name of the
-/// saved custom drill the current settings match, if any.
+/// The break before the next drill of a playlist with auto-play: the time
+/// left, and what comes next. The result the last drill left behind stays
+/// in view on top.
+class _BreakView extends StatelessWidget {
+  const _BreakView({
+    required this.state,
+    required this.playlist,
+    required this.compact,
+  });
+  final TimerState state;
+  final PlaylistSession playlist;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final last = state.lastShot;
+    final next = playlist.upNext;
+    return Column(
+      children: [
+        _TopSlot(
+          compact: compact,
+          child: Padding(
+            padding: EdgeInsets.only(top: compact ? 0 : 16),
+            child: Text(
+              last == null
+                  ? context.tr('home.noShotsDetected')
+                  : _lastResult(context, last.timeMs, state.shotCount),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Center(
+            child: _Fit(
+              child: BigTimeDisplay(
+                timeMs: (playlist.breakRemaining ?? 0) * 1000,
+                label: context.tr('playlists.breakLabel'),
+                format: formatMinutes,
+              ),
+            ),
+          ),
+        ),
+        if (next != null) ...[
+          Text(
+            context.tr('playlists.next', args: {'name': next.name}),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          _SettingsSummary(config: next.config),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
+
+/// A drill's configuration as read-only chips, led by the name of the
+/// drill when there is one to show: the saved custom drill the current
+/// settings match, or the playlist's own.
 class _SettingsSummary extends StatelessWidget {
-  const _SettingsSummary({required this.settings, this.activeDrillName});
-  final AppSettings settings;
+  const _SettingsSummary({required this.config, this.activeDrillName});
+  final DrillConfig config;
   final String? activeDrillName;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final chips = DrillConfig.fromSettings(settings).chipLabels(context);
+    final chips = config.chipLabels(context);
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 8,
@@ -406,9 +636,14 @@ class _ActiveDrillChip extends StatelessWidget {
 }
 
 class _RunningView extends StatelessWidget {
-  const _RunningView({required this.state, required this.settings});
+  const _RunningView({
+    required this.state,
+    required this.settings,
+    required this.compact,
+  });
   final TimerState state;
   final AppSettings settings;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -423,6 +658,7 @@ class _RunningView extends StatelessWidget {
     return Column(
       children: [
         _TopSlot(
+          compact: compact,
           child: showCycleBanner
               ? Text(
                   context.tr('home.cycleOf', args: {
@@ -438,12 +674,14 @@ class _RunningView extends StatelessWidget {
         ),
         Expanded(
           child: Center(
-            child: BigTimeDisplay(
-              timeMs: displayMs,
-              label: last == null
-                  ? context.tr('home.time')
-                  : context.tr('home.last'),
-              pulseKey: state.shotCount,
+            child: _Fit(
+              child: BigTimeDisplay(
+                timeMs: displayMs,
+                label: last == null
+                    ? context.tr('home.time')
+                    : context.tr('home.last'),
+                pulseKey: state.shotCount,
+              ),
             ),
           ),
         ),
@@ -521,23 +759,25 @@ class _FinishedView extends ConsumerWidget {
         children: [
           Expanded(
             child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    context.tr('home.noShotsDetected'),
-                    style: theme.textTheme.headlineMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    context.tr('home.noShotsHint'),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+              child: _Fit(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.tr('home.noShotsDetected'),
+                      style: theme.textTheme.headlineMedium,
+                      textAlign: TextAlign.center,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      context.tr('home.noShotsHint'),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -553,9 +793,11 @@ class _FinishedView extends ConsumerWidget {
       children: [
         Expanded(
           child: Center(
-            child: BigTimeDisplay(
-              timeMs: last?.timeMs ?? 0,
-              label: context.tr('home.total'),
+            child: _Fit(
+              child: BigTimeDisplay(
+                timeMs: last?.timeMs ?? 0,
+                label: context.tr('home.total'),
+              ),
             ),
           ),
         ),

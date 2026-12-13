@@ -14,6 +14,7 @@ import '../models/par_schedule.dart';
 import '../models/shot.dart';
 import '../models/timer_state.dart';
 import '../models/timer_string.dart';
+import '../services/beep_constants.dart';
 import 'history_provider.dart';
 import 'providers.dart';
 import 'settings_provider.dart';
@@ -76,18 +77,46 @@ class TimerNotifier extends Notifier<TimerState> {
   bool _stopping = false;
   bool _cancelRequested = false;
 
+  /// What [start] was asked for; see there.
+  bool _endsByItself = false;
+  String? _runLabel;
+
+  /// True from a run that ended by itself until the next run takes the
+  /// wake lock and the foreground service over, or [releaseKeepAlive] lets
+  /// them go.
+  bool _keptAlive = false;
+
+  /// STOP was tapped while the run was already ending by itself. It can't
+  /// end the run twice, but it still counts: the run is reported as stopped
+  /// by the user, so nothing follows it by itself.
+  bool _stopTapped = false;
+
+  /// How long after its last beep a run that ends by itself goes on: until
+  /// the beep has sounded out and its flash and haptic have landed (they
+  /// wait for the output latency), with room for a shot fired on the beep.
+  static const int endTailMs = Beeps.parDurationMs + 800;
+
   @override
   TimerState build() {
     ref.onDispose(_cleanup);
     return TimerState.idle();
   }
 
-  Future<void> start() async {
+  /// Starts a string with the current settings.
+  ///
+  /// The options are for a drill of a playlist (issue #89). With
+  /// [endsByItself] the run ends after its last beep ([endTailMs]) instead
+  /// of waiting for STOP; a drill without a last beep still runs until
+  /// STOP. A run that ended that way leaves the wake lock and the
+  /// foreground service in place, for a break and the drill after it: the
+  /// caller starts that drill or calls [releaseKeepAlive]. [label] names the
+  /// saved string.
+  Future<void> start({bool endsByItself = false, String? label}) async {
     if (_starting || _stopping) return;
     _starting = true;
     _cancelRequested = false;
     try {
-      await _start();
+      await _start(endsByItself: endsByItself, label: label);
     } finally {
       _starting = false;
       _cancelRequested = false;
@@ -95,19 +124,35 @@ class TimerNotifier extends Notifier<TimerState> {
   }
 
   Future<void> stop() async {
-    if (_stopping) return;
+    if (_stopping) {
+      _stopTapped = true;
+      return;
+    }
     if (_starting) {
       // The countdown is on screen but the mic is still coming up. The
       // start path tears down as soon as its current wait returns.
       _cancelRequested = true;
       return;
     }
+    await _finish(byItself: false);
+  }
+
+  Future<void> _finish({required bool byItself}) async {
     _stopping = true;
+    _stopTapped = false;
     try {
-      await _stop();
+      await _stop(byItself: byItself);
     } finally {
       _stopping = false;
     }
+  }
+
+  /// Lets go of the wake lock and the foreground service that a run which
+  /// ended by itself left in place. A no-op when nothing is held.
+  Future<void> releaseKeepAlive() async {
+    if (!_keptAlive) return;
+    _keptAlive = false;
+    await _releaseEnvironment();
   }
 
   /// Undoes a start that was cancelled or failed part-way: no string, back
@@ -118,19 +163,29 @@ class TimerNotifier extends Notifier<TimerState> {
     state = _idleKeepingCounter().copyWith(error: error);
   }
 
-  Future<void> _start() async {
+  Future<void> _start({
+    required bool endsByItself,
+    required String? label,
+  }) async {
     if (state.phase != TimerPhase.idle && state.phase != TimerPhase.finished) {
       return;
     }
     final settings = ref.read(settingsProvider);
     final detector = ref.read(shotSourceProvider);
     if (!await detector.hasPermission()) {
+      // No run follows that would take over what the last one left held.
+      await releaseKeepAlive();
       // Set a translation key; the UI listener resolves it through
       // AppLocalizations so the SnackBar matches the current language.
-      state = state.copyWith(error: 'errors.micPermissionDenied');
+      state = state.copyWith(
+        error: 'errors.micPermissionDenied',
+        endedByItself: false,
+      );
       return;
     }
 
+    _endsByItself = endsByItself;
+    _runLabel = label;
     _snapshot = settings;
     _runMode = settings.drillMode;
     _runDelayMode = settings.delayMode;
@@ -143,6 +198,8 @@ class TimerNotifier extends Notifier<TimerState> {
       await env.setKeepAwake(true);
     }
     await env.setForeground(true);
+    // From here on this run holds the wake lock and the service.
+    _keptAlive = false;
 
     // Reset clock but leave it stopped. We delay starting it until after the
     // native mic stream is ready, so the Timer(delayMs) below and the on-screen
@@ -211,12 +268,12 @@ class TimerNotifier extends Notifier<TimerState> {
     }
   }
 
-  Future<void> _stop() async {
+  Future<void> _stop({required bool byItself}) async {
     if (state.phase != TimerPhase.countdown &&
         state.phase != TimerPhase.running) {
       return;
     }
-    await _teardownRun();
+    await _teardownRun(keepAlive: byItself);
 
     final shots = List<Shot>.from(state.shots);
     if (shots.isEmpty && state.phase == TimerPhase.countdown) {
@@ -242,6 +299,7 @@ class TimerNotifier extends Notifier<TimerState> {
       delayUsedMs: state.delayUsedMs ?? 0,
       pars: pars,
       shots: shots,
+      label: _runLabel,
       // Capture par-mode structure so the review screen can reconstruct the
       // exact drill the user ran (par duration, repeats, interval).
       parRepeatCount: _runMode == DrillMode.par ? settings.parRepeatCount : null,
@@ -256,6 +314,7 @@ class TimerNotifier extends Notifier<TimerState> {
         phase: TimerPhase.finished,
         shots: const [],
         clearSavedId: true,
+        endedByItself: byItself && !_stopTapped,
       );
       return;
     }
@@ -269,6 +328,7 @@ class TimerNotifier extends Notifier<TimerState> {
         shots: saved.shots,
         savedStringId: saved.id,
         savedAt: saved.createdAt,
+        endedByItself: byItself && !_stopTapped,
       );
       ref.invalidate(historyProvider);
     } catch (_) {
@@ -278,6 +338,7 @@ class TimerNotifier extends Notifier<TimerState> {
         phase: TimerPhase.finished,
         shots: shots,
         clearSavedId: true,
+        endedByItself: byItself && !_stopTapped,
         error: 'errors.saveFailed',
       );
     }
@@ -568,7 +629,18 @@ class TimerNotifier extends Notifier<TimerState> {
         ? _snapshot.parRepeatCount.clamp(1, AppSettings.parRepeatMax)
         : 1;
     final intervalMs = _snapshot.parIntervalMs;
-    for (final event in computeParSchedule(_snapshot, _runMode)) {
+    final events = computeParSchedule(_snapshot, _runMode);
+    if (_endsByItself && events.isNotEmpty) {
+      // The schedule ends on the drill's last beep. Cancelled with the par
+      // timers, so STOP before it leaves nothing behind.
+      _parTimers.add(Timer(
+        Duration(milliseconds: events.last.timeMs + endTailMs),
+        () {
+          if (!_starting && !_stopping) unawaited(_finish(byItself: true));
+        },
+      ));
+    }
+    for (final event in events) {
       _parTimers.add(Timer(Duration(milliseconds: event.timeMs), () {
         // Reset the cycle clock at every cycle boundary. With interval > 0
         // that's the explicit START beep; with interval == 0 the END beep
@@ -633,7 +705,10 @@ class TimerNotifier extends Notifier<TimerState> {
     state = state.copyWith(shots: [...state.shots, shot]);
   }
 
-  Future<void> _teardownRun() async {
+  /// Ends everything a run has going. With [keepAlive], for a run that
+  /// ended by itself, the wake lock and the foreground service stay as they
+  /// are (see [start]).
+  Future<void> _teardownRun({bool keepAlive = false}) async {
     _beepTimer?.cancel();
     _beepTimer = null;
     _tickTimer?.cancel();
@@ -660,6 +735,11 @@ class TimerNotifier extends Notifier<TimerState> {
     _beepOnsetSub = null;
     await ref.read(shotSourceProvider).stop();
     _clock.stop();
+    _keptAlive = keepAlive;
+    if (!keepAlive) await _releaseEnvironment();
+  }
+
+  Future<void> _releaseEnvironment() async {
     final env = ref.read(runEnvironmentProvider);
     await env.setKeepAwake(false);
     await env.setForeground(false);
@@ -691,6 +771,7 @@ class TimerNotifier extends Notifier<TimerState> {
       ..stop()
       ..reset();
     // Best-effort release of everything the run held; ignore failures.
+    _keptAlive = false;
     final env = ref.read(runEnvironmentProvider);
     env.setKeepAwake(false).catchError((_) {});
     env.setForeground(false).catchError((_) {});

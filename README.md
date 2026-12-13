@@ -19,6 +19,12 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
 - **Saved drills** — Save the current drill (mode, start delay, par/stage
   timing and the detection sensitivity) under a name. On the Drills tab,
   tap a drill to apply it; its menu renames, overwrites or deletes it.
+- **Playlists** — Line up saved Par and Stage drills and run them one
+  after another. With auto-play a drill ends after its last beep and the
+  next one starts after a break you set (0 to 120 s, with a countdown);
+  STOP pauses that. Without auto-play you end each drill with STOP, then
+  NEXT moves on and the round repeat button runs it again. The Timer tab
+  shows the playlist and the place in it.
 - **Shot detection** — Raw mic stream with the platform's voice processing
   bypassed, an optional frequency-band filter and a notch at the beep tone,
   then peak detection with an echo filter. The beep never counts as a shot,
@@ -59,8 +65,8 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
 - **Privacy and data** — Everything stays on the device: no account, no
   analytics, nothing is sent anywhere. Settings links to the privacy policy
   and the open-source licenses, and *Delete all data and settings* wipes
-  strings, saved drills and settings (or, with *Reset settings only*, just
-  the settings).
+  strings, saved drills, playlists and settings (or, with *Reset settings
+  only*, just the settings).
 - **Localization** — English, German, Spanish, Finnish, French, Polish,
   Portuguese (Brazilian) and Russian, with a JSON-backed delegate; adding a
   language means dropping one JSON file and adding one line.
@@ -126,8 +132,8 @@ flutter create . --platforms=android,ios,web
 │   ├── app.dart                # MaterialApp wiring (theme, locale, delegates)
 │   ├── main.dart               # Entry point: portrait lock, ProviderScope overrides
 │   ├── i18n/                   # AppLocalizations + JSON-backed delegate
-│   ├── models/                 # AppSettings, DrillConfig, CustomDrill, TimerString, par schedule, etc.
-│   ├── providers/              # Riverpod notifiers (timer, settings, history, saved drills)
+│   ├── models/                 # AppSettings, DrillConfig, CustomDrill, DrillPlaylist, TimerString, par schedule, etc.
+│   ├── providers/              # Riverpod notifiers (timer, settings, history, saved drills, playlists)
 │   ├── screens/                # Tab shell, Timer, Drills, History, Review, Settings,
 │   │                           # Shot detection, Mic test, Auto-configure
 │   ├── services/               # Audio, shot + beep-onset detection, filters, SQLite,

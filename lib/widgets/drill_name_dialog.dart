@@ -8,13 +8,16 @@ import 'package:flutter/services.dart';
 import '../i18n/app_localizations.dart';
 import '../models/custom_drill.dart';
 
-/// Prompts for a drill name. Resolves to the normalized name, or null when
-/// cancelled. [validate] receives the normalized candidate and returns an
-/// error to show inline (which also disables confirm), or null if it's fine.
+/// Prompts for the name of a drill, or of a playlist of drills: both follow
+/// the same rules. Resolves to the normalized name, or null when cancelled.
+/// [fieldLabel] names the text field and defaults to "Drill name".
+/// [validate] receives the normalized candidate and returns an error to
+/// show inline (which also disables confirm), or null if it's fine.
 Future<String?> showDrillNameDialog(
   BuildContext context, {
   required String title,
   required String confirmLabel,
+  String? fieldLabel,
   String initial = '',
   String? Function(String normalized)? validate,
 }) =>
@@ -23,6 +26,7 @@ Future<String?> showDrillNameDialog(
       builder: (_) => _DrillNameDialog(
         title: title,
         confirmLabel: confirmLabel,
+        fieldLabel: fieldLabel,
         initial: initial,
         validate: validate,
       ),
@@ -35,12 +39,14 @@ class _DrillNameDialog extends StatefulWidget {
   const _DrillNameDialog({
     required this.title,
     required this.confirmLabel,
+    required this.fieldLabel,
     required this.initial,
     required this.validate,
   });
 
   final String title;
   final String confirmLabel;
+  final String? fieldLabel;
   final String initial;
   final String? Function(String normalized)? validate;
 
@@ -94,7 +100,7 @@ class _DrillNameDialogState extends State<_DrillNameDialog> {
           LengthLimitingTextInputFormatter(CustomDrill.maxNameLength),
         ],
         decoration: InputDecoration(
-          labelText: context.tr('drills.nameLabel'),
+          labelText: widget.fieldLabel ?? context.tr('drills.nameLabel'),
           errorText: _error,
         ),
         onSubmitted: (_) => _confirm(),

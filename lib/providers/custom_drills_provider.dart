@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
+import 'drill_playlists_provider.dart';
 import 'providers.dart';
 import 'settings_provider.dart';
 
@@ -57,8 +58,15 @@ class CustomDrillsNotifier extends Notifier<List<CustomDrill>> {
         for (final d in state) d.id == id ? d.copyWith(config: config) : d,
       ]);
 
-  Future<void> delete(int id) =>
-      _persist([for (final d in state) if (d.id != id) d]);
+  /// Deletes the drill and takes it out of every playlist. Ids are handed
+  /// out again once the highest one is gone, so a playlist that kept the id
+  /// would play whichever drill gets it next. The playlists are written
+  /// first for the same reason: an app that dies between the two writes
+  /// leaves a drill that is in no playlist, not a playlist with a dead id.
+  Future<void> delete(int id) async {
+    await ref.read(drillPlaylistsProvider.notifier).removeDrill(id);
+    await _persist([for (final d in state) if (d.id != id) d]);
+  }
 }
 
 final customDrillsProvider =
