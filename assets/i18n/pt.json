@@ -250,6 +250,7 @@
   "errors.micPermissionDenied": "Permissão do microfone negada",
   "errors.saveFailed": "Não foi possível salvar a série. Adicione um disparo para tentar novamente.",
   "errors.micStartFailed": "Não foi possível iniciar o microfone.",
+  "errors.startFailed": "Não foi possível iniciar o timer. Tente novamente.",
 
   "video.title": "Vídeo",
   "video.empty": "Grave uma série com o celular. O app encontra o bipe e cada disparo, e você confere.",

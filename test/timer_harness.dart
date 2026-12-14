@@ -34,8 +34,21 @@ class FakeShotSource implements ShotSource {
   /// A shot heard [clockMs] into the run.
   void fire(int clockMs) => _events.add(clockMs);
 
+  /// How long the permission check takes; zero answers at once. It is the
+  /// one wait every start has, so until it is over the timer reports no
+  /// string in progress.
+  Duration permissionDelay = Duration.zero;
+
+  /// Makes the check itself fail: an error the timer has no answer to.
+  bool failPermission = false;
+
   @override
-  Future<bool> hasPermission() async => true;
+  Future<bool> hasPermission() async {
+    if (permissionDelay > Duration.zero) await Future.delayed(permissionDelay);
+    if (failPermission) throw StateError('no activity');
+    return true;
+  }
+
   @override
   Stream<int> get events => _events.stream;
   @override
@@ -91,8 +104,18 @@ class FakeEnvironment implements RunEnvironment {
   /// Until it has, the timer reports no string in progress.
   Duration foregroundDelay = Duration.zero;
 
+  /// Make the wake lock refuse to come on or to go, or the service refuse
+  /// to start.
+  bool failAwakeOn = false;
+  bool failAwakeOff = false;
+  bool failForegroundOn = false;
+
   @override
-  Future<void> setKeepAwake(bool on) async => awake = on;
+  Future<void> setKeepAwake(bool on) async {
+    if (on ? failAwakeOn : failAwakeOff) throw StateError('wake lock');
+    awake = on;
+  }
+
   @override
   Future<void> setForeground(bool on) async {
     if (on) {
@@ -100,6 +123,7 @@ class FakeEnvironment implements RunEnvironment {
       if (foregroundDelay > Duration.zero) {
         await Future.delayed(foregroundDelay);
       }
+      if (failForegroundOn) throw StateError('service');
     }
     foreground = on;
   }

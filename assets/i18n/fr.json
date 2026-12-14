@@ -250,6 +250,7 @@
   "errors.micPermissionDenied": "Accès au microphone refusé",
   "errors.saveFailed": "Impossible d'enregistrer la série. Ajoutez un tir pour réessayer.",
   "errors.micStartFailed": "Impossible de démarrer le micro.",
+  "errors.startFailed": "Impossible de démarrer le timer. Réessayez.",
 
   "video.title": "Vidéo",
   "video.empty": "Filmez une série avec votre téléphone. L’app trouve le bip et chaque tir, et vous les vérifiez.",

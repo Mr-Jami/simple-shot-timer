@@ -250,6 +250,7 @@
   "errors.micPermissionDenied": "Permiso de micrófono denegado",
   "errors.saveFailed": "No se pudo guardar la serie. Añade un disparo para reintentar.",
   "errors.micStartFailed": "No se pudo iniciar el micrófono.",
+  "errors.startFailed": "No se pudo iniciar el timer. Inténtalo de nuevo.",
 
   "video.title": "Vídeo",
   "video.empty": "Graba una serie con tu móvil. La app encuentra el pitido y cada disparo, y tú los revisas.",

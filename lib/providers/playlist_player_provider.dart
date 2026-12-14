@@ -135,6 +135,14 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
         endsByItself: s.autoPlay,
         label: '${s.name} · ${s.current.name}',
       );
+    } catch (_) {
+      // The timer says so itself when it cannot start a run, and lets go
+      // of everything then. This is for an error it did not see coming:
+      // what the last drill left held for this one must not stay held for
+      // a drill that is not running. A no-op if the run did get going. The
+      // error goes on to whoever asked, since nothing here can explain it.
+      await _timer.releaseKeepAlive();
+      rethrow;
     } finally {
       _setLaunching(false);
     }

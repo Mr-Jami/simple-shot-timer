@@ -250,6 +250,7 @@
   "errors.micPermissionDenied": "Brak dostępu do mikrofonu",
   "errors.saveFailed": "Nie udało się zapisać serii. Dodaj strzał, aby spróbować ponownie.",
   "errors.micStartFailed": "Nie udało się uruchomić mikrofonu.",
+  "errors.startFailed": "Nie udało się uruchomić timera. Spróbuj ponownie.",
 
   "video.title": "Wideo",
   "video.empty": "Nagraj serię telefonem. Aplikacja znajdzie sygnał i każdy strzał, a ty je sprawdzisz.",

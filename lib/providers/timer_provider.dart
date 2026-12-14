@@ -111,6 +111,10 @@ class TimerNotifier extends Notifier<TimerState> {
   /// foreground service in place, for a break and the drill after it: the
   /// caller starts that drill or calls [releaseKeepAlive]. [label] names the
   /// saved string.
+  ///
+  /// A start that cannot be made (no mic permission, or the wake lock, the
+  /// service or the mic will not come on) says so in [TimerState.error]
+  /// and holds nothing, whatever the last run had left.
   Future<void> start({bool endsByItself = false, String? label}) async {
     if (_starting || _stopping) return;
     _starting = true;
@@ -179,6 +183,10 @@ class TimerNotifier extends Notifier<TimerState> {
     if (state.phase != TimerPhase.idle && state.phase != TimerPhase.finished) {
       return;
     }
+    // What the last start or save reported is over. A start that fails the
+    // same way a second time has to be able to say so again, and the screen
+    // only shows an error that is new.
+    if (state.error != null) state = state.copyWith(clearError: true);
     final settings = ref.read(settingsProvider);
     final detector = ref.read(shotSourceProvider);
     if (!await detector.hasPermission()) {
@@ -194,10 +202,26 @@ class TimerNotifier extends Notifier<TimerState> {
     }
 
     final env = ref.read(runEnvironmentProvider);
-    if (settings.keepScreenAwake) {
-      await env.setKeepAwake(true);
+    try {
+      if (settings.keepScreenAwake) {
+        await env.setKeepAwake(true);
+      }
+      // A run that ended by itself left the service running, and this run
+      // takes it over as it is. Asking for it once more would also ask once
+      // more for a notification permission that was refused: a system
+      // prompt in the middle of a playlist, with the next drill waiting
+      // behind it.
+      if (!_keptAlive) await env.setForeground(true);
+    } catch (_) {
+      // Like a mic that will not start, only earlier: nothing of this run
+      // has shown, so the last result stays on screen. Nothing stays held
+      // either, neither what the last run left for this one nor a wake
+      // lock this one had already taken.
+      _keptAlive = false;
+      await _releaseEnvironment();
+      state = state.copyWith(error: 'errors.startFailed', endedByItself: false);
+      return;
     }
-    await env.setForeground(true);
     // From here on this run holds the wake lock and the service.
     _keptAlive = false;
     if (_cancelRequested) {
@@ -754,10 +778,22 @@ class TimerNotifier extends Notifier<TimerState> {
     if (!keepAlive) await _releaseEnvironment();
   }
 
+  /// Lets go of the wake lock and the service, each on its own: one that
+  /// will not go must not keep the other held. A failure ends here. There
+  /// is nothing the user could do about it, and a run that is ending still
+  /// has its string to save.
   Future<void> _releaseEnvironment() async {
     final env = ref.read(runEnvironmentProvider);
-    await env.setKeepAwake(false);
-    await env.setForeground(false);
+    try {
+      await env.setKeepAwake(false);
+    } catch (_) {
+      // On to the service.
+    }
+    try {
+      await env.setForeground(false);
+    } catch (_) {
+      // See above.
+    }
   }
 
   void _cancelSignalTimers() {

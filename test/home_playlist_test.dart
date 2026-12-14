@@ -247,14 +247,45 @@ void main() {
   });
 
   testWidgets(
+      'a next drill that cannot start: the tab says so and waits with START',
+      (tester) async {
+    final h = await pumpPlaying(tester, autoPlay: true);
+    await tap(tester, find.text('START'));
+    await tester.pump(_lastBeep + _tail);
+    await tester.pumpAndSettle();
+    expect(find.text('BREAK'), findsOneWidget);
+
+    // The wake lock will not come on when the break is over.
+    h.env.failAwakeOn = true;
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(h.phase, TimerPhase.finished);
+    expect(find.text('Could not start the timer. Try again.'), findsOneWidget);
+    expect(find.text('BREAK'), findsNothing);
+    expect(find.text('Drill 2 of 2 · El Presidente'), findsOneWidget);
+    expect(find.text('START'), findsOneWidget);
+    expect(h.env.foreground, isFalse);
+    expect(h.env.awake, isFalse);
+
+    // The message goes, and START runs the drill the playlist waits at.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    h.env.failAwakeOn = false;
+    await tap(tester, find.text('START'));
+    expect(h.phase, TimerPhase.running);
+    await tap(tester, find.text('STOP'));
+  });
+
+  testWidgets(
       'while the next drill is being started, the playlist cannot be ended',
       (tester) async {
     final h = await pumpPlaying(tester, autoPlay: true);
     await tap(tester, find.text('START'));
     await tester.pump(_lastBeep + _tail);
-    // The service takes its time, so for a moment after the break the
+    // The start takes its time, so for a moment after the break the
     // timer shows no string yet.
-    h.env.foregroundDelay = const Duration(milliseconds: 300);
+    h.source.permissionDelay = const Duration(milliseconds: 300);
     bool launching() => h.container.read(playlistPlayerProvider)!.launching;
     for (var i = 0; !launching() && i < 300; i++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -290,7 +321,7 @@ void main() {
     expect(h.container.read(playlistPlayerProvider)!.onBreak, isTrue);
     expect(inert(), isTrue);
 
-    h.env.foregroundDelay = const Duration(milliseconds: 300);
+    h.source.permissionDelay = const Duration(milliseconds: 300);
     bool launching() => h.container.read(playlistPlayerProvider)!.launching;
     for (var i = 0; !launching() && i < 300; i++) {
       await tester.pump(const Duration(milliseconds: 50));

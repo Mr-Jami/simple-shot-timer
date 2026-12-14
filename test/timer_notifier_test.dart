@@ -415,8 +415,8 @@ void main() {
         async.flushMicrotasks();
         async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
 
-        // The service takes its time, and the release lands in that wait.
-        h.env.foregroundDelay = const Duration(milliseconds: 300);
+        // The start takes its time, and the release lands in that wait.
+        h.source.permissionDelay = const Duration(milliseconds: 300);
         h.timer.start();
         async.flushMicrotasks();
         expect(h.phase, TimerPhase.finished, reason: 'not showing yet');
@@ -443,7 +443,7 @@ void main() {
         expect(h.state.nothingRecorded, isTrue);
         final beepsSoFar = h.beeps.startBeeps;
 
-        h.env.foregroundDelay = const Duration(milliseconds: 300);
+        h.source.permissionDelay = const Duration(milliseconds: 300);
         h.timer.start();
         async.flushMicrotasks();
         h.timer.stop();
@@ -460,10 +460,143 @@ void main() {
         expect(h.store.strings.single.shots, hasLength(1));
 
         // And the next START is taken as usual.
-        h.env.foregroundDelay = Duration.zero;
+        h.source.permissionDelay = Duration.zero;
         h.startRun(async);
         expect(h.phase, TimerPhase.running);
         h.stopRun(async);
+      });
+    });
+
+    test('the run that follows does not ask for the service once more', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.env.foregroundStarts, 1);
+
+        // It is still running. Asking again would also ask again for a
+        // notification permission that was refused.
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        expect(h.env.foreground, isTrue);
+        expect(h.env.foregroundStarts, 1);
+        h.stopRun(async);
+        expect(h.env.foreground, isFalse);
+
+        // Nothing is kept now, so a plain START asks for it.
+        h.startRun(async);
+        expect(h.env.foregroundStarts, 2);
+        h.stopRun(async);
+      });
+    });
+
+    test('a run that follows but cannot start lets go of what was kept, and '
+        'the last result stays', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.env.foreground, isTrue);
+        expect(h.env.awake, isTrue);
+
+        h.env.failAwakeOn = true;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.state.error, 'errors.startFailed');
+        expect(h.state.endedByItself, isFalse);
+        expect(h.source.startCalls, 1, reason: 'the mic was not started');
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+
+        // The run that detected nothing can still be saved with a shot.
+        h.press(h.timer.addManualShot, async);
+        expect(h.store.strings.single.shots, hasLength(1));
+      });
+    });
+  });
+
+  group('the wake lock and the service', () {
+    AppSettings instant(AppSettings s) =>
+        s.copyWith(delayMode: DelayMode.instant);
+
+    test('a wake lock that will not come on stops the start', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.env.failAwakeOn = true;
+        h.startRun(async);
+
+        expect(h.phase, TimerPhase.idle);
+        expect(h.state.error, 'errors.startFailed');
+        expect(h.source.startCalls, 0, reason: 'the mic was not started');
+        expect(h.beeps.startBeeps, 0);
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+
+        // The next START is taken as usual, and the error is gone.
+        h.env.failAwakeOn = false;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        expect(h.state.error, isNull);
+        h.stopRun(async);
+      });
+    });
+
+    test('a service that will not start gives the wake lock back', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.env.failForegroundOn = true;
+        h.startRun(async);
+
+        expect(h.phase, TimerPhase.idle);
+        expect(h.state.error, 'errors.startFailed');
+        expect(h.source.startCalls, 0);
+        expect(h.env.foregroundStarts, 1);
+        expect(h.env.awake, isFalse, reason: 'taken a moment before');
+        expect(h.env.foreground, isFalse);
+      });
+    });
+
+    test('a start that fails the same way again says so again', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.env.failForegroundOn = true;
+        // The Timer tab shows an error when it changes.
+        final shown = <String?>[];
+        h.container.listen(
+          timerProvider.select((s) => s.error),
+          (_, error) => shown.add(error),
+        );
+
+        h.startRun(async);
+        h.startRun(async);
+        expect(shown, ['errors.startFailed', null, 'errors.startFailed']);
+      });
+    });
+
+    test('a wake lock that will not go keeps neither the service nor the '
+        'string', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.startRun(async);
+        h.source.fire(400);
+        async.flushMicrotasks();
+        expect(h.env.foreground, isTrue);
+
+        h.env.failAwakeOff = true;
+        h.stopRun(async);
+        expect(h.phase, TimerPhase.finished);
+        expect(h.store.strings.single.shots, hasLength(1));
+        expect(h.env.foreground, isFalse);
       });
     });
   });

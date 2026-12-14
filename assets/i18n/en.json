@@ -250,6 +250,7 @@
   "errors.micPermissionDenied": "Microphone permission denied",
   "errors.saveFailed": "Could not save the string. Add a shot to try again.",
   "errors.micStartFailed": "Could not start the microphone.",
+  "errors.startFailed": "Could not start the timer. Try again.",
 
   "video.title": "Video",
   "video.empty": "Film a string with your phone. The app finds the beep and every shot, and you check them.",

@@ -250,6 +250,7 @@
   "errors.micPermissionDenied": "Mikrofonzugriff verweigert",
   "errors.saveFailed": "Durchgang konnte nicht gespeichert werden. Schuss hinzufügen, um es erneut zu versuchen.",
   "errors.micStartFailed": "Mikrofon konnte nicht gestartet werden.",
+  "errors.startFailed": "Timer konnte nicht gestartet werden. Versuch es noch einmal.",
 
   "video.title": "Video",
   "video.empty": "Filme einen Durchgang mit dem Handy. Die App findet den Beep und jeden Schuss, du prüfst sie.",

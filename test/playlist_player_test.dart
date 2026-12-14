@@ -402,7 +402,8 @@ void main() {
         expect(h.session!.onBreak, isFalse);
         expect(h.phase, TimerPhase.running);
         expect(h.env.foreground, isTrue);
-        expect(h.env.foregroundStarts, 2);
+        expect(h.env.foregroundStarts, 1,
+            reason: 'the service was running and is not asked for again');
 
         // The skipped break does not come back to start a drill.
         async.elapse(const Duration(seconds: 2));
@@ -467,16 +468,108 @@ void main() {
     }
   });
 
+  group('a next drill that cannot start', () {
+    test('the next drill takes the service over without asking for it again',
+        () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async);
+        h.player.play(h.playlist);
+        h.press(h.player.start, async);
+        expect(h.env.foregroundStarts, 1);
+        async.elapse(_aEnds + _tail + const Duration(seconds: 10) + _moment);
+
+        expect(h.session!.index, 1);
+        expect(h.phase, TimerPhase.running);
+        expect(h.env.foreground, isTrue);
+        expect(h.env.foregroundStarts, 1,
+            reason: 'asking again can bring up a permission prompt');
+      });
+    });
+
+    for (final seconds in [10, 0]) {
+      test(
+          'after a $seconds s break the playlist waits at that drill, says '
+          'so and holds nothing', () {
+        fakeAsync((async) {
+          final h = _Player(prefs)..seed(async, breakSeconds: seconds);
+          h.player.play(h.playlist);
+          h.press(h.player.start, async);
+          expect(h.env.foreground, isTrue);
+          expect(h.env.awake, isTrue);
+
+          // The wake lock will not come on for the drill after the break.
+          h.env.failAwakeOn = true;
+          async.elapse(_aEnds + _tail + Duration(seconds: seconds) + _moment);
+
+          expect(h.session!.index, 1);
+          expect(h.session!.stepDone, isFalse);
+          expect(h.session!.onBreak, isFalse);
+          expect(h.session!.launching, isFalse);
+          expect(h.phase, TimerPhase.finished, reason: 'the last result');
+          expect(h.state.error, 'errors.startFailed');
+          expect(h.env.foreground, isFalse);
+          expect(h.env.awake, isFalse);
+          async.elapse(const Duration(minutes: 5));
+          expect(h.source.startCalls, 1, reason: 'nothing follows by itself');
+
+          // START runs the drill the playlist is waiting at.
+          h.env.failAwakeOn = false;
+          h.press(h.player.start, async);
+          expect(h.phase, TimerPhase.running);
+          expect(h.session!.index, 1);
+          expect(h.loaded, _b);
+          expect(h.env.foreground, isTrue);
+          h.stopRun(async);
+        });
+      });
+    }
+
+    test(
+        'an error the timer has no answer to is passed on, and still '
+        'nothing stays held', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, breakSeconds: 60);
+        h.player.play(h.playlist);
+        h.press(h.player.start, async);
+        async.elapse(_aEnds + _tail + _moment);
+        expect(h.session!.onBreak, isTrue);
+        expect(h.env.foreground, isTrue);
+        expect(h.env.awake, isTrue);
+
+        h.source.failPermission = true;
+        Object? passedOn;
+        h.player.startNext().catchError((Object e) {
+          passedOn = e;
+        });
+        async.flushMicrotasks();
+
+        expect(passedOn, isStateError);
+        expect(h.env.foreground, isFalse);
+        expect(h.env.awake, isFalse);
+        expect(h.session!.launching, isFalse);
+        expect(h.session!.index, 1);
+        expect(h.phase, TimerPhase.finished);
+
+        // The playlist is still there to be played on.
+        h.source.failPermission = false;
+        h.press(h.player.start, async);
+        expect(h.phase, TimerPhase.running);
+        h.stopRun(async);
+      });
+    });
+  });
+
   group('while the next drill is being started', () {
-    /// Auto-play up to the end of the first break, with a foreground
-    /// service that takes its time: the next drill is on its way, and the
-    /// timer does not show it yet.
+    /// Auto-play up to the end of the first break, with a permission check
+    /// that takes its time: the next drill is on its way, and the timer
+    /// does not show it yet. (The service is no wait here. It is still
+    /// running from the drill before.)
     _Player starting(FakeAsync async) {
       final h = _Player(prefs)..seed(async, breakSeconds: 5);
       h.player.play(h.playlist);
       h.press(h.player.start, async);
       async.elapse(_aEnds + _tail + const Duration(milliseconds: 4950));
-      h.env.foregroundDelay = const Duration(milliseconds: 300);
+      h.source.permissionDelay = const Duration(milliseconds: 300);
       async.elapse(const Duration(milliseconds: 100));
       expect(h.session!.index, 1);
       expect(h.phase, TimerPhase.finished);
@@ -510,7 +603,7 @@ void main() {
         expect(h.source.startCalls, 1);
 
         // The timer takes a plain START again.
-        h.env.foregroundDelay = Duration.zero;
+        h.source.permissionDelay = Duration.zero;
         h.startRun(async);
         expect(h.phase, TimerPhase.running);
         h.stopRun(async);
@@ -554,9 +647,9 @@ void main() {
         async.elapse(_aEnds + _tail + const Duration(milliseconds: 4950));
         expect(h.session!.breakRemaining, 1);
 
-        // The break ends and starts the next drill; the service is still
-        // starting when the user taps the button that is still there.
-        h.env.foregroundDelay = const Duration(milliseconds: 300);
+        // The break ends and starts the next drill; that start is still
+        // under way when the user taps the button that is still there.
+        h.source.permissionDelay = const Duration(milliseconds: 300);
         async.elapse(const Duration(milliseconds: 100));
         expect(h.session!.index, 1);
         expect(h.phase, TimerPhase.finished);
