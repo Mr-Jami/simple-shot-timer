@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/enums.dart';
+import '../providers/playlist_player_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/timer_provider.dart';
 import '../services/video/clip_audio_source.dart';
@@ -24,10 +24,15 @@ import 'video_screen.dart';
 /// only where clips can be read (Android, until the iOS decoder exists).
 ///
 /// The bar is inert while a string is in progress (greyed, not hidden) so a
-/// stray tap near STOP does nothing and nothing on screen moves. Leaving the
-/// Timer tab lets a finished result collapse back to idle, the same rule as
-/// pushing a detail page from it. The beep flash covers the whole shell,
-/// bar included.
+/// stray tap near STOP does nothing and nothing on screen moves. The break
+/// between two drills of a playlist counts as in progress: the next string
+/// is about to start by itself. So does the moment in which a drill of a
+/// playlist is being started, before the timer shows it; leaving the tab
+/// then would reset a timer that is about to run.
+///
+/// Leaving the Timer tab lets a finished result collapse back to idle, the
+/// same rule as pushing a detail page from it. The beep flash covers the
+/// whole shell, bar included.
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
@@ -46,12 +51,17 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final phase = ref.watch(timerProvider.select((s) => s.phase));
+    // A playlist that starts playing brings its tab along: PLAY is tapped
+    // on the Drills tab, and START is on this one.
+    ref.listen(playlistPlayerProvider.select((s) => s?.playId), (_, playId) {
+      if (playId != null) _select(0);
+    });
     final flashTick = ref.watch(timerProvider.select((s) => s.flashTick));
     final visualFlash =
         ref.watch(settingsProvider.select((s) => s.visualFlash));
-    final inProgress =
-        phase == TimerPhase.running || phase == TimerPhase.countdown;
+    final inProgress = ref.watch(timerProvider.select((s) => s.inProgress)) ||
+        ref.watch(playlistPlayerProvider
+            .select((s) => s != null && (s.onBreak || s.launching)));
     final showVideo = clipAudioAvailableOn(defaultTargetPlatform);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;

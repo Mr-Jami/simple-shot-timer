@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../i18n/app_localizations.dart';
 import 'app_settings.dart';
 import 'enums.dart';
+import 'par_schedule.dart';
 
 /// The subset of [AppSettings] that defines a drill: mode, start delay,
 /// par/stage timing and the detection sensitivity (issue #68: another gun,
@@ -103,6 +104,13 @@ class DrillConfig {
   /// upgrade of older drills (`SettingsService.migrateDrills`) fills it in
   /// on the stored maps.
   static const sensitivityKey = 'sensitivity_percent';
+
+  /// Whether a run of this drill has a last beep: the stage beep, or the end
+  /// beep of the last par repetition. Only such a drill can go into a
+  /// playlist (issue #89). A Standard drill, or one without a par or stage
+  /// time, has no point at which it could hand over to the next drill.
+  bool get hasLastBeep =>
+      computeParSchedule(applyTo(const AppSettings()), drillMode).isNotEmpty;
 
   /// Returns [s] with only the drill fields replaced; every other setting
   /// keeps its current value.

@@ -6,10 +6,13 @@ import 'package:flutter/material.dart';
 
 import '../utils/motion.dart';
 
-/// The app's one big action, full width: START/STOP on the Timer tab,
-/// Choose video on the Video tab. Colour, icon and label change continuously
-/// from wherever they are, so a rapid tap sequence never jumps; [contentKey]
-/// marks when icon and label count as new content.
+/// The app's one big action, as wide as it is given: START/STOP on the
+/// Timer tab, Choose video on the Video tab, PLAY on a playlist. Colour,
+/// icon and label change continuously from wherever they are, so a rapid tap
+/// sequence never jumps; [contentKey] marks when icon and label count as new
+/// content. A label too long for the button shrinks to fit; a translation
+/// can break one into two lines itself (START OVER, next to a second
+/// button).
 class PillButton extends StatelessWidget {
   const PillButton({
     super.key,
@@ -25,6 +28,8 @@ class PillButton extends StatelessWidget {
 
   final IconData icon;
   final String label;
+
+  /// Null draws the button greyed out, whatever [background] says.
   final VoidCallback? onPressed;
 
   /// Defaults to the scheme's primary and onPrimary.
@@ -35,10 +40,13 @@ class PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fg = foreground ?? scheme.onPrimary;
+    final enabled = onPressed != null;
+    final fg =
+        enabled ? foreground ?? scheme.onPrimary : scheme.onSurfaceVariant;
     final radius = BorderRadius.circular(height / 2);
     return Semantics(
       button: true,
+      enabled: enabled,
       child: SizedBox(
         height: height,
         width: double.infinity,
@@ -46,7 +54,9 @@ class PillButton extends StatelessWidget {
           duration: motion(context, kMotionMedium),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            color: background ?? scheme.primary,
+            color: enabled
+                ? background ?? scheme.primary
+                : scheme.surfaceContainerHighest,
             borderRadius: radius,
           ),
           child: Material(
@@ -54,28 +64,35 @@ class PillButton extends StatelessWidget {
             child: InkWell(
               borderRadius: radius,
               onTap: onPressed,
-              child: Center(
-                child: AnimatedSwitcher(
-                  duration: motion(context, kMotionShort),
-                  child: Row(
-                    key: contentKey,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon, size: 36, color: fg),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: fg,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: motion(context, kMotionShort),
+                    child: Row(
+                      key: contentKey,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(icon, size: 36, color: fg),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          // Unbounded inside, so the text breaks only
+                          // where the label itself does.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 28,
+                                height: 1.1,
+                                fontWeight: FontWeight.bold,
+                                color: fg,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

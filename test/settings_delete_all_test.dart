@@ -11,11 +11,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_shot_timer/i18n/app_localizations.dart';
+import 'package:simple_shot_timer/models/app_settings.dart';
+import 'package:simple_shot_timer/models/custom_drill.dart';
+import 'package:simple_shot_timer/models/drill_config.dart';
+import 'package:simple_shot_timer/models/drill_playlist.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
+import 'package:simple_shot_timer/providers/custom_drills_provider.dart';
+import 'package:simple_shot_timer/providers/drill_playlists_provider.dart';
 import 'package:simple_shot_timer/providers/history_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/video_providers.dart';
 import 'package:simple_shot_timer/screens/settings_screen.dart';
+import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/services/video/export_plan.dart';
 import 'package:simple_shot_timer/services/video/video_work_dir.dart';
 
@@ -65,6 +72,17 @@ void main() {
 
     SharedPreferences.setMockInitialValues({'flutter.video_hud_style': 'full'});
     final prefs = await SharedPreferences.getInstance();
+    final service = SettingsService(prefs);
+    await service.saveDrills([
+      CustomDrill(
+        id: 1,
+        name: 'Bill Drill',
+        config: DrillConfig.fromSettings(const AppSettings()),
+      ),
+    ]);
+    await service.savePlaylists(const [
+      DrillPlaylist(id: 1, name: 'Warm-up', drillIds: [1]),
+    ]);
     final history = _History();
     final container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
@@ -73,6 +91,9 @@ void main() {
           VideoWorkDir(root: () async => Directory('${root.path}/video_work'))),
     ]);
     addTearDown(container.dispose);
+    // In memory, as they are once the Drills tab has shown them.
+    expect(container.read(customDrillsProvider), hasLength(1));
+    expect(container.read(drillPlaylistsProvider), hasLength(1));
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: const MaterialApp(
@@ -109,6 +130,9 @@ void main() {
     expect(done, findsOneWidget);
     expect(history.deleted, isTrue);
     expect(prefs.getKeys(), isEmpty);
+    // Gone from memory too, or the next change would write them back.
+    expect(container.read(customDrillsProvider), isEmpty);
+    expect(container.read(drillPlaylistsProvider), isEmpty);
     final exists = await tester.runAsync(() async => [
           for (final f in [...gone, kept]) await f.exists()
         ]);

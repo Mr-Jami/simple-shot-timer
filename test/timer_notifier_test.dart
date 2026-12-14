@@ -2,171 +2,17 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
-import 'dart:async';
-
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/enums.dart';
-import 'package:simple_shot_timer/models/shot.dart';
-import 'package:simple_shot_timer/models/timer_string.dart';
-import 'package:simple_shot_timer/providers/providers.dart';
-import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
-import 'package:simple_shot_timer/services/timer_ports.dart';
-import 'package:simple_shot_timer/services/volume_service.dart';
+
+import 'timer_harness.dart';
 
 /// Drives a whole run through `TimerNotifier` with fakes behind the four
 /// ports, under FakeAsync so beep delays and save latency are deterministic.
-
-class _FakeShotSource implements ShotSource {
-  int startCalls = 0;
-  int stopCalls = 0;
-
-  /// How long the mic takes to come up; zero completes at once.
-  Duration startDelay = Duration.zero;
-  bool failStart = false;
-  final _events = StreamController<int>.broadcast();
-  final _onsets = StreamController<int>.broadcast();
-
-  @override
-  Future<bool> hasPermission() async => true;
-  @override
-  Stream<int> get events => _events.stream;
-  @override
-  Stream<int> get beepOnsetEvents => _onsets.stream;
-  @override
-  double get lastPeak => 0;
-  @override
-  Future<void> start({
-    required Stopwatch clock,
-    required double threshold,
-    required int echoFilterMs,
-    int blankingMs = 0,
-    bool bandFilterEnabled = false,
-    int bandLowHz = 0,
-    int bandHighHz = 0,
-  }) async {
-    startCalls++;
-    if (startDelay > Duration.zero) await Future.delayed(startDelay);
-    if (failStart) throw StateError('mic busy');
-  }
-
-  @override
-  Future<void> stop() async {
-    stopCalls++;
-  }
-  @override
-  void armBeepDetection() {}
-  @override
-  void cancelBeepDetection() {}
-}
-
-class _FakeBeepPlayer implements BeepPlayer {
-  int startBeeps = 0;
-  int parBeeps = 0;
-  @override
-  Future<void> playStartBeep({required double volume}) async => startBeeps++;
-  @override
-  Future<void> playParBeep({required double volume}) async => parBeeps++;
-}
-
-class _FakeEnvironment implements RunEnvironment {
-  int vibrations = 0;
-  @override
-  Future<void> setKeepAwake(bool on) async {}
-  @override
-  Future<void> setForeground(bool on) async {}
-  @override
-  Future<void> vibrate() async => vibrations++;
-}
-
-class _MemoryStore implements StringStore {
-  final List<TimerString> strings = [];
-  Duration insertDelay = Duration.zero;
-  bool failInserts = false;
-  int _nextId = 0;
-
-  @override
-  Future<TimerString> insertString(
-    TimerString s, {
-    required int historyCap,
-  }) async {
-    if (insertDelay > Duration.zero) await Future.delayed(insertDelay);
-    if (failInserts) throw StateError('disk full');
-    final id = ++_nextId;
-    final saved = s.copyWith(
-      id: id,
-      shots: [
-        for (var i = 0; i < s.shots.length; i++)
-          s.shots[i].copyWith(id: 100 * id + i, stringId: id, index: i),
-      ],
-    );
-    strings.add(saved);
-    return saved;
-  }
-
-  @override
-  Future<void> replaceShots(int stringId, List<Shot> shots) async {
-    final i = strings.indexWhere((s) => s.id == stringId);
-    strings[i] = strings[i].copyWith(shots: List.of(shots));
-  }
-
-  @override
-  Future<void> updateStringMeta(
-    int id, {
-    String? label,
-    String? notes,
-    int? penaltyMs,
-  }) async {}
-}
-
-class _AudibleVolume extends VolumeService {
-  @override
-  Future<bool?> isMediaAudible() async => true;
-}
-
-class _Harness {
-  _Harness(SharedPreferences prefs)
-      : container = ProviderContainer(overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          shotSourceProvider.overrideWithValue(source),
-          beepPlayerProvider.overrideWithValue(beeps),
-          stringStoreProvider.overrideWithValue(store),
-          runEnvironmentProvider.overrideWithValue(env),
-          volumeServiceProvider.overrideWithValue(_AudibleVolume()),
-        ]);
-
-  static final source = _FakeShotSource();
-  static final beeps = _FakeBeepPlayer();
-  static final store = _MemoryStore();
-  static final env = _FakeEnvironment();
-  final ProviderContainer container;
-
-  TimerNotifier get timer => container.read(timerProvider.notifier);
-  TimerPhase get phase => container.read(timerProvider).phase;
-  int get flashTick => container.read(timerProvider).flashTick;
-
-  void settings(AppSettings Function(AppSettings) update, FakeAsync async) {
-    container.read(settingsProvider.notifier).update(update);
-    async.flushMicrotasks();
-  }
-
-  /// Instant-start run: START, then let setup and the start beep land.
-  void startRun(FakeAsync async) {
-    timer.start();
-    async.flushMicrotasks();
-    async.elapse(const Duration(milliseconds: 10));
-  }
-
-  void stopRun(FakeAsync async) {
-    timer.stop();
-    async.flushMicrotasks();
-    async.elapse(const Duration(milliseconds: 10));
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -176,42 +22,30 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
-    _Harness.store.strings.clear();
-    _Harness.store.insertDelay = Duration.zero;
-    _Harness.store.failInserts = false;
-    _Harness.source
-      ..startCalls = 0
-      ..stopCalls = 0
-      ..startDelay = Duration.zero
-      ..failStart = false;
-    _Harness.beeps
-      ..startBeeps = 0
-      ..parBeeps = 0;
-    _Harness.env.vibrations = 0;
   });
 
   group('a run that detected nothing', () {
     test('is not saved, and adding a shot by hand saves it once even on a '
         'double tap', () {
       fakeAsync((async) {
-        final h = _Harness(prefs);
+        final h = TimerHarness(prefs);
         h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
 
         h.startRun(async);
         expect(h.phase, TimerPhase.running);
         h.stopRun(async);
-        expect(h.container.read(timerProvider).nothingRecorded, isTrue);
-        expect(_Harness.store.strings, isEmpty);
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.store.strings, isEmpty);
 
-        _Harness.store.insertDelay = const Duration(milliseconds: 50);
+        h.store.insertDelay = const Duration(milliseconds: 50);
         h.timer.addManualShot();
         h.timer.addManualShot(); // second tap while the first save is in flight
         async.elapse(const Duration(milliseconds: 200));
 
-        expect(_Harness.store.strings, hasLength(1));
-        expect(_Harness.store.strings.single.shots, hasLength(2));
-        final state = h.container.read(timerProvider);
-        expect(state.savedStringId, _Harness.store.strings.single.id);
+        expect(h.store.strings, hasLength(1));
+        expect(h.store.strings.single.shots, hasLength(2));
+        final state = h.state;
+        expect(state.savedStringId, h.store.strings.single.id);
         expect(state.shots, hasLength(2));
         expect(state.error, isNull);
       });
@@ -219,22 +53,22 @@ void main() {
 
     test('a failed save is reported and can be retried', () {
       fakeAsync((async) {
-        final h = _Harness(prefs);
+        final h = TimerHarness(prefs);
         h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
         h.startRun(async);
         h.stopRun(async);
 
-        _Harness.store.failInserts = true;
+        h.store.failInserts = true;
         h.timer.addManualShot();
         async.elapse(const Duration(milliseconds: 10));
-        expect(h.container.read(timerProvider).error, 'errors.saveFailed');
-        expect(h.container.read(timerProvider).savedStringId, isNull);
+        expect(h.state.error, 'errors.saveFailed');
+        expect(h.state.savedStringId, isNull);
 
-        _Harness.store.failInserts = false;
+        h.store.failInserts = false;
         h.timer.addManualShot();
         async.elapse(const Duration(milliseconds: 10));
-        expect(_Harness.store.strings, hasLength(1));
-        expect(_Harness.store.strings.single.shots, hasLength(2));
+        expect(h.store.strings, hasLength(1));
+        expect(h.store.strings.single.shots, hasLength(2));
       });
     });
   });
@@ -242,7 +76,7 @@ void main() {
   group('beep signals', () {
     test('flash and haptic are delayed by the latency estimate', () {
       fakeAsync((async) {
-        final h = _Harness(prefs);
+        final h = TimerHarness(prefs);
         h.settings(
           (s) => s.copyWith(
             delayMode: DelayMode.instant,
@@ -254,22 +88,22 @@ void main() {
         h.timer.start();
         async.flushMicrotasks();
         expect(h.phase, TimerPhase.running);
-        expect(_Harness.beeps.startBeeps, 1);
+        expect(h.beeps.startBeeps, 1);
 
         async.elapse(const Duration(milliseconds: 150));
         expect(h.flashTick, 0, reason: 'signals wait for the audible beep');
-        expect(_Harness.env.vibrations, 0);
+        expect(h.env.vibrations, 0);
 
         async.elapse(const Duration(milliseconds: 100));
         expect(h.flashTick, 1);
-        expect(_Harness.env.vibrations, 1);
+        expect(h.env.vibrations, 1);
       });
     });
 
     test('the flash counter survives a new run, so the start flash shows',
         () {
       fakeAsync((async) {
-        final h = _Harness(prefs);
+        final h = TimerHarness(prefs);
         h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
 
         h.startRun(async);
@@ -286,7 +120,7 @@ void main() {
 
     test('pending signals are cancelled by STOP', () {
       fakeAsync((async) {
-        final h = _Harness(prefs);
+        final h = TimerHarness(prefs);
         h.settings(
           (s) => s.copyWith(
             delayMode: DelayMode.instant,
@@ -303,7 +137,7 @@ void main() {
 
         // Par beep fires at 2.0 s; stop 100 ms after it, before its signal.
         async.elapse(const Duration(milliseconds: 1700));
-        expect(_Harness.beeps.parBeeps, 1);
+        expect(h.beeps.parBeeps, 1);
         h.stopRun(async);
         async.elapse(const Duration(seconds: 3));
         expect(h.flashTick, 1, reason: 'no flash after the run ended');
@@ -314,25 +148,25 @@ void main() {
   group('double taps', () {
     test('START twice starts one run', () {
       fakeAsync((async) {
-        final h = _Harness(prefs);
+        final h = TimerHarness(prefs);
         h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
         h.timer.start();
         h.timer.start();
         async.flushMicrotasks();
         async.elapse(const Duration(milliseconds: 10));
         expect(h.phase, TimerPhase.running);
-        expect(_Harness.source.startCalls, 1);
+        expect(h.source.startCalls, 1);
       });
     });
 
     test('STOP while the mic is still starting cancels the run', () {
       fakeAsync((async) {
-        final h = _Harness(prefs);
+        final h = TimerHarness(prefs);
         h.settings(
           (s) => s.copyWith(delayMode: DelayMode.fixed, fixedDelayMs: 2000),
           async,
         );
-        _Harness.source.startDelay = const Duration(milliseconds: 500);
+        h.source.startDelay = const Duration(milliseconds: 500);
         h.timer.start();
         async.flushMicrotasks();
         expect(h.phase, TimerPhase.countdown,
@@ -345,47 +179,424 @@ void main() {
 
         async.elapse(const Duration(milliseconds: 500));
         expect(h.phase, TimerPhase.idle);
-        expect(_Harness.source.stopCalls, 1);
+        expect(h.source.stopCalls, 1);
         async.elapse(const Duration(seconds: 3));
-        expect(_Harness.beeps.startBeeps, 0, reason: 'no beep after cancel');
-        expect(_Harness.store.strings, isEmpty);
+        expect(h.beeps.startBeeps, 0, reason: 'no beep after cancel');
+        expect(h.store.strings, isEmpty);
       });
     });
 
     test('a mic that fails to start returns to idle with an error', () {
       fakeAsync((async) {
-        final h = _Harness(prefs);
+        final h = TimerHarness(prefs);
         h.settings(
           (s) => s.copyWith(delayMode: DelayMode.fixed, fixedDelayMs: 2000),
           async,
         );
-        _Harness.source.failStart = true;
+        h.source.failStart = true;
         h.timer.start();
         async.flushMicrotasks();
         async.elapse(const Duration(milliseconds: 10));
-        final state = h.container.read(timerProvider);
+        final state = h.state;
         expect(state.phase, TimerPhase.idle);
         expect(state.error, 'errors.micStartFailed');
         async.elapse(const Duration(seconds: 3));
-        expect(_Harness.beeps.startBeeps, 0);
+        expect(h.beeps.startBeeps, 0);
       });
     });
 
     test('STOP twice saves one string', () {
       fakeAsync((async) {
-        final h = _Harness(prefs);
+        final h = TimerHarness(prefs);
         h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
         h.startRun(async);
         h.timer.addManualShot();
         async.flushMicrotasks();
 
-        _Harness.store.insertDelay = const Duration(milliseconds: 50);
+        h.store.insertDelay = const Duration(milliseconds: 50);
         h.timer.stop();
         h.timer.stop();
         async.elapse(const Duration(milliseconds: 200));
         expect(h.phase, TimerPhase.finished);
-        expect(_Harness.store.strings, hasLength(1));
-        expect(_Harness.store.strings.single.shots, hasLength(1));
+        expect(h.store.strings, hasLength(1));
+        expect(h.store.strings.single.shots, hasLength(1));
+      });
+    });
+  });
+
+  group('a run asked to end by itself', () {
+    // Par 2 s x 3 with 1 s between the cycles: the last beep is the end of
+    // the third cycle, 8 s after the start beep.
+    AppSettings par(AppSettings s) => s.copyWith(
+          delayMode: DelayMode.instant,
+          drillMode: DrillMode.par,
+          parDurationMs: 2000,
+          parRepeatCount: 3,
+          parIntervalMs: 1000,
+        );
+    const lastBeep = Duration(seconds: 8);
+    const tail = Duration(milliseconds: TimerNotifier.endTailMs);
+
+    test('ends a moment after the last par beep, not at an earlier one', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+
+        async.elapse(lastBeep + tail - const Duration(milliseconds: 20));
+        expect(h.beeps.parBeeps, 3);
+        expect(h.phase, TimerPhase.running, reason: 'the tail is not over');
+
+        async.elapse(const Duration(milliseconds: 40));
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.endedByItself, isTrue);
+        expect(h.source.stopCalls, 1);
+      });
+    });
+
+    test('a stage drill ends after its stage beep', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(
+          (s) => s.copyWith(
+            delayMode: DelayMode.instant,
+            drillMode: DrillMode.stage,
+            stageDurationMs: 5000,
+          ),
+          async,
+        );
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 5) + tail);
+        async.elapse(const Duration(milliseconds: 20));
+        expect(h.beeps.parBeeps, 1);
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.endedByItself, isTrue);
+      });
+    });
+
+    test('the last beep still flashes, and a shot fired on it is saved under '
+        'the label', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings((s) => par(s).copyWith(beepLatencyEstimateMs: 300), async);
+        h.timer.start(endsByItself: true, label: 'Warm-up · Bill Drill');
+        async.flushMicrotasks();
+        async.elapse(lastBeep + const Duration(milliseconds: 100));
+        final before = h.flashTick;
+        h.source.fire(8050);
+        async.elapse(tail);
+
+        expect(h.flashTick, before + 1, reason: 'the flash waits 300 ms');
+        expect(h.phase, TimerPhase.finished);
+        expect(h.store.strings.single.shots, hasLength(1));
+        expect(h.store.strings.single.label, 'Warm-up · Bill Drill');
+        expect(h.state.savedStringId, h.store.strings.single.id);
+      });
+    });
+
+    test('without the option the run goes on until STOP', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.startRun(async);
+        async.elapse(const Duration(minutes: 5));
+        expect(h.phase, TimerPhase.running);
+
+        h.stopRun(async);
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.endedByItself, isFalse);
+      });
+    });
+
+    test('a drill without a last beep runs until STOP all the same', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(const Duration(minutes: 5));
+        expect(h.phase, TimerPhase.running);
+      });
+    });
+
+    test('STOP before the last beep ends it as usual, and nothing fires '
+        'afterwards', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 4));
+        h.stopRun(async);
+
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.endedByItself, isFalse);
+        expect(h.env.foreground, isFalse,
+            reason: 'STOP lets go of the service');
+        async.elapse(const Duration(seconds: 30));
+        expect(h.source.stopCalls, 1);
+        expect(h.beeps.parBeeps, 1);
+      });
+    });
+
+    test('a STOP tapped while the run is already ending still counts as the '
+        "user's", () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 1));
+        h.source.fire(1000);
+        // The save takes a while, and STOP is still on screen during it.
+        h.store.insertDelay = const Duration(milliseconds: 200);
+        async.elapse(lastBeep + tail - const Duration(milliseconds: 950));
+        expect(h.phase, TimerPhase.running, reason: 'ending, not yet ended');
+        expect(h.source.stopCalls, 1);
+
+        h.timer.stop();
+        async.elapse(const Duration(milliseconds: 300));
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.endedByItself, isFalse);
+        expect(h.store.strings, hasLength(1));
+      });
+    });
+
+    test('keeps the wake lock and the service for what follows, until they '
+        'are released', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.phase, TimerPhase.finished);
+        expect(h.env.foreground, isTrue);
+        expect(h.env.awake, isTrue);
+
+        h.timer.releaseKeepAlive();
+        async.flushMicrotasks();
+        expect(h.env.foreground, isFalse);
+        expect(h.env.awake, isFalse);
+      });
+    });
+
+    test('the next run takes over what was kept, and its STOP releases it',
+        () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.env.foreground, isTrue);
+
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        expect(h.state.endedByItself, isFalse);
+        h.stopRun(async);
+        expect(h.env.foreground, isFalse);
+        // Nothing is left to release.
+        h.env.foreground = true;
+        h.timer.releaseKeepAlive();
+        async.flushMicrotasks();
+        expect(h.env.foreground, isTrue);
+      });
+    });
+
+    test('a release asked for while the next run is starting is left to that '
+        'run', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+
+        // The start takes its time, and the release lands in that wait.
+        h.source.permissionDelay = const Duration(milliseconds: 300);
+        h.timer.start();
+        async.flushMicrotasks();
+        expect(h.phase, TimerPhase.finished, reason: 'not showing yet');
+        h.timer.releaseKeepAlive();
+        async.elapse(const Duration(milliseconds: 400));
+
+        expect(h.phase, TimerPhase.running);
+        expect(h.env.awake, isTrue);
+        expect(h.env.foreground, isTrue);
+        h.stopRun(async);
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+      });
+    });
+
+    test('a start called off before it shows leaves the last result as it '
+        'was and holds nothing', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.state.nothingRecorded, isTrue);
+        final beepsSoFar = h.beeps.startBeeps;
+
+        h.source.permissionDelay = const Duration(milliseconds: 300);
+        h.timer.start();
+        async.flushMicrotasks();
+        h.timer.stop();
+        async.elapse(const Duration(milliseconds: 400));
+
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.source.startCalls, 1, reason: 'the mic was not started');
+        expect(h.beeps.startBeeps, beepsSoFar);
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+
+        // The run that detected nothing can still be saved with a shot.
+        h.press(h.timer.addManualShot, async);
+        expect(h.store.strings.single.shots, hasLength(1));
+
+        // And the next START is taken as usual.
+        h.source.permissionDelay = Duration.zero;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        h.stopRun(async);
+      });
+    });
+
+    test('the run that follows does not ask for the service once more', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.env.foregroundStarts, 1);
+
+        // It is still running. Asking again would also ask again for a
+        // notification permission that was refused.
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        expect(h.env.foreground, isTrue);
+        expect(h.env.foregroundStarts, 1);
+        h.stopRun(async);
+        expect(h.env.foreground, isFalse);
+
+        // Nothing is kept now, so a plain START asks for it.
+        h.startRun(async);
+        expect(h.env.foregroundStarts, 2);
+        h.stopRun(async);
+      });
+    });
+
+    test('a run that follows but cannot start lets go of what was kept, and '
+        'the last result stays', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.env.foreground, isTrue);
+        expect(h.env.awake, isTrue);
+
+        h.env.failAwakeOn = true;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.state.error, 'errors.startFailed');
+        expect(h.state.endedByItself, isFalse);
+        expect(h.source.startCalls, 1, reason: 'the mic was not started');
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+
+        // The run that detected nothing can still be saved with a shot.
+        h.press(h.timer.addManualShot, async);
+        expect(h.store.strings.single.shots, hasLength(1));
+      });
+    });
+  });
+
+  group('the wake lock and the service', () {
+    AppSettings instant(AppSettings s) =>
+        s.copyWith(delayMode: DelayMode.instant);
+
+    test('a wake lock that will not come on stops the start', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.env.failAwakeOn = true;
+        h.startRun(async);
+
+        expect(h.phase, TimerPhase.idle);
+        expect(h.state.error, 'errors.startFailed');
+        expect(h.source.startCalls, 0, reason: 'the mic was not started');
+        expect(h.beeps.startBeeps, 0);
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+
+        // The next START is taken as usual, and the error is gone.
+        h.env.failAwakeOn = false;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        expect(h.state.error, isNull);
+        h.stopRun(async);
+      });
+    });
+
+    test('a service that will not start gives the wake lock back', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.env.failForegroundOn = true;
+        h.startRun(async);
+
+        expect(h.phase, TimerPhase.idle);
+        expect(h.state.error, 'errors.startFailed');
+        expect(h.source.startCalls, 0);
+        expect(h.env.foregroundStarts, 1);
+        expect(h.env.awake, isFalse, reason: 'taken a moment before');
+        expect(h.env.foreground, isFalse);
+      });
+    });
+
+    test('a start that fails the same way again says so again', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.env.failForegroundOn = true;
+        // The Timer tab shows an error when it changes.
+        final shown = <String?>[];
+        h.container.listen(
+          timerProvider.select((s) => s.error),
+          (_, error) => shown.add(error),
+        );
+
+        h.startRun(async);
+        h.startRun(async);
+        expect(shown, ['errors.startFailed', null, 'errors.startFailed']);
+      });
+    });
+
+    test('a wake lock that will not go keeps neither the service nor the '
+        'string', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.startRun(async);
+        h.source.fire(400);
+        async.flushMicrotasks();
+        expect(h.env.foreground, isTrue);
+
+        h.env.failAwakeOff = true;
+        h.stopRun(async);
+        expect(h.phase, TimerPhase.finished);
+        expect(h.store.strings.single.shots, hasLength(1));
+        expect(h.env.foreground, isFalse);
       });
     });
   });

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_settings.dart';
 import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
+import '../models/drill_playlist.dart';
 import '../models/enums.dart';
 
 class SettingsService {
@@ -56,6 +57,18 @@ class SettingsService {
 
   /// 2: every drill carries its sensitivity (issue #68).
   static const _currentDrillsVersion = 2;
+
+  /// Playlists of saved drills (issue #89), stored and kept like the drills
+  /// themselves: one JSON list that survives [reset].
+  static const _kDrillPlaylists = 'drill_playlists';
+
+  /// What [reset] leaves in place: content the user wrote, and the version
+  /// that says in which format it is stored.
+  static const _keptOnReset = {
+    _kCustomDrills,
+    _kCustomDrillsVersion,
+    _kDrillPlaylists,
+  };
 
   /// Not a setting either: what this phone's encoder does to colours.
   static const _kEncoderColorFix = 'video_encoder_color_fix';
@@ -162,6 +175,14 @@ class SettingsService {
   Future<void> saveDrills(List<CustomDrill> drills) =>
       _prefs.setString(_kCustomDrills, CustomDrill.encodeList(drills));
 
+  List<DrillPlaylist> loadPlaylists() =>
+      DrillPlaylist.decodeList(_prefs.getString(_kDrillPlaylists));
+
+  Future<void> savePlaylists(List<DrillPlaylist> playlists) => _prefs.setString(
+        _kDrillPlaylists,
+        DrillPlaylist.encodeList(playlists),
+      );
+
   /// The app's preferences, with the stored drills upgraded
   /// ([migrateDrills]). `main()` gets them here and nowhere else, so no
   /// provider can read the drills before the upgrade has run.
@@ -230,19 +251,18 @@ class SettingsService {
   }
 
   /// "Reset settings only": wipes every preference except the custom drills
-  /// (and their format version), which are user-authored content like saved
-  /// strings and survive a reset.
+  /// (with their format version) and the playlists, which are user-authored
+  /// content like saved strings and survive a reset.
   Future<void> reset() async {
     for (final key in _prefs.getKeys().toList()) {
-      if (key != _kCustomDrills && key != _kCustomDrillsVersion) {
-        await _prefs.remove(key);
-      }
+      if (!_keptOnReset.contains(key)) await _prefs.remove(key);
     }
   }
 
   /// Part of "Delete all data and settings": removes every preference,
-  /// custom drills included. Saved strings live in the database and are
-  /// deleted separately. False when the platform store failed to write.
+  /// custom drills and playlists included. Saved strings live in the
+  /// database and are deleted separately. False when the platform store
+  /// failed to write.
   Future<bool> clear() => _prefs.clear();
 
   T _readEnum<T extends Enum>(String key, List<T> values, T fallback) {

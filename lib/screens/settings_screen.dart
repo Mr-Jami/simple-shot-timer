@@ -11,6 +11,7 @@ import '../i18n/app_localizations.dart';
 import '../models/app_settings.dart';
 import '../models/enums.dart';
 import '../providers/custom_drills_provider.dart';
+import '../providers/drill_playlists_provider.dart';
 import '../providers/history_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/video_providers.dart';
@@ -349,6 +350,7 @@ class SettingsScreen extends ConsumerWidget {
           // Reported below; a partial wipe must not pass for a full one.
         } finally {
           ref.invalidate(customDrillsProvider);
+          ref.invalidate(drillPlaylistsProvider);
         }
         messenger.showSnackBar(
           SnackBar(content: Text(deleted ? done : failed)),

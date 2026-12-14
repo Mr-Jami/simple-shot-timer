@@ -9,7 +9,8 @@ import '../utils/time_format.dart';
 
 /// The headline number. Every change of [pulseKey] (the running screen
 /// passes the shot count) plays a 120 ms scale tick so a detected shot is
-/// visible without a list: the number itself acknowledges it.
+/// visible without a list: the number itself acknowledges it. [format]
+/// writes the time, as seconds with hundredths unless told otherwise.
 class BigTimeDisplay extends StatefulWidget {
   const BigTimeDisplay({
     super.key,
@@ -17,9 +18,11 @@ class BigTimeDisplay extends StatefulWidget {
     this.label,
     this.fontSize = 96,
     this.pulseKey,
+    this.format = formatSeconds,
   });
 
   final int timeMs;
+  final String Function(int ms) format;
   final String? label;
   final double fontSize;
   final Object? pulseKey;
@@ -80,7 +83,7 @@ class _BigTimeDisplayState extends State<BigTimeDisplay>
         ScaleTransition(
           scale: _scale,
           child: Text(
-            formatSeconds(widget.timeMs),
+            widget.format(widget.timeMs),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: widget.fontSize,

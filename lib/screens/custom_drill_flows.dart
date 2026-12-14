@@ -9,6 +9,7 @@ import '../i18n/app_localizations.dart';
 import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
 import '../providers/custom_drills_provider.dart';
+import '../providers/drill_playlists_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/drill_name_dialog.dart';
@@ -97,17 +98,24 @@ Future<void> overwriteDrill(
     );
 
 /// Deletes [drill] after confirmation. Unlike history rows, drills are
-/// user-authored and worth a confirmation step.
+/// user-authored and worth a confirmation step. A drill that playlists run
+/// leaves them too, and the question says so.
 Future<void> deleteDrill(
   BuildContext context,
   WidgetRef ref,
   CustomDrill drill,
 ) async {
   final drills = ref.read(customDrillsProvider.notifier);
+  final inPlaylists = ref
+      .read(drillPlaylistsProvider)
+      .any((p) => p.drillIds.contains(drill.id));
   final confirmed = await confirmDialog(
     context,
     title: context.tr('drills.deleteTitle'),
-    body: context.tr('drills.deleteBody', args: {'name': drill.name}),
+    body: context.tr(
+      inPlaylists ? 'drills.deleteBodyInPlaylists' : 'drills.deleteBody',
+      args: {'name': drill.name},
+    ),
     confirmLabel: context.tr('common.delete'),
   );
   if (!confirmed) return;
