@@ -28,6 +28,7 @@ class PlaylistSession {
     this.index = 0,
     this.stepDone = false,
     this.breakRemaining,
+    this.launching = false,
   });
 
   /// Counts the play-throughs of an app session. A new value means PLAY was
@@ -53,6 +54,13 @@ class PlaylistSession {
   /// Seconds left of the break before the next drill, or null when no break
   /// is running.
   final int? breakRemaining;
+
+  /// The drill at [index] is being started: the timer has been asked, but
+  /// shows no string in progress yet (it is still getting the mic
+  /// permission, the wake lock and the service). For that moment the screen
+  /// holds still like during a string: no leaving the tab, no ending the
+  /// playlist.
+  final bool launching;
 
   PlaylistStep get current => steps[index];
   bool get isLast => index == steps.length - 1;
@@ -82,6 +90,7 @@ class PlaylistSession {
     bool? stepDone,
     int? breakRemaining,
     bool clearBreak = false,
+    bool? launching,
   }) =>
       PlaylistSession(
         playId: playId,
@@ -94,5 +103,6 @@ class PlaylistSession {
         stepDone: stepDone ?? this.stepDone,
         breakRemaining:
             clearBreak ? null : (breakRemaining ?? this.breakRemaining),
+        launching: launching ?? this.launching,
       );
 }

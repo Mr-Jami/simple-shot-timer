@@ -41,7 +41,9 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
 
   /// A run is being started. The timer takes a moment (permission, wake
   /// lock, service) before it reports a string in progress; a second tap
-  /// in that moment must not move on once more.
+  /// in that moment must not move on once more. The session says the same
+  /// to the screen ([PlaylistSession.launching]); this one also holds after
+  /// the session is gone.
   bool _launching = false;
 
   @override
@@ -113,9 +115,12 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     if (state?.onBreak == true) _stopBreak();
   }
 
-  /// Leaves the playlist. The drill it loaded last stays in the settings.
+  /// Leaves the playlist. The drill it loaded last stays in the settings. A
+  /// drill that is still being started is called off with it: nothing may
+  /// run on that the playlist bar no longer shows.
   void end() {
     if (state == null) return;
+    if (_launching) unawaited(_timer.stop());
     _stopBreak();
     state = null;
   }
@@ -124,14 +129,22 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     // No release here: what the last drill left held for the break passes
     // to this run.
     _cancelBreak();
-    _launching = true;
+    _setLaunching(true);
     try {
       await _timer.start(
         endsByItself: s.autoPlay,
         label: '${s.name} · ${s.current.name}',
       );
     } finally {
-      _launching = false;
+      _setLaunching(false);
+    }
+  }
+
+  void _setLaunching(bool launching) {
+    _launching = launching;
+    final s = state;
+    if (s != null && s.launching != launching) {
+      state = s.copyWith(launching: launching);
     }
   }
 
@@ -154,11 +167,17 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     if (!ranBefore || next.phase != TimerPhase.finished) return;
     final s = state?.copyWith(stepDone: true);
     state = s;
-    if (s != null && next.endedByItself && s.autoPlay && !s.isLast) {
+    if (s != null &&
+        next.endedByItself &&
+        s.autoPlay &&
+        !s.isLast &&
+        !next.unsaved) {
       _startBreak(s);
     } else {
-      // Nothing follows by itself: the last drill, or a playlist that
-      // ended or lost its auto-play while its drill was running.
+      // Nothing follows by itself: the last drill, a playlist that ended or
+      // lost its auto-play while its drill was running, or a string that
+      // could not be saved. The next start would drop that string, so the
+      // playlist waits, as after STOP, and the user can save it first.
       unawaited(_timer.releaseKeepAlive());
     }
   }
@@ -205,7 +224,7 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
   void _sync() {
     final s = state;
     if (s == null || _moving) return;
-    final playlist = ref.read(drillPlaylistProvider(s.playlistId));
+    final playlist = _stored(s.playlistId);
     final steps =
         playlist == null ? const <PlaylistStep>[] : _stepsOf(playlist);
     final settings = DrillConfig.fromSettings(ref.read(settingsProvider));
@@ -223,6 +242,19 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     );
     // A break only runs under auto-play.
     if (!playlist.autoPlay) stopBreak();
+  }
+
+  /// The playlist as it is stored now, read from the list itself.
+  ///
+  /// [_sync] runs inside the list's change notice, before the providers
+  /// derived from the list are told. `drillPlaylistProvider`, which the
+  /// playlist's page watches while it is open, would still answer with the
+  /// playlist as it was before the change.
+  DrillPlaylist? _stored(int id) {
+    for (final p in ref.read(drillPlaylistsProvider)) {
+      if (p.id == id) return p;
+    }
+    return null;
   }
 
   static bool _sameDrills(List<PlaylistStep> a, List<PlaylistStep> b) {

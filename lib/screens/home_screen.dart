@@ -77,7 +77,9 @@ class HomeScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: PlaylistBar(
                         session: playlist,
-                        onEnd: state.inProgress
+                        // Not during a string, and not while one is on its
+                        // way to the timer.
+                        onEnd: state.inProgress || playlist.launching
                             ? null
                             : ref.read(playlistPlayerProvider.notifier).end,
                       ),

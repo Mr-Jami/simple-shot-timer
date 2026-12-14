@@ -19,8 +19,10 @@ import 'package:simple_shot_timer/providers/history_provider.dart';
 import 'package:simple_shot_timer/providers/playlist_player_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
 import 'package:simple_shot_timer/screens/home_screen.dart';
+import 'package:simple_shot_timer/screens/main_shell.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/theme/app_theme.dart';
+import 'package:simple_shot_timer/widgets/app_navigation_bar.dart';
 import 'package:simple_shot_timer/widgets/big_time_display.dart';
 import 'package:simple_shot_timer/widgets/mic_level_meter.dart';
 import 'package:simple_shot_timer/widgets/pill_button.dart';
@@ -63,6 +65,7 @@ void main() {
     String code = 'en',
     Size size = const Size(360, 780),
     FakeViewPadding insets = FakeViewPadding.zero,
+    bool shell = false,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = size * 3;
@@ -101,11 +104,13 @@ void main() {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: const Scaffold(
-          body: HomeScreen(),
-          // The room the tab bar takes in the app.
-          bottomNavigationBar: SafeArea(child: SizedBox(height: 72)),
-        ),
+        home: shell
+            ? const MainShell()
+            : const Scaffold(
+                body: HomeScreen(),
+                // The room the tab bar takes in the app.
+                bottomNavigationBar: SafeArea(child: SizedBox(height: 72)),
+              ),
       ),
     ));
     expect(h.container.read(playlistPlayerProvider.notifier).play(playlist),
@@ -239,6 +244,73 @@ void main() {
     expect(find.text('Drill 2 of 2 · El Presidente'), findsOneWidget);
     expect(find.text('STOP'), findsOneWidget);
     await tap(tester, find.text('STOP'));
+  });
+
+  testWidgets(
+      'while the next drill is being started, the playlist cannot be ended',
+      (tester) async {
+    final h = await pumpPlaying(tester, autoPlay: true);
+    await tap(tester, find.text('START'));
+    await tester.pump(_lastBeep + _tail);
+    // The service takes its time, so for a moment after the break the
+    // timer shows no string yet.
+    h.env.foregroundDelay = const Duration(milliseconds: 300);
+    bool launching() => h.container.read(playlistPlayerProvider)!.launching;
+    for (var i = 0; !launching() && i < 300; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(launching(), isTrue);
+    expect(h.phase, TimerPhase.finished);
+
+    await tester.tap(find.byTooltip('End playlist'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Routine'), findsOneWidget);
+    expect(find.text('Drill 2 of 2 · El Presidente'), findsOneWidget);
+    expect(h.phase, TimerPhase.running);
+    await tap(tester, find.text('STOP'));
+  });
+
+  testWidgets(
+      'the tab bar holds still through the break and while the next drill '
+      'is being started', (tester) async {
+    final h = await pumpPlaying(tester, autoPlay: true, shell: true);
+    final bar = find.byType(AppNavigationBar);
+    bool inert() => tester
+        .widget<AbsorbPointer>(
+            find.ancestor(of: bar, matching: find.byType(AbsorbPointer)).first)
+        .absorbing;
+    int tab() => tester.widget<AppNavigationBar>(bar).selectedIndex;
+    expect(inert(), isFalse);
+
+    await tap(tester, find.text('START'));
+    expect(inert(), isTrue);
+    await tester.pump(_lastBeep + _tail);
+    await tester.pump();
+    expect(h.container.read(playlistPlayerProvider)!.onBreak, isTrue);
+    expect(inert(), isTrue);
+
+    h.env.foregroundDelay = const Duration(milliseconds: 300);
+    bool launching() => h.container.read(playlistPlayerProvider)!.launching;
+    for (var i = 0; !launching() && i < 300; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(launching(), isTrue);
+    expect(h.phase, TimerPhase.finished);
+    expect(inert(), isTrue);
+
+    // A tab tap now would reset the timer under the drill that is starting.
+    await tester.tap(find.text('Drills'), warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tab(), 0);
+    expect(h.phase, TimerPhase.running);
+    expect(h.env.foreground, isTrue);
+    expect(inert(), isTrue);
+
+    await tap(tester, find.text('STOP'));
+    await tester.pumpAndSettle();
+    expect(inert(), isFalse);
   });
 
   testWidgets('back on the tab after a drill, the idle view names the next one',

@@ -129,8 +129,9 @@ class TimerNotifier extends Notifier<TimerState> {
       return;
     }
     if (_starting) {
-      // The countdown is on screen but the mic is still coming up. The
-      // start path tears down as soon as its current wait returns.
+      // The start is still waiting: for the service, or with the countdown
+      // already on screen for the mic. It gives up as soon as that wait
+      // returns.
       _cancelRequested = true;
       return;
     }
@@ -148,8 +149,16 @@ class TimerNotifier extends Notifier<TimerState> {
   }
 
   /// Lets go of the wake lock and the foreground service that a run which
-  /// ended by itself left in place. A no-op when nothing is held.
+  /// ended by itself left in place. A no-op when nothing is held, and while
+  /// a start is under way: that run is taking them over, and a release now
+  /// could land after it has. A start that does not come about lets go of
+  /// them itself.
   Future<void> releaseKeepAlive() async {
+    if (_starting) return;
+    await _releaseKept();
+  }
+
+  Future<void> _releaseKept() async {
     if (!_keptAlive) return;
     _keptAlive = false;
     await _releaseEnvironment();
@@ -174,13 +183,27 @@ class TimerNotifier extends Notifier<TimerState> {
     final detector = ref.read(shotSourceProvider);
     if (!await detector.hasPermission()) {
       // No run follows that would take over what the last one left held.
-      await releaseKeepAlive();
+      await _releaseKept();
       // Set a translation key; the UI listener resolves it through
       // AppLocalizations so the SnackBar matches the current language.
       state = state.copyWith(
         error: 'errors.micPermissionDenied',
         endedByItself: false,
       );
+      return;
+    }
+
+    final env = ref.read(runEnvironmentProvider);
+    if (settings.keepScreenAwake) {
+      await env.setKeepAwake(true);
+    }
+    await env.setForeground(true);
+    // From here on this run holds the wake lock and the service.
+    _keptAlive = false;
+    if (_cancelRequested) {
+      // Called off before anything of this run showed: a playlist ended
+      // while its next drill was starting. The last result stays as it is.
+      await _releaseEnvironment();
       return;
     }
 
@@ -192,14 +215,6 @@ class TimerNotifier extends Notifier<TimerState> {
     _latencyEstimateMs = settings.beepLatencyEstimateMs;
     _pendingDraft = null;
     final delayMs = _computeDelayMs(settings);
-
-    final env = ref.read(runEnvironmentProvider);
-    if (settings.keepScreenAwake) {
-      await env.setKeepAwake(true);
-    }
-    await env.setForeground(true);
-    // From here on this run holds the wake lock and the service.
-    _keptAlive = false;
 
     // Reset clock but leave it stopped. We delay starting it until after the
     // native mic stream is ready, so the Timer(delayMs) below and the on-screen

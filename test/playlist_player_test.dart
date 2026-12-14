@@ -85,6 +85,10 @@ class _Player extends TimerHarness {
     async.flushMicrotasks();
     // Listening, as the Timer tab does.
     container.listen(playlistPlayerProvider, (_, __) {});
+    // And watching the playlist, as its page does while it is open. Every
+    // edit of a playlist is made there, and a derived provider that is
+    // watched answers a read from what it held before the edit.
+    container.listen(drillPlaylistProvider(1), (_, __) {});
   }
 }
 
@@ -428,6 +432,90 @@ void main() {
         expect(h.phase, TimerPhase.finished);
       });
     });
+
+    for (final seconds in [10, 0]) {
+      test(
+          'a string that could not be saved holds the playlist where it is '
+          '($seconds s break)', () {
+        fakeAsync((async) {
+          final h = _Player(prefs)..seed(async, breakSeconds: seconds);
+          h.player.play(h.playlist);
+          h.press(h.player.start, async);
+          h.source.fire(800);
+          h.store.failInserts = true;
+          async.elapse(_aEnds + _tail + _moment);
+
+          // The result stays on screen: no break, and nothing held for one.
+          expect(h.phase, TimerPhase.finished);
+          expect(h.state.error, 'errors.saveFailed');
+          expect(h.session!.index, 0);
+          expect(h.session!.stepDone, isTrue);
+          expect(h.session!.onBreak, isFalse);
+          expect(h.env.foreground, isFalse);
+          expect(h.env.awake, isFalse);
+          async.elapse(const Duration(minutes: 5));
+          expect(h.source.startCalls, 1,
+              reason: 'the next start would drop the string');
+
+          // So the string can still be saved.
+          h.store.failInserts = false;
+          h.press(h.timer.addManualShot, async);
+          expect(h.store.strings.single.label, 'Routine · A');
+          expect(h.store.strings.single.shots, hasLength(2));
+        });
+      });
+    }
+  });
+
+  group('while the next drill is being started', () {
+    /// Auto-play up to the end of the first break, with a foreground
+    /// service that takes its time: the next drill is on its way, and the
+    /// timer does not show it yet.
+    _Player starting(FakeAsync async) {
+      final h = _Player(prefs)..seed(async, breakSeconds: 5);
+      h.player.play(h.playlist);
+      h.press(h.player.start, async);
+      async.elapse(_aEnds + _tail + const Duration(milliseconds: 4950));
+      h.env.foregroundDelay = const Duration(milliseconds: 300);
+      async.elapse(const Duration(milliseconds: 100));
+      expect(h.session!.index, 1);
+      expect(h.phase, TimerPhase.finished);
+      return h;
+    }
+
+    test('the session says so until the timer shows the string', () {
+      fakeAsync((async) {
+        final h = starting(async);
+        expect(h.session!.launching, isTrue);
+
+        async.elapse(const Duration(milliseconds: 400));
+        expect(h.phase, TimerPhase.running);
+        expect(h.session!.launching, isFalse);
+      });
+    });
+
+    test('ending the playlist calls the start off', () {
+      fakeAsync((async) {
+        final h = starting(async);
+        h.player.end();
+        async.elapse(const Duration(milliseconds: 400));
+
+        expect(h.session, isNull);
+        expect(h.phase, TimerPhase.finished, reason: 'the last result stays');
+        expect(h.source.startCalls, 1, reason: 'the mic was not started');
+        expect(h.env.foreground, isFalse);
+        expect(h.env.awake, isFalse);
+        async.elapse(const Duration(minutes: 5));
+        expect(h.state.inProgress, isFalse);
+        expect(h.source.startCalls, 1);
+
+        // The timer takes a plain START again.
+        h.env.foregroundDelay = Duration.zero;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        h.stopRun(async);
+      });
+    });
   });
 
   group('taps that come too close together', () {
@@ -608,19 +696,21 @@ void main() {
       fakeAsync((async) {
         final h = playing(async);
         final playlists = h.container.read(drillPlaylistsProvider.notifier);
-        playlists
-          ..rename(1, 'Evening')
-          ..setBreakSeconds(1, 25)
-          ..setAutoPlay(1, true);
         h.container.read(customDrillsProvider.notifier).rename(2, 'Bravo');
         async.flushMicrotasks();
+        expect(h.session!.steps[1].name, 'Bravo');
 
-        final s = h.session!;
-        expect(s.name, 'Evening');
-        expect(s.breakSeconds, 25);
-        expect(s.autoPlay, isTrue);
-        expect(s.steps[1].name, 'Bravo');
-        expect(s.index, 0);
+        // Each one right away, not with the edit after it.
+        playlists.rename(1, 'Evening');
+        async.flushMicrotasks();
+        expect(h.session!.name, 'Evening');
+        playlists.setBreakSeconds(1, 25);
+        async.flushMicrotasks();
+        expect(h.session!.breakSeconds, 25);
+        playlists.setAutoPlay(1, true);
+        async.flushMicrotasks();
+        expect(h.session!.autoPlay, isTrue);
+        expect(h.session!.index, 0);
       });
     });
 

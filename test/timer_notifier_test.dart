@@ -405,5 +405,66 @@ void main() {
         expect(h.env.foreground, isTrue);
       });
     });
+
+    test('a release asked for while the next run is starting is left to that '
+        'run', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+
+        // The service takes its time, and the release lands in that wait.
+        h.env.foregroundDelay = const Duration(milliseconds: 300);
+        h.timer.start();
+        async.flushMicrotasks();
+        expect(h.phase, TimerPhase.finished, reason: 'not showing yet');
+        h.timer.releaseKeepAlive();
+        async.elapse(const Duration(milliseconds: 400));
+
+        expect(h.phase, TimerPhase.running);
+        expect(h.env.awake, isTrue);
+        expect(h.env.foreground, isTrue);
+        h.stopRun(async);
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+      });
+    });
+
+    test('a start called off before it shows leaves the last result as it '
+        'was and holds nothing', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.state.nothingRecorded, isTrue);
+        final beepsSoFar = h.beeps.startBeeps;
+
+        h.env.foregroundDelay = const Duration(milliseconds: 300);
+        h.timer.start();
+        async.flushMicrotasks();
+        h.timer.stop();
+        async.elapse(const Duration(milliseconds: 400));
+
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.source.startCalls, 1, reason: 'the mic was not started');
+        expect(h.beeps.startBeeps, beepsSoFar);
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+
+        // The run that detected nothing can still be saved with a shot.
+        h.press(h.timer.addManualShot, async);
+        expect(h.store.strings.single.shots, hasLength(1));
+
+        // And the next START is taken as usual.
+        h.env.foregroundDelay = Duration.zero;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        h.stopRun(async);
+      });
+    });
   });
 }

@@ -75,6 +75,12 @@ class TimerState {
   bool get nothingRecorded =>
       phase == TimerPhase.finished && shots.isEmpty && savedStringId == null;
 
+  /// A finished string with shots that is not in the history: its save
+  /// failed, or is still under way. Until it is saved it lives on screen
+  /// only, and the next start replaces it.
+  bool get unsaved =>
+      phase == TimerPhase.finished && shots.isNotEmpty && savedStringId == null;
+
   /// Shots fired in the cycle the timer is currently displaying. For non-par
   /// runs (currentParIndex always 1) this returns every shot. The home
   /// screen uses this for the running view so the time/splits restart from
