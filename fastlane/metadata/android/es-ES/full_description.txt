@@ -53,7 +53,7 @@ PERMISOS
 • Micrófono: necesario para detectar los disparos. Se pide la primera vez que la app necesita el micrófono.
 • Notificaciones: en Android 13 y posteriores, necesarias para la notificación que mantiene el cronómetro funcionando en segundo plano.
 • Vibración: opcional, con el pitido.
-• Mantener activo: evita que la pantalla se apague durante una serie.
+• Mantener activo: evita que la pantalla se apague mientras la app está abierta.
 • Almacenamiento: solo hasta Android 10, para guardar vídeos exportados.
 
 Hecho para el campo de tiro, el club y el rincón de tiro en seco de casa. Gratis, ligero y sin compras dentro de la app.

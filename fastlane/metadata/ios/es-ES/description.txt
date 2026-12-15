@@ -44,7 +44,7 @@ PRIVACIDAD ANTE TODO
 COMODIDAD
 • Destello en pantalla con el pitido para campos de tiro ruidosos y protección auditiva gruesa, además de vibración opcional.
 • Un aviso te advierte si el volumen está silenciado durante una serie.
-• Mantiene la pantalla encendida durante la serie.
+• Mantiene la pantalla encendida mientras la app está abierta.
 • Tema monocromo: Sistema, Claro, Oscuro o Alto contraste.
 
 IDIOMAS

@@ -44,7 +44,7 @@ DATENSCHUTZ ZUERST
 KOMFORT
 • Bildschirm-Blitz beim Beep für laute Stände und dicken Gehörschutz, dazu auf Wunsch Vibration.
 • Eine Meldung warnt dich, wenn die Lautstärke während eines Durchgangs stumm ist.
-• Der Bildschirm bleibt während eines Durchgangs an.
+• Der Bildschirm bleibt an, solange die App geöffnet ist.
 • Schwarz-weißes Design: System, Hell, Dunkel oder Hoher Kontrast.
 
 SPRACHEN

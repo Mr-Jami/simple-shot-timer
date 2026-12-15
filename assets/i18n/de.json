@@ -143,7 +143,7 @@
   "settings.echoFilter": "Echo-Filter",
   "settings.testMicTitle": "Mikrofon testen",
   "settings.testMicSubtitle": "Pegelanzeige zur Einstellung der Empfindlichkeit",
-  "settings.keepScreenAwake": "Bildschirm während des Timings aktiv halten",
+  "settings.keepScreenAwake": "Bildschirm aktiv halten",
   "settings.theme": "Design",
   "settings.language": "Sprache",
   "settings.languageSystem": "System",

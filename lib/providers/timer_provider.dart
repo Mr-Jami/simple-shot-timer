@@ -17,6 +17,7 @@ import '../models/timer_string.dart';
 import '../services/beep_constants.dart';
 import 'history_provider.dart';
 import 'providers.dart';
+import 'screen_wake_provider.dart';
 import 'settings_provider.dart';
 
 class TimerNotifier extends Notifier<TimerState> {
@@ -112,9 +113,10 @@ class TimerNotifier extends Notifier<TimerState> {
   /// caller starts that drill or calls [releaseKeepAlive]. [label] names the
   /// saved string.
   ///
-  /// A start that cannot be made (no mic permission, or the wake lock, the
-  /// service or the mic will not come on) says so in [TimerState.error]
-  /// and holds nothing, whatever the last run had left.
+  /// A start that cannot be made (no mic permission, or the service or the
+  /// mic will not come on) says so in [TimerState.error] and holds nothing,
+  /// whatever the last run had left. A screen that will not stay on is no
+  /// such case: the run starts without it.
   Future<void> start({bool endsByItself = false, String? label}) async {
     if (_starting || _stopping) return;
     _starting = true;
@@ -201,11 +203,13 @@ class TimerNotifier extends Notifier<TimerState> {
       return;
     }
 
+    // Whatever "Keep screen awake" says: a screen that dims in the middle of
+    // a string helps nobody. The setting is about the time between strings
+    // (see screenWakeProvider). A screen that will not stay on does not
+    // stop the run: the timer works without it.
+    await ref.read(screenWakeProvider).hold(this);
     final env = ref.read(runEnvironmentProvider);
     try {
-      if (settings.keepScreenAwake) {
-        await env.setKeepAwake(true);
-      }
       // A run that ended by itself left the service running, and this run
       // takes it over as it is. Asking for it once more would also ask once
       // more for a notification permission that was refused: a system
@@ -215,9 +219,8 @@ class TimerNotifier extends Notifier<TimerState> {
     } catch (_) {
       // Like a mic that will not start, only earlier: nothing of this run
       // has shown, so the last result stays on screen. Nothing stays held
-      // either, neither what the last run left for this one nor a wake
-      // lock this one had already taken.
-      _keptAlive = false;
+      // either: the screen this run had just taken goes back. (Nothing was
+      // kept from the last run, or the service would not have been asked.)
       await _releaseEnvironment();
       state = state.copyWith(error: 'errors.startFailed', endedByItself: false);
       return;
@@ -778,19 +781,16 @@ class TimerNotifier extends Notifier<TimerState> {
     if (!keepAlive) await _releaseEnvironment();
   }
 
-  /// Lets go of the wake lock and the service, each on its own: one that
-  /// will not go must not keep the other held. A failure ends here. There
-  /// is nothing the user could do about it, and a run that is ending still
-  /// has its string to save.
+  /// Lets go of the run's hold on the screen and of the service, each on
+  /// its own: one that will not go must not keep the other held. The screen
+  /// stays on if an export or "Keep screen awake" holds it too. Neither
+  /// failure goes further (the screen's release never throws, the service's
+  /// is caught here): there is nothing the user could do about it, and a
+  /// run that is ending still has its string to save.
   Future<void> _releaseEnvironment() async {
-    final env = ref.read(runEnvironmentProvider);
+    await ref.read(screenWakeProvider).release(this);
     try {
-      await env.setKeepAwake(false);
-    } catch (_) {
-      // On to the service.
-    }
-    try {
-      await env.setForeground(false);
+      await ref.read(runEnvironmentProvider).setForeground(false);
     } catch (_) {
       // See above.
     }
@@ -824,7 +824,7 @@ class TimerNotifier extends Notifier<TimerState> {
     // Best-effort release of everything the run held; ignore failures.
     _keptAlive = false;
     final env = ref.read(runEnvironmentProvider);
-    env.setKeepAwake(false).catchError((_) {});
+    unawaited(ref.read(screenWakeProvider).release(this));
     env.setForeground(false).catchError((_) {});
     ref.read(shotSourceProvider).stop().catchError((_) {});
   }

@@ -53,7 +53,7 @@ PERMISSIONS
 • Microphone: required for shot detection. Requested the first time the mic is needed.
 • Notifications: on Android 13 and later, needed for the notification that keeps the timer running in the background.
 • Vibration: optional haptic on the beep.
-• Wake lock: keeps the screen on during a string.
+• Wake lock: keeps the screen on while the app is open.
 • Storage: only up to Android 10, to save exported videos.
 
 Built for the range, the dojo and the basement dry-fire setup. Free, lean, no upsells.

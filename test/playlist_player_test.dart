@@ -486,6 +486,23 @@ void main() {
       });
     });
 
+    test('a wake lock that will not come on again does not hold it up', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async);
+        h.player.play(h.playlist);
+        h.press(h.player.start, async);
+
+        h.env.failAwakeOn = true;
+        async.elapse(_aEnds + _tail + const Duration(seconds: 10) + _moment);
+
+        expect(h.session!.index, 1);
+        expect(h.phase, TimerPhase.running);
+        expect(h.state.error, isNull);
+        expect(h.env.foreground, isTrue);
+        h.stopRun(async);
+      });
+    });
+
     for (final seconds in [10, 0]) {
       test(
           'after a $seconds s break the playlist waits at that drill, says '
@@ -497,23 +514,23 @@ void main() {
           expect(h.env.foreground, isTrue);
           expect(h.env.awake, isTrue);
 
-          // The wake lock will not come on for the drill after the break.
-          h.env.failAwakeOn = true;
+          // The mic will not come on for the drill after the break.
+          h.source.failStart = true;
           async.elapse(_aEnds + _tail + Duration(seconds: seconds) + _moment);
 
           expect(h.session!.index, 1);
           expect(h.session!.stepDone, isFalse);
           expect(h.session!.onBreak, isFalse);
           expect(h.session!.launching, isFalse);
-          expect(h.phase, TimerPhase.finished, reason: 'the last result');
-          expect(h.state.error, 'errors.startFailed');
+          expect(h.phase, TimerPhase.idle);
+          expect(h.state.error, 'errors.micStartFailed');
           expect(h.env.foreground, isFalse);
           expect(h.env.awake, isFalse);
           async.elapse(const Duration(minutes: 5));
-          expect(h.source.startCalls, 1, reason: 'nothing follows by itself');
+          expect(h.source.startCalls, 2, reason: 'nothing follows by itself');
 
           // START runs the drill the playlist is waiting at.
-          h.env.failAwakeOn = false;
+          h.source.failStart = false;
           h.press(h.player.start, async);
           expect(h.phase, TimerPhase.running);
           expect(h.session!.index, 1);

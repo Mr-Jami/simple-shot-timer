@@ -44,7 +44,7 @@ PRIVACIDADE EM PRIMEIRO LUGAR
 CONFORTO
 • Flash na tela com o bipe para estandes barulhentos e protetores auriculares grossos, além de vibração opcional.
 • Um aviso alerta você se o volume estiver no mudo durante uma série.
-• A tela fica ligada durante a série.
+• A tela fica ligada enquanto o app está aberto.
 • Tema monocromático: Sistema, Claro, Escuro ou Alto contraste.
 
 IDIOMAS

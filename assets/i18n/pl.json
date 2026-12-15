@@ -143,7 +143,7 @@
   "settings.echoFilter": "Filtr echa",
   "settings.testMicTitle": "Test mikrofonu",
   "settings.testMicSubtitle": "Miernik poziomu na żywo do ustawienia czułości",
-  "settings.keepScreenAwake": "Nie wygaszaj ekranu podczas pomiaru",
+  "settings.keepScreenAwake": "Nie wygaszaj ekranu",
   "settings.theme": "Motyw",
   "settings.language": "Język",
   "settings.languageSystem": "Systemowy",

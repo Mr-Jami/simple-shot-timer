@@ -57,6 +57,9 @@ abstract interface class StringStore {
 /// Device side effects of a run: screen wake lock, foreground service,
 /// haptics.
 abstract interface class RunEnvironment {
+  /// The bare switch of the screen's wake lock. Only `ScreenWake` flips it:
+  /// a run, an export and the setting each ask that one, so none of them
+  /// can switch the screen off under another.
   Future<void> setKeepAwake(bool on);
   Future<void> setForeground(bool on);
   Future<void> vibrate();

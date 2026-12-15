@@ -17,6 +17,7 @@ import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
+import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/video_export_provider.dart';
 import 'package:simple_shot_timer/providers/video_providers.dart';
 import 'package:simple_shot_timer/screens/video_export_dialog.dart';
@@ -44,6 +45,9 @@ class _FakeExporter implements ClipExporter {
   /// Completes the export; null finishes at once.
   Completer<void>? running;
 
+  /// A cancelled export goes on until this completes; null ends at once.
+  Completer<void>? windingDown;
+
   @override
   Future<void> export(
     ExportRequest request, {
@@ -57,6 +61,7 @@ class _FakeExporter implements ClipExporter {
       await Future.any([running!.future, cancel!.whenCancelled]);
     }
     if (cancel?.isCancelled ?? false) {
+      if (windingDown != null) await windingDown!.future;
       throw const ExportException(ExportError.cancelled);
     }
     if (error != null) throw error!;
@@ -112,10 +117,17 @@ class _FailingExport extends VideoExportController {
 }
 
 class _FakeEnvironment implements RunEnvironment {
+  /// What the wake lock took, in order.
   final awake = <bool>[];
 
+  /// Makes the wake lock refuse to come on.
+  bool failAwakeOn = false;
+
   @override
-  Future<void> setKeepAwake(bool on) async => awake.add(on);
+  Future<void> setKeepAwake(bool on) async {
+    if (on && failAwakeOn) throw StateError('wake lock');
+    awake.add(on);
+  }
   @override
   Future<void> setForeground(bool on) async {}
   @override
@@ -187,7 +199,10 @@ void main() {
     if (await temp.exists()) await temp.delete(recursive: true);
   });
 
-  Future<ProviderContainer> container() async {
+  /// [keepAwake] is the "Keep screen awake" setting. It is off unless a
+  /// test is about it, so that `env.awake` lists what an export itself
+  /// asks of the screen.
+  Future<ProviderContainer> container({bool keepAwake = false}) async {
     final prefs = await SharedPreferences.getInstance();
     final c = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
@@ -221,6 +236,9 @@ void main() {
       }),
     ]);
     addTearDown(c.dispose);
+    await c
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(keepScreenAwake: keepAwake));
     return c;
   }
 
@@ -291,6 +309,49 @@ void main() {
     expect(gallery.saved, isEmpty);
     expect(env.awake, [true, false]);
     expect(Directory('${session.dir.path}/overlay_1').existsSync(), isFalse);
+  });
+
+  test(
+      'Cancel lets the screen sleep at once, not when the export has wound '
+      'down', () async {
+    final c = await container();
+    exporter.running = Completer();
+    exporter.windingDown = Completer();
+    final controller = export(c, 1);
+    final running = controller.start(job(ExportTarget.photos));
+    await pumpEventQueue();
+    controller.cancel();
+    await pumpEventQueue();
+    expect(env.awake, [true, false]);
+
+    exporter.windingDown!.complete();
+    await running;
+    expect(env.awake, [true, false], reason: 'released once');
+  });
+
+  test('an export closed while it runs lets the screen sleep at once',
+      () async {
+    final c = await container();
+    exporter.running = Completer();
+    exporter.windingDown = Completer();
+    // The dialog is what keeps the export alive.
+    final dialog = c.listen(videoExportProvider(1), (_, __) {});
+    final running =
+        c.read(videoExportProvider(1).notifier).start(job(ExportTarget.photos));
+    // The overlay is drawn with real file I/O first: wait for the exporter.
+    for (var i = 0; exporter.cancel == null && i < 400; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(env.awake, [true]);
+
+    dialog.close();
+    await pumpEventQueue();
+    expect(exporter.cancel!.isCancelled, isTrue);
+    expect(env.awake, [true, false]);
+
+    exporter.windingDown!.complete();
+    await running;
+    expect(env.awake, [true, false]);
   });
 
   test('once the video goes to Photos, Cancel no longer cancels', () async {
@@ -424,10 +485,12 @@ void main() {
     final secondRun = export(c, 2).start(job(ExportTarget.photos));
     await firstRun;
     await pumpEventQueue();
-    expect(env.awake, [true, false, true]);
+    // The second export asked before the first one's release had its turn,
+    // so the screen was never switched off in between.
+    expect(env.awake, [true, true]);
     exporter.running!.complete();
     await secondRun;
-    expect(env.awake, [true, false, true, false]);
+    expect(env.awake, [true, true, false]);
     expect(c.read(videoExportProvider(2)), isA<ExportDone>());
   });
 
@@ -450,6 +513,56 @@ void main() {
             (s) => s.detail, 'detail', 'AVFoundationErrorDomain -11800'));
     expect(env.awake, [true, false]);
     expect(Directory('${session.dir.path}/overlay_1').existsSync(), isFalse);
+  });
+
+  test('a screen that will not stay on does not stop the export', () async {
+    final c = await container();
+    env.failAwakeOn = true;
+    await export(c, 1).start(job(ExportTarget.photos));
+    expect(c.read(videoExportProvider(1)), isA<ExportDone>());
+    expect(gallery.saved, hasLength(1));
+    expect(env.awake, isNot(contains(true)));
+  });
+
+  group('with "Keep screen awake" on', () {
+    test('an export that finishes leaves the screen on', () async {
+      final c = await container(keepAwake: true);
+      await export(c, 1).start(job(ExportTarget.photos));
+      expect(c.read(videoExportProvider(1)), isA<ExportDone>());
+      expect(env.awake, isNotEmpty);
+      expect(env.awake, everyElement(isTrue));
+    });
+
+    test('a cancelled export leaves the screen on', () async {
+      final c = await container(keepAwake: true);
+      exporter.running = Completer();
+      final controller = export(c, 1);
+      final running = controller.start(job(ExportTarget.photos));
+      await pumpEventQueue();
+      controller.cancel();
+      await running;
+      expect(c.read(videoExportProvider(1)), isA<ExportCancelled>());
+      expect(env.awake, isNotEmpty);
+      expect(env.awake, everyElement(isTrue));
+    });
+
+    test(
+        'switched off during an export, it lets the screen go when the '
+        'export is done', () async {
+      final c = await container(keepAwake: true);
+      exporter.running = Completer();
+      final running = export(c, 1).start(job(ExportTarget.photos));
+      await pumpEventQueue();
+      await c
+          .read(settingsProvider.notifier)
+          .update((s) => s.copyWith(keepScreenAwake: false));
+      await pumpEventQueue();
+      expect(env.awake, everyElement(isTrue), reason: 'the export holds it');
+
+      exporter.running!.complete();
+      await running;
+      expect(env.awake.last, isFalse);
+    });
   });
 
   group('the plan', () {

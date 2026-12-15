@@ -53,7 +53,7 @@ BERECHTIGUNGEN
 • Mikrofon: nötig für die Schusserkennung. Die App fragt beim ersten Bedarf danach.
 • Benachrichtigungen: ab Android 13 nötig für die Benachrichtigung, mit der der Timer im Hintergrund weiterläuft.
 • Vibration: optional, beim Beep.
-• Bildschirm aktiv halten: während eines Durchgangs.
+• Bildschirm aktiv halten: solange die App geöffnet ist.
 • Speicher: nur bis Android 10, zum Sichern exportierter Videos.
 
 Gemacht für den Schießstand, das Dojo und das Trockentraining im Keller. Kostenlos, schlank, ohne In-App-Käufe.

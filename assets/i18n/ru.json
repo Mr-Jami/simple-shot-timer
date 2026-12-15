@@ -143,7 +143,7 @@
   "settings.echoFilter": "Фильтр эха",
   "settings.testMicTitle": "Проверить микрофон",
   "settings.testMicSubtitle": "Индикатор уровня для настройки чувствительности",
-  "settings.keepScreenAwake": "Не выключать экран во время замера",
+  "settings.keepScreenAwake": "Не выключать экран",
   "settings.theme": "Тема",
   "settings.language": "Язык",
   "settings.languageSystem": "Система",

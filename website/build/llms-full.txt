@@ -60,7 +60,8 @@ Film a string with your phone and choose the video in the Video tab (from Photos
 - Honest times on any speaker: for a Bluetooth speaker or earbuds the mic can't hear, a manual latency offset keeps the clock starting on the sound.
 - Never miss a beep: if the media volume is muted while a string runs, a one-line notice says so. On Android, tapping it opens the volume panel.
 - Themes: follow the system, or pick light, dark or high contrast, all in the app's black-and-white look.
-- Keep the screen awake during a string; optional haptic on every beep.
+- The screen stays awake while the app is open, so the phone does not dim and lock between strings. This can be switched off; during a string or a video export the screen stays on either way.
+- Optional haptic on every beep.
 - Navigation: five tabs (Timer, Drills, Video, History, Settings). The tab bar is inert while a string is running.
 
 ## Privacy

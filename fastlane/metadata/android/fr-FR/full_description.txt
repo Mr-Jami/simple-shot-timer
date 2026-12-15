@@ -53,7 +53,7 @@ AUTORISATIONS
 • Micro : nécessaire à la détection des tirs, demandé à la première utilisation.
 • Notifications : à partir d'Android 13, nécessaires pour la notification qui garde le chrono actif en arrière-plan.
 • Vibration : facultative, au bip.
-• Maintien de l'écran allumé : pendant une série.
+• Maintien de l'écran allumé : tant que l'application est ouverte.
 • Stockage : seulement jusqu'à Android 10, pour enregistrer les vidéos exportées.
 
 Fait pour le stand, le dojo et le coin tir à sec à la maison. Gratuit, léger, sans achats intégrés.

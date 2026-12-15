@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/enums.dart';
+import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
 
 import 'timer_harness.dart';
@@ -492,8 +493,48 @@ void main() {
       });
     });
 
-    test('a run that follows but cannot start lets go of what was kept, and '
-        'the last result stays', () {
+    test(
+        'a run that follows but whose mic will not start lets go of what '
+        'was kept', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.env.foreground, isTrue);
+        expect(h.env.awake, isTrue);
+
+        h.source.failStart = true;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.idle);
+        expect(h.state.error, 'errors.micStartFailed');
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+      });
+    });
+
+    test(
+        'a run that follows starts without a wake lock that will not come '
+        'on again', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+
+        h.env.failAwakeOn = true;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        expect(h.state.error, isNull);
+        expect(h.source.startCalls, 2);
+        h.stopRun(async);
+        expect(h.env.foreground, isFalse);
+      });
+    });
+
+    test('a run that cannot start leaves the last result as it is', () {
       fakeAsync((async) {
         final h = TimerHarness(prefs);
         h.settings(par, async);
@@ -501,10 +542,11 @@ void main() {
         async.flushMicrotasks();
         async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
         expect(h.state.nothingRecorded, isTrue);
-        expect(h.env.foreground, isTrue);
-        expect(h.env.awake, isTrue);
+        // Nothing follows by itself, as after the last drill of a playlist.
+        h.press(h.timer.releaseKeepAlive, async);
+        expect(h.env.foreground, isFalse);
 
-        h.env.failAwakeOn = true;
+        h.env.failForegroundOn = true;
         h.startRun(async);
         expect(h.phase, TimerPhase.finished);
         expect(h.state.nothingRecorded, isTrue);
@@ -525,26 +567,132 @@ void main() {
     AppSettings instant(AppSettings s) =>
         s.copyWith(delayMode: DelayMode.instant);
 
-    test('a wake lock that will not come on stops the start', () {
+    test(
+        'a run has the screen from START to its end, whatever "Keep screen '
+        'awake" says', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(
+          (s) => s.copyWith(delayMode: DelayMode.fixed, fixedDelayMs: 2000),
+          async,
+        );
+        expect(h.container.read(settingsProvider).keepScreenAwake, isFalse);
+        expect(h.env.awake, isFalse);
+
+        h.startRun(async);
+        expect(h.phase, TimerPhase.countdown);
+        expect(h.env.awake, isTrue, reason: 'from the countdown on');
+        async.elapse(const Duration(seconds: 3));
+        expect(h.phase, TimerPhase.running);
+        expect(h.env.awake, isTrue);
+
+        h.stopRun(async);
+        expect(h.env.awake, isFalse);
+      });
+    });
+
+    test('with "Keep screen awake" on, the screen stays on after the run', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs, keepAwake: true);
+        h.settings(instant, async);
+        h.startRun(async);
+        expect(h.env.awake, isTrue);
+        h.source.fire(400);
+        h.stopRun(async);
+
+        expect(h.phase, TimerPhase.finished);
+        expect(h.env.awake, isTrue);
+        expect(h.env.foreground, isFalse, reason: 'the screen only');
+
+        // RESET, and a run that is called off, leave it on as well.
+        h.timer.reset();
+        async.flushMicrotasks();
+        expect(h.env.awake, isTrue);
+        h.source.permissionDelay = const Duration(milliseconds: 300);
+        h.timer.start();
+        async.flushMicrotasks();
+        h.timer.stop();
+        async.elapse(const Duration(milliseconds: 400));
+        expect(h.phase, TimerPhase.idle);
+        expect(h.env.awake, isTrue);
+      });
+    });
+
+    test('a run that is reset lets go of the screen and the service', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.startRun(async);
+        expect(h.env.awake, isTrue);
+        expect(h.env.foreground, isTrue);
+
+        h.timer.reset();
+        async.flushMicrotasks();
+        expect(h.phase, TimerPhase.idle);
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+      });
+    });
+
+    test(
+        '"Keep screen awake" switched off during a run counts when the run '
+        'ends', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs, keepAwake: true);
+        h.settings(instant, async);
+        h.startRun(async);
+
+        h.settings((s) => s.copyWith(keepScreenAwake: false), async);
+        expect(h.phase, TimerPhase.running);
+        expect(h.env.awake, isTrue, reason: 'the run holds it');
+        h.stopRun(async);
+        expect(h.env.awake, isFalse);
+      });
+    });
+
+    test(
+        '"Keep screen awake" switched on during a run keeps the screen on '
+        'after it', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.startRun(async);
+
+        h.settings((s) => s.copyWith(keepScreenAwake: true), async);
+        h.stopRun(async);
+        expect(h.env.awake, isTrue);
+      });
+    });
+
+    test('a wake lock that will not come on does not stop the start', () {
       fakeAsync((async) {
         final h = TimerHarness(prefs);
         h.settings(instant, async);
         h.env.failAwakeOn = true;
         h.startRun(async);
 
-        expect(h.phase, TimerPhase.idle);
-        expect(h.state.error, 'errors.startFailed');
-        expect(h.source.startCalls, 0, reason: 'the mic was not started');
-        expect(h.beeps.startBeeps, 0);
-        expect(h.env.awake, isFalse);
-        expect(h.env.foreground, isFalse);
-
-        // The next START is taken as usual, and the error is gone.
-        h.env.failAwakeOn = false;
-        h.startRun(async);
+        // The timer works with a screen that dims, so the run goes ahead
+        // and says nothing of it.
         expect(h.phase, TimerPhase.running);
         expect(h.state.error, isNull);
+        expect(h.source.startCalls, 1);
+        expect(h.beeps.startBeeps, 1);
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isTrue);
+
+        h.source.fire(400);
+        async.flushMicrotasks();
         h.stopRun(async);
+        expect(h.phase, TimerPhase.finished);
+        expect(h.store.strings.single.shots, hasLength(1));
+        expect(h.env.foreground, isFalse);
+
+        // The next run asks for the screen again.
+        h.env.failAwakeOn = false;
+        h.startRun(async);
+        expect(h.env.awake, isTrue);
+        h.stopRun(async);
+        expect(h.env.awake, isFalse);
       });
     });
 

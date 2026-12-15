@@ -53,7 +53,7 @@ PERMISSÕES
 • Microfone: necessário para detectar os disparos. Solicitado na primeira vez que o app precisa do microfone.
 • Notificações: no Android 13 ou mais recente, necessárias para a notificação que mantém o timer funcionando em segundo plano.
 • Vibração: opcional, com o bipe.
-• Manter ativo: impede que a tela se apague durante uma série.
+• Manter ativo: impede que a tela se apague enquanto o app está aberto.
 • Armazenamento: só até o Android 10, para salvar vídeos exportados.
 
 Feito para o estande, o clube e o treino em seco em casa. Grátis, leve e sem compras no app.

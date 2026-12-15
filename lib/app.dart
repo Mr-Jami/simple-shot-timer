@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'i18n/app_localizations.dart';
 import 'models/enums.dart';
+import 'providers/screen_wake_provider.dart';
 import 'providers/settings_provider.dart';
 import 'screens/main_shell.dart';
 import 'theme/app_theme.dart';
@@ -23,6 +24,9 @@ class SimpleShotTimerApp extends ConsumerWidget {
     final localeCode = ref.watch(
       settingsProvider.select((s) => s.localeCode),
     );
+    // From the first frame on, not from the first run: with "Keep screen
+    // awake" on, the screen stays on for as long as the app is open.
+    ref.watch(screenWakeProvider);
     final highContrastDark = buildAppTheme(Brightness.dark, highContrast: true);
     // The in-app "High contrast" option must select the high-contrast
     // palette itself. MaterialApp only consults highContrastTheme /

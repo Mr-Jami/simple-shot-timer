@@ -53,7 +53,7 @@ UPRAWNIENIA
 • Mikrofon: potrzebny do wykrywania strzałów. Aplikacja prosi o dostęp, gdy pierwszy raz potrzebuje mikrofonu.
 • Powiadomienia: od Androida 13 potrzebne do powiadomienia, dzięki któremu timer działa w tle.
 • Wibracja: opcjonalna, przy sygnale.
-• Zapobieganie uśpieniu: ekran nie gaśnie podczas serii.
+• Zapobieganie uśpieniu: ekran nie gaśnie, gdy aplikacja jest otwarta.
 • Pamięć: tylko do Androida 10, aby zapisywać wyeksportowane wideo.
 
 Stworzony na strzelnicę, do klubu i do treningu na sucho w domu. Darmowy, lekki, bez zakupów w aplikacji.

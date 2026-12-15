@@ -44,7 +44,7 @@ PRIVACY FIRST
 QUALITY OF LIFE
 • Screen flash on the beep for loud ranges and heavy ear protection, plus optional haptics.
 • A notice warns you if the volume is muted while a string runs.
-• Keeps the screen awake during a string.
+• Keeps the screen awake while the app is open.
 • Monochrome theme with System, Light, Dark and High-contrast options.
 
 LANGUAGES
