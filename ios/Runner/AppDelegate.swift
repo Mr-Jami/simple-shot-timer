@@ -84,6 +84,11 @@ import UIKit
         mode: mode,
         options: [.defaultToSpeaker, .mixWithOthers]
       )
+      // The mic stays active through start/par beeps. iOS otherwise suppresses
+      // haptics while recording, even when the vibration plugin requests one.
+      if #available(iOS 13.0, *) {
+        try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+      }
       try session.setPreferredSampleRate(44100)
       if #available(iOS 14.5, *) {
         try session.setPrefersNoInterruptionsFromSystemAlerts(true)
