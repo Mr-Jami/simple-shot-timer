@@ -290,6 +290,21 @@ void main() {
     });
   });
 
+  group('SettingsService "Keep screen awake"', () {
+    // Issue #90 widened what the switch does and left how it is stored
+    // alone: no migration, and whoever had it on keeps it on.
+    test('is on unless it was switched off, under the key it always had',
+        () async {
+      expect(SettingsService(prefs).load().keepScreenAwake, isTrue);
+
+      SharedPreferences.setMockInitialValues({
+        'flutter.keep_screen_awake': false,
+      });
+      final stored = await SharedPreferences.getInstance();
+      expect(SettingsService(stored).load().keepScreenAwake, isFalse);
+    });
+  });
+
   group('SettingsService beep latency estimate', () {
     test('defaults when absent and round-trips when saved', () async {
       final service = SettingsService(prefs);

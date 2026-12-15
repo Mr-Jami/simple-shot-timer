@@ -73,8 +73,9 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
 - **Theme** — Monochrome Material 3 (matches the app icon). System / Light /
   Dark / High contrast selectable in settings.
 - **Quality-of-life** — Visual screen flash on beep (an edge ring instead
-  when the system asks for reduced motion), optional haptic on beep,
-  keep-screen-awake during a string, portrait layout.
+  when the system asks for reduced motion), optional haptic on beep, the
+  screen kept awake while the app is open (always during a string or a
+  video export; the rest can be switched off), portrait layout.
 
 ## Requirements
 
@@ -158,6 +159,10 @@ flutter create . --platforms=android,ios,web
   (`ShotSource`, `BeepPlayer`, `StringStore`, `RunEnvironment`), which the
   plugin-backed services implement. `test/timer_notifier_test.dart` drives
   whole runs against fakes under `FakeAsync`.
+- **Screen** — the wake lock has one owner, `ScreenWake`
+  (`lib/services/screen_wake.dart`). A run, a video export and the *Keep
+  screen awake* setting each hold it for themselves, and the screen goes
+  back to the system's timeout when the last of them has let go.
 - **Persistence** — `sqflite` for strings/shots, `shared_preferences` for
   settings and saved drills (a JSON list). `SharedPreferences`, the database
   and `AudioService` are created once in `main()` and injected through
@@ -488,8 +493,9 @@ Android:
 - **`POST_NOTIFICATIONS`** — Android 13+ needs it to show the foreground
   service's notification; requested when a string starts, if not yet
   granted.
-- **`WAKE_LOCK`** — keeps the screen on during a string (toggleable in
-  Settings).
+- **`WAKE_LOCK`** — lets the foreground service keep the processor awake,
+  so a string goes on behind a locked screen. Keeping the screen on (*Keep
+  screen awake* in Settings) needs no permission.
 - **`VIBRATE`** — optional haptic feedback on beep.
 
 iOS:

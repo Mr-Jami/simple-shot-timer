@@ -143,7 +143,7 @@
   "settings.echoFilter": "Echo filter",
   "settings.testMicTitle": "Test microphone",
   "settings.testMicSubtitle": "Live level meter to dial in sensitivity",
-  "settings.keepScreenAwake": "Keep screen awake during timing",
+  "settings.keepScreenAwake": "Keep screen awake",
   "settings.theme": "Theme",
   "settings.language": "Language",
   "settings.languageSystem": "System",

@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../services/timer_ports.dart';
+import '../services/screen_wake.dart';
 import '../services/video/analyzed_clip.dart';
 import '../services/video/clip_exporter.dart';
 import '../services/video/export_plan.dart';
@@ -19,6 +19,7 @@ import '../services/video/hud_painter.dart';
 import '../services/video/video_work_dir.dart';
 import '../utils/cancel_token.dart';
 import 'providers.dart';
+import 'screen_wake_provider.dart';
 import 'video_providers.dart';
 
 /// Where the exported video goes once it's made.
@@ -117,17 +118,16 @@ class VideoExportController
 
   final _cancel = CancelToken();
   final _clock = Stopwatch();
-  late final RunEnvironment _env;
-  var _awake = false;
+  late final ScreenWake _wake;
   var _disposed = false;
 
   @override
   ExportState build(int arg) {
-    _env = ref.read(runEnvironmentProvider);
+    _wake = ref.read(screenWakeProvider);
     ref.onDispose(() {
       _disposed = true;
       _cancel.cancel();
-      unawaited(_keepAwake(false));
+      unawaited(_wake.release(this));
     });
     return const ExportRunning(0);
   }
@@ -140,7 +140,10 @@ class VideoExportController
     final exportDir = Directory(p.join(job.session.dir.path, 'export_$arg'));
     _clock.start();
     try {
-      await _keepAwake(true);
+      // Whatever "Keep screen awake" says. The hold is this export's own
+      // and is let go on every way out (at once on cancel), so it never
+      // takes the screen from a newer export, a run or the setting.
+      await _wake.hold(this);
       final colorFix = await _colorFix();
       final overlays = await ref.read(hudFrameRendererProvider)(
         dir: overlayDir,
@@ -195,7 +198,7 @@ class VideoExportController
         ));
       }
     } finally {
-      await _keepAwake(false);
+      await _wake.release(this);
       if (await overlayDir.exists()) await overlayDir.delete(recursive: true);
     }
   }
@@ -213,7 +216,7 @@ class VideoExportController
   void cancel() {
     if (state is! ExportRunning) return;
     _cancel.cancel();
-    unawaited(_keepAwake(false));
+    unawaited(_wake.release(this));
     _emit(const ExportCancelled());
   }
 
@@ -255,14 +258,6 @@ class VideoExportController
       // No answer: export as the encoder makes it.
       return false;
     }
-  }
-
-  /// The screen stays on while this export runs; released once, and at
-  /// once on cancel, so a newer export's keep-awake is never undone.
-  Future<void> _keepAwake(bool on) async {
-    if (_awake == on) return;
-    _awake = on;
-    await _env.setKeepAwake(on);
   }
 
   void _progress(double progress) {

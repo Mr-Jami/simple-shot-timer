@@ -255,13 +255,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('BREAK'), findsOneWidget);
 
-    // The wake lock will not come on when the break is over.
-    h.env.failAwakeOn = true;
+    // The mic will not come on when the break is over.
+    h.source.failStart = true;
     await tester.pump(const Duration(seconds: 10));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(h.phase, TimerPhase.finished);
-    expect(find.text('Could not start the timer. Try again.'), findsOneWidget);
+    expect(h.phase, TimerPhase.idle);
+    expect(find.text('Could not start the microphone.'), findsOneWidget);
     expect(find.text('BREAK'), findsNothing);
     expect(find.text('Drill 2 of 2 · El Presidente'), findsOneWidget);
     expect(find.text('START'), findsOneWidget);
@@ -271,7 +271,7 @@ void main() {
     // The message goes, and START runs the drill the playlist waits at.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    h.env.failAwakeOn = false;
+    h.source.failStart = false;
     await tap(tester, find.text('START'));
     expect(h.phase, TimerPhase.running);
     await tap(tester, find.text('STOP'));

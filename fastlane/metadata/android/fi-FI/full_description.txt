@@ -53,7 +53,7 @@ KÄYTTÖOIKEUDET
 • Mikrofoni: tarvitaan laukausten tunnistukseen. Sovellus pyytää sitä, kun mikrofonia tarvitaan ensimmäisen kerran.
 • Ilmoitukset: Android 13:sta alkaen tarvitaan ilmoitukseen, jonka ansiosta ajanotto jatkuu taustalla.
 • Värinä: valinnainen, äänimerkillä.
-• Näytön pitäminen päällä: estää näyttöä sammumasta sarjan aikana.
+• Näytön pitäminen päällä: estää näyttöä sammumasta, kun sovellus on auki.
 • Tallennustila: vain Android 10:een asti, vietyjen videoiden tallentamiseen.
 
 Tehty ampumaradalle, dojolle ja kotiin kuivaharjoitteluun. Ilmainen, kevyt, ei sovelluksen sisäisiä ostoksia.

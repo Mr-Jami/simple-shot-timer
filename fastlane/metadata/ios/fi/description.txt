@@ -44,7 +44,7 @@ YKSITYISYYS ENSIN
 MUKAVUUS
 • Näytön välähdys äänimerkillä meluisille radoille ja paksuille kuulosuojaimille, lisäksi valinnainen värinä.
 • Ilmoitus varoittaa, jos äänenvoimakkuus on mykistetty sarjan aikana.
-• Näyttö pysyy päällä sarjan ajan.
+• Näyttö pysyy päällä, kun sovellus on auki.
 • Mustavalkoinen teema: Järjestelmä, Vaalea, Tumma tai Suuri kontrasti.
 
 KIELET

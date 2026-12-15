@@ -179,8 +179,16 @@ class AudibleVolume extends VolumeService {
 
 /// A provider container with the fakes behind the timer's ports. Each
 /// harness has its own fakes, so a test starts from zero.
+///
+/// [keepAwake] is the "Keep screen awake" setting. It is off unless a test
+/// is about it, so that [FakeEnvironment.awake] shows what a run itself
+/// holds: with the setting on, the screen stays on between runs too.
 class TimerHarness {
-  TimerHarness(SharedPreferences prefs, {List<Override> overrides = const []}) {
+  TimerHarness(
+    SharedPreferences prefs, {
+    bool keepAwake = false,
+    List<Override> overrides = const [],
+  }) {
     container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       shotSourceProvider.overrideWithValue(source),
@@ -190,6 +198,9 @@ class TimerHarness {
       volumeServiceProvider.overrideWithValue(AudibleVolume()),
       ...overrides,
     ]);
+    container
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(keepScreenAwake: keepAwake));
   }
 
   final source = FakeShotSource();

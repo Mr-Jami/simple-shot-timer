@@ -44,7 +44,7 @@ PRYWATNOŚĆ PRZEDE WSZYSTKIM
 WYGODA
 • Błysk ekranu przy sygnale na głośne strzelnice i grube ochronniki słuchu, do tego opcjonalna wibracja.
 • Komunikat ostrzega, gdy głośność jest wyciszona w trakcie serii.
-• Ekran nie gaśnie podczas serii.
+• Ekran nie gaśnie, gdy aplikacja jest otwarta.
 • Monochromatyczny motyw: Systemowy, Jasny, Ciemny lub Wysoki kontrast.
 
 JĘZYKI

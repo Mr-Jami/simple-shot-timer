@@ -143,7 +143,7 @@
   "settings.echoFilter": "Filtro de eco",
   "settings.testMicTitle": "Testar microfone",
   "settings.testMicSubtitle": "Medidor de nível ao vivo para ajustar a sensibilidade",
-  "settings.keepScreenAwake": "Manter a tela ligada durante a cronometragem",
+  "settings.keepScreenAwake": "Manter a tela ligada",
   "settings.theme": "Tema",
   "settings.language": "Idioma",
   "settings.languageSystem": "Sistema",

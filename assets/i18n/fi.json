@@ -143,7 +143,7 @@
   "settings.echoFilter": "Kaikusuodatin",
   "settings.testMicTitle": "Testaa mikrofoni",
   "settings.testMicSubtitle": "Reaaliaikainen tasomittari herkkyyden säätöön",
-  "settings.keepScreenAwake": "Pidä näyttö päällä ajanoton aikana",
+  "settings.keepScreenAwake": "Pidä näyttö päällä",
   "settings.theme": "Teema",
   "settings.language": "Kieli",
   "settings.languageSystem": "Järjestelmä",

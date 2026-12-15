@@ -44,7 +44,7 @@ CONFIDENTIALITÉ D'ABORD
 CONFORT
 • Flash à l'écran au bip pour les stands bruyants et les protections auditives épaisses, plus vibration en option.
 • Un avis vous prévient si le volume est coupé pendant une série.
-• L'écran reste allumé pendant une série.
+• L'écran reste allumé tant que l'application est ouverte.
 • Thème monochrome : Système, Clair, Sombre ou Contraste élevé.
 
 LANGUES
