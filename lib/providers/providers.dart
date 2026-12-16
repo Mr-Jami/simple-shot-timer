@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/audio_service.dart';
 import '../services/database_service.dart';
+import '../services/record_pcm_source.dart';
 import '../services/settings_service.dart';
 import '../services/shot_detector.dart';
 import '../services/timer_ports.dart';
@@ -49,7 +50,8 @@ final runEnvironmentProvider =
     Provider<RunEnvironment>((ref) => const PluginRunEnvironment());
 
 final shotDetectorProvider = Provider<ShotDetector>((ref) {
-  final detector = ShotDetector();
+  final source = RecordPcmSource();
+  final detector = ShotDetector(source: source, permission: source);
   ref.onDispose(detector.dispose);
   return detector;
 });
