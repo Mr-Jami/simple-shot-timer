@@ -194,6 +194,35 @@ void main() {
             match[0]!,
         ];
 
+    /// The `<activity>` elements of the manifest, by class name.
+    Map<String, String> activities() => {
+          for (final match in RegExp(
+            r'<activity\b.*?</activity>',
+            dotAll: true,
+          ).allMatches(_xml(manifestPath)))
+            RegExp(r'android:name="\.(\w+)"').firstMatch(match[0]!)![1]!:
+                match[0]!,
+        };
+
+    /// One of the app's Kotlin files, without its comments.
+    String kotlin(String name) =>
+        File('android/app/src/main/kotlin/cc/jami/simpleshottimer/$name.kt')
+            .readAsStringSync()
+            .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '')
+            .replaceAll(RegExp(r'//.*'), '');
+
+    /// The body of the function that starts with [signature] (a pattern) in
+    /// [source], without white space. A function of a class closes at four
+    /// spaces of indentation.
+    String function(String source, String signature) {
+      final body = RegExp(
+        '$signature \\{(.*?)\\n    \\}',
+        dotAll: true,
+      ).firstMatch(source)?[1];
+      expect(body, isNotNull, reason: 'no function $signature');
+      return body!.replaceAll(RegExp(r'\s+'), '');
+    }
+
     /// The values [attribute] has on the `<data>` elements of [filter].
     Set<String> data(String filter, String attribute) => {
           for (final tag in RegExp(r'<data\b[^>]*>').allMatches(filter))
@@ -245,18 +274,69 @@ void main() {
       }
     });
 
-    test('a link opens the one running app, never a second copy of it', () {
-      final activity = RegExp(r'<activity\b[^>]*>')
-          .firstMatch(_xml(manifestPath))?[0];
-      expect(activity, isNotNull);
-      // singleTop would start a second MainActivity, with its own timer
-      // and its own stale list of drills, inside the task of the app the
-      // link was tapped in.
-      expect(activity, contains('android:launchMode="singleTask"'));
+    test('a link reaches the one running app, wherever it was tapped', () {
+      final all = activities();
+      expect(all.keys, unorderedEquals(['MainActivity', 'LinkActivity']));
+      final main = all['MainActivity']!;
+      final link = all['LinkActivity']!;
+      String tag(String activity) =>
+          RegExp(r'<activity\b[^>]*>').firstMatch(activity)![0]!;
+
+      // The link has an activity of its own. MainActivity takes none: sent
+      // straight to it, a link tapped in another app would start a second
+      // MainActivity, with its own timer, inside that app's task.
+      expect(main, isNot(contains('android.intent.action.VIEW')));
+      expect(link, contains('android.intent.action.VIEW'));
+      expect(link, isNot(contains('android.intent.action.MAIN')));
+      expect(tag(link), contains('android:exported="true"'));
+      // It shows nothing and leaves nothing behind in Recents.
       expect(
-        RegExp(r'<activity\b').allMatches(_xml(manifestPath)),
-        hasLength(1),
+        tag(link),
+        contains('android:theme="@android:style/Theme.NoDisplay"'),
       );
+      expect(tag(link), contains('android:noHistory="true"'));
+      expect(tag(link), contains('android:excludeFromRecents="true"'));
+      // No other app's task can take it in by a shared name.
+      expect(tag(link), contains('android:taskAffinity=""'));
+
+      // It starts MainActivity as the app's icon does: in the app's own
+      // task, where singleTop takes the start as a new intent. CLEAR_TOP
+      // closes what is open above the app, so that the preview is seen.
+      final forward = function(
+        kotlin('LinkActivity'),
+        r'override fun onCreate\(savedInstanceState: Bundle\?\)',
+      );
+      expect(forward, contains('Intent(Intent.ACTION_MAIN)'));
+      expect(forward, contains('.addCategory(Intent.CATEGORY_LAUNCHER)'));
+      expect(forward, contains('.setClass(this,MainActivity::class.java)'));
+      expect(
+        forward,
+        contains('.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK'
+            'orIntent.FLAG_ACTIVITY_CLEAR_TOP)'),
+      );
+      // The link goes along as an extra. As the intent's address it would
+      // mark the task it starts: a tap on the app's icon then adds a second
+      // MainActivity when something else is open above the first.
+      expect(
+        forward,
+        contains('.putExtra(MainActivity.EXTRA_LINK,intent?.dataString)'),
+      );
+      for (final address in ['setData', '.data=', 'ACTION_VIEW']) {
+        expect(forward, isNot(contains(address)), reason: address);
+      }
+      // And it is gone.
+      final started = forward.indexOf('startActivity(open)');
+      expect(started, greaterThanOrEqualTo(0));
+      expect(forward.indexOf('finish()'), greaterThan(started));
+    });
+
+    test('the app\'s icon brings the app back as it was left', () {
+      final main = RegExp(r'<activity\b[^>]*>')
+          .firstMatch(activities()['MainActivity']!)![0]!;
+      // With singleTask Android hands the icon's start to MainActivity and
+      // closes what is open above it: a file picker, the privacy page, a
+      // permission prompt. With singleTop the app comes back as it was.
+      expect(main, contains('android:launchMode="singleTop"'));
     });
 
     test('the app still asks for no internet access', () {
@@ -280,24 +360,47 @@ void main() {
     });
 
     test('a link is shown once: the activity drops it when it is rebuilt', () {
-      final source = File(
-        'android/app/src/main/kotlin/cc/jami/simpleshottimer/MainActivity.kt',
-      ).readAsStringSync().replaceAll(RegExp(r'//.*'), '');
-      final onCreate = RegExp(
-        r'override fun onCreate\(savedInstanceState: Bundle\?\) \{(.*?)\n    \}',
-        dotAll: true,
-      ).firstMatch(source)?[1];
-      expect(onCreate, isNotNull, reason: 'MainActivity.onCreate not found');
-      final body = onCreate!.replaceAll(RegExp(r'\s+'), '');
+      final source = kotlin('MainActivity');
+      final onCreate = function(
+        source,
+        r'override fun onCreate\(savedInstanceState: Bundle\?\)',
+      );
       // Rebuilt from a saved state or from Recents: the link in the intent
       // was shown the first time round.
-      expect(body, contains('savedInstanceState!=null'));
-      expect(body, contains('Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY'));
+      expect(
+        onCreate,
+        contains('valshownBefore=savedInstanceState!=null||'
+            '(intent.flagsandIntent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)!=0'),
+      );
       // Before Flutter reads the intent, which super.onCreate sets off.
-      final cleared = body.indexOf('intent.data=null');
-      final superCall = body.indexOf('super.onCreate(savedInstanceState)');
-      expect(cleared, greaterThanOrEqualTo(0));
-      expect(superCall, greaterThan(cleared));
+      final taken = onCreate.indexOf('takeLink(intent,drop=shownBefore)');
+      expect(taken, greaterThanOrEqualTo(0));
+      expect(
+        onCreate.indexOf('super.onCreate(savedInstanceState)'),
+        greaterThan(taken),
+      );
+
+      // A link that arrives while the app runs is a new one every time, and
+      // is in place before Flutter reads that intent too.
+      final onNewIntent =
+          function(source, r'override fun onNewIntent\(intent: Intent\)');
+      final takenNew = onNewIntent.indexOf('takeLink(intent,drop=false)');
+      expect(takenNew, greaterThanOrEqualTo(0));
+      expect(
+        onNewIntent.indexOf('super.onNewIntent(intent)'),
+        greaterThan(takenNew),
+      );
+
+      // The address Flutter reads is what LinkActivity passed on, or none.
+      expect(
+        function(
+          source,
+          r'private fun takeLink\(intent: Intent, drop: Boolean\)',
+        ),
+        'vallink=intent.getStringExtra(EXTRA_LINK)'
+        'intent.removeExtra(EXTRA_LINK)'
+        'intent.data=if(drop||link==null)nullelseUri.parse(link)',
+      );
     });
   });
 }
