@@ -81,8 +81,8 @@ class SettingsScreen extends ConsumerWidget {
                     label: context.tr('settings.fixedDelay'),
                     value: s.fixedDelayMs,
                     min: 0,
-                    max: 10000,
-                    step: 100,
+                    max: AppSettings.delayMaxMs,
+                    step: AppSettings.durationStepMs,
                     unit: secondsFromMsUnit,
                     magnet: _kDurationMagnetMs,
                     onChanged: (v) =>
@@ -93,8 +93,8 @@ class SettingsScreen extends ConsumerWidget {
                     label: context.tr('settings.randomMin'),
                     value: s.randomDelayMinMs,
                     min: 0,
-                    max: 10000,
-                    step: 100,
+                    max: AppSettings.delayMaxMs,
+                    step: AppSettings.durationStepMs,
                     unit: secondsFromMsUnit,
                     magnet: _kDurationMagnetMs,
                     onChanged: (v) {
@@ -108,8 +108,8 @@ class SettingsScreen extends ConsumerWidget {
                     label: context.tr('settings.randomMax'),
                     value: s.randomDelayMaxMs,
                     min: 0,
-                    max: 10000,
-                    step: 100,
+                    max: AppSettings.delayMaxMs,
+                    step: AppSettings.durationStepMs,
                     unit: secondsFromMsUnit,
                     magnet: _kDurationMagnetMs,
                     onChanged: (v) {
@@ -125,9 +125,9 @@ class SettingsScreen extends ConsumerWidget {
                   SettingsIntSlider(
                     label: context.tr('settings.parDuration'),
                     value: s.parDurationMs,
-                    min: 100,
-                    max: 30000,
-                    step: 100,
+                    min: AppSettings.parDurationMinMs,
+                    max: AppSettings.parDurationMaxMs,
+                    step: AppSettings.durationStepMs,
                     unit: secondsFromMsUnit,
                     magnet: _kDurationMagnetMs,
                     onChanged: (v) =>
@@ -152,8 +152,8 @@ class SettingsScreen extends ConsumerWidget {
                       label: context.tr('settings.parInterval'),
                       value: s.parIntervalMs,
                       min: 0,
-                      max: 30000,
-                      step: 100,
+                      max: AppSettings.parIntervalMaxMs,
+                      step: AppSettings.durationStepMs,
                       unit: secondsFromMsUnit,
                       magnet: _kDurationMagnetMs,
                       onChanged: (v) =>
@@ -167,7 +167,7 @@ class SettingsScreen extends ConsumerWidget {
                     value: s.stageDurationMs,
                     min: AppSettings.stageDurationMinMs,
                     max: AppSettings.stageDurationMaxMs,
-                    step: 1000,
+                    step: AppSettings.stageDurationStepMs,
                     unit: wholeSecondsFromMsUnit,
                     onChanged: (v) =>
                         notifier.update((c) => c.copyWith(stageDurationMs: v)),

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shared drill · Simple Shot Timer</title>
+  <meta name="description" content="A drill or playlist shared from the Simple Shot Timer app.">
+  <meta name="robots" content="noindex">
+  <!-- Nothing about this page goes along when a visitor follows a link from it. -->
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- In the head, so the first frame is drawn styled. -->
+  <link rel="stylesheet" href="/d.css">
+  <!-- The page's one script. It reads the code behind the # here in the
+       browser, shows it and offers it to the app. It does not decode it. -->
+  <script src="/d.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/favicon.svg" width="28" height="28" alt=""><span>Simple Shot Timer</span></a>
+</header>
+
+<!-- Shown by d.js once it has filled it in: the page appears in one piece,
+     in the visitor's language, and not in two steps. -->
+<main id="page" hidden>
+  <p class="eyebrow" data-t="eyebrow">Shared with you</p>
+  <h1 data-t="title">A drill for Simple Shot Timer</h1>
+
+  <section id="has-code" hidden>
+    <p id="lede" class="lede" data-t="lede">Someone sent you a drill or a playlist for the shot timer app. Open the link in the app to see what is in it and add it to your drills.</p>
+    <p><a id="open" class="btn" hidden data-t="open">Open in the app</a></p>
+    <div class="code">
+      <p class="code-label" data-t="codeLabel">The drill, as a code</p>
+      <p id="code" class="code-text"></p>
+      <button id="copy" class="btn btn-ghost" type="button" data-t="copy">Copy code</button>
+    </div>
+    <p class="hint" data-t="pasteHint">In the app, go to Drills, tap “Import from a link” and paste the code.</p>
+  </section>
+
+  <section id="no-code" hidden>
+    <p class="lede" data-t="noCode">This link has no drill in it. It may have been cut off on the way. Ask the sender to share it again.</p>
+  </section>
+
+  <section class="get">
+    <h2 data-t="getTitle">Don't have the app yet?</h2>
+    <p data-t="getBody">Simple Shot Timer is free and open source. No ads, no account, no tracking. Install it, then open this link again.</p>
+    <div class="badges">
+      <a class="store-badge" href="https://play.google.com/store/apps/details?id=cc.jami.simpleshottimer" rel="noopener"><img id="play-badge" src="/google-play-badge.png" width="564" height="168" alt="Get it on Google Play" loading="lazy"></a>
+      <a class="store-badge" href="https://apps.apple.com/app/simple-shot-timer/id6819042653" rel="noopener"><img id="apple-badge" src="/app-store-badge.svg" width="120" height="40" alt="Download on the App Store" loading="lazy"></a>
+    </div>
+  </section>
+
+  <p class="fine" data-t="privacy">The drill is the text behind the # in this page's address. A browser never sends that part to a website, so this site does not learn what was shared with you. This page stores nothing and loads nothing from elsewhere.</p>
+</main>
+
+<noscript>
+  <main>
+    <p class="eyebrow">Shared with you</p>
+    <h1>A drill for Simple Shot Timer</h1>
+    <p class="lede">Someone sent you a drill or a playlist for the shot timer app. The drill is the text behind the # in this page's address: copy it, then in the app go to Drills, tap “Import from a link” and paste it.</p>
+    <section class="get">
+      <h2>Don't have the app yet?</h2>
+      <div class="badges">
+        <a class="store-badge" href="https://play.google.com/store/apps/details?id=cc.jami.simpleshottimer" rel="noopener"><img src="/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a>
+        <a class="store-badge" href="https://apps.apple.com/app/simple-shot-timer/id6819042653" rel="noopener"><img src="/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a>
+      </div>
+    </section>
+  </main>
+</noscript>
+
+<footer class="foot">
+  <p><a id="link-privacy" href="/privacy/website/" data-t="footPrivacy">Privacy</a> · <a id="link-imprint" href="/imprint/" data-t="footImprint">Imprint</a></p>
+  <p data-t="trademark">Google Play and the Google Play logo are trademarks of Google LLC. Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.</p>
+</footer>
+</body>
+</html>

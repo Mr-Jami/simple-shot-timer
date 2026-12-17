@@ -12,6 +12,7 @@ import '../models/calibration_shot.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
 import '../services/auto_configure.dart';
+import '../utils/own_page.dart';
 
 /// Listens to a series of shots fired by the user, then proposes a sensitivity
 /// + frequency band tuned to that environment / ammunition.
@@ -93,7 +94,7 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
           bandHighHz: s.bandHighHz,
         ));
     if (!mounted) return;
-    Navigator.of(context).pop();
+    closeOwnPage(context);
   }
 
   @override

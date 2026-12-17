@@ -2,7 +2,10 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:ui' show Rect;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/audio_service.dart';
@@ -48,6 +51,22 @@ final stringStoreProvider =
     Provider<StringStore>((ref) => ref.watch(databaseProvider));
 final runEnvironmentProvider =
     Provider<RunEnvironment>((ref) => const PluginRunEnvironment());
+
+/// Hands [text] to the system's share sheet: the link of a shared drill
+/// (issue #92). [origin] is where on screen the request came from, which a
+/// tablet hangs its sheet on. The app sends nothing itself: where the text
+/// goes is up to the app the user picks there.
+typedef ShareText = Future<void> Function(
+  String text, {
+  String? subject,
+  Rect? origin,
+});
+
+/// A port like the timer's, so a test can see what would have been shared.
+final shareTextProvider = Provider<ShareText>(
+  (ref) => (text, {subject, origin}) =>
+      Share.share(text, subject: subject, sharePositionOrigin: origin),
+);
 
 final shotDetectorProvider = Provider<ShotDetector>((ref) {
   final source = RecordPcmSource();

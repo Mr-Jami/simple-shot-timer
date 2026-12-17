@@ -16,6 +16,7 @@ import 'package:simple_shot_timer/i18n/app_localizations.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
+import 'package:simple_shot_timer/providers/app_busy_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/video_export_provider.dart';
@@ -114,6 +115,18 @@ class _FailingExport extends VideoExportController {
 
   @override
   Future<void> start(ExportJob job) async => state = failure;
+}
+
+/// An export that is cancelled a second after it began.
+class _CancelledExport extends VideoExportController {
+  @override
+  ExportState build(int arg) => const ExportRunning(0);
+
+  @override
+  Future<void> start(ExportJob job) async {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    state = const ExportCancelled();
+  }
 }
 
 class _FakeEnvironment implements RunEnvironment {
@@ -309,6 +322,42 @@ void main() {
     expect(gallery.saved, isEmpty);
     expect(env.awake, [true, false]);
     expect(Directory('${session.dir.path}/overlay_1').existsSync(), isFalse);
+  });
+
+  test('an export counts as at work until its video is saved, and no longer '
+      '(#92: a shared drill waits for it)', () async {
+    final c = await container();
+    final atWork = c.read(exportActivityProvider).running;
+    expect(atWork.value, isFalse);
+
+    exporter.running = Completer();
+    final first = export(c, 1);
+    final running = first.start(job(ExportTarget.photos));
+    await pumpEventQueue();
+    expect(atWork.value, isTrue);
+    exporter.running!.complete();
+    await running;
+    expect(c.read(videoExportProvider(1)), isA<ExportDone>());
+    expect(atWork.value, isFalse);
+
+    // Cancelled, it is over at once, whatever is still winding down.
+    exporter.running = Completer();
+    exporter.windingDown = Completer();
+    final second = export(c, 2);
+    final cancelled = second.start(job(ExportTarget.photos));
+    await pumpEventQueue();
+    expect(atWork.value, isTrue);
+    second.cancel();
+    expect(atWork.value, isFalse);
+    exporter.windingDown!.complete();
+    await cancelled;
+    expect(atWork.value, isFalse);
+
+    // One that fails is over too.
+    renderError = StateError('no memory');
+    await export(c, 3).start(job(ExportTarget.photos));
+    expect(c.read(videoExportProvider(3)), isA<ExportFailed>());
+    expect(atWork.value, isFalse);
   });
 
   test(
@@ -606,9 +655,13 @@ void main() {
   group('the dialog', () {
     setUp(rootBundle.clear);
 
-    Future<void> showFailure(WidgetTester tester, ExportFailed failure) async {
+    /// Opens the dialog over an export that [export] stands in for.
+    Future<void> open(
+      WidgetTester tester,
+      VideoExportController Function() export,
+    ) async {
       final c = ProviderContainer(overrides: [
-        videoExportProvider.overrideWith(() => _FailingExport(failure)),
+        videoExportProvider.overrideWith(export),
       ]);
       addTearDown(c.dispose);
       await tester.pumpWidget(UncontrolledProviderScope(
@@ -639,8 +692,35 @@ void main() {
         await tester.pump();
       }
       await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    Future<void> showFailure(WidgetTester tester, ExportFailed failure) async {
+      await open(tester, () => _FailingExport(failure));
       await tester.pumpAndSettle();
     }
+
+    testWidgets(
+        'cancelled with a preview open above it, the dialog closes itself '
+        'and the preview stays', (tester) async {
+      await open(tester, _CancelledExport.new);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      // A shared drill that waited for the export shows its preview the
+      // moment the export is over: above this dialog (issue #92).
+      showModalBottomSheet<void>(
+        context: tester.element(find.byType(AlertDialog)),
+        builder: (_) => const Text('preview'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('preview'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('preview'), findsOneWidget);
+    });
 
     testWidgets('a failure shows its detail, and Copy copies it',
         (tester) async {

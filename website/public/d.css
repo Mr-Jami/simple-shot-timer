@@ -1,0 +1,98 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026 Tareq Jami (Jami IT)
+   Additional terms under GPLv3 section 7 apply; see NOTICE. */
+
+/* The /d page (d.html). It lives in public/ and so outside the build: it
+   can't use the site's stylesheet or fonts, whose file names change with
+   every build. It carries the site's colours and the system's font. */
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --card: #0e0e10;
+  --line: rgba(255, 255, 255, 0.16);
+  --text: #f5f5f7;
+  --text-2: #a1a1a6;
+  --yellow: #fee036;
+  --yellow-hi: #fff07a;
+  --ink: #0a0a0a;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1.0625rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+a { color: inherit; }
+p, h1, h2 { margin: 0; }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; border-radius: 6px; }
+
+.top, main, .foot {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+}
+.top { padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: 8px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+.brand img { display: block; border-radius: 7px; }
+
+main { padding-top: 32px; padding-bottom: 40px; }
+.eyebrow { color: var(--yellow); font-weight: 600; margin-bottom: 10px; }
+h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1.1; letter-spacing: -0.03em; font-weight: 700; }
+h2 { font-size: 1.25rem; letter-spacing: -0.02em; font-weight: 700; margin-bottom: 8px; }
+.lede { color: var(--text-2); margin-top: 16px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: 0 28px; margin-top: 24px;
+  border: 0; border-radius: 999px;
+  background: var(--yellow); color: var(--ink);
+  font: inherit; font-weight: 600; line-height: 1; text-decoration: none;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease, transform 100ms ease-out;
+}
+.btn:hover { background: var(--yellow-hi); }
+.btn:active { transform: scale(0.97); }
+.btn-ghost {
+  min-height: 44px; padding: 0 20px; margin-top: 14px;
+  background: rgba(255, 255, 255, 0.08); color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.btn-ghost:hover { background: rgba(255, 255, 255, 0.13); }
+
+.code {
+  margin-top: 28px; padding: 16px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+}
+.code-label { color: var(--text-2); font-size: 0.875rem; }
+.code-text {
+  margin-top: 6px;
+  font: 0.9375rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* A code has no spaces to break at. */
+  overflow-wrap: anywhere; word-break: break-all;
+  max-height: 9.5em; overflow-y: auto;
+  -webkit-user-select: all; user-select: all;
+}
+.hint { color: var(--text-2); font-size: 0.9375rem; margin-top: 14px; }
+
+.get { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--line); }
+.get p { color: var(--text-2); }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+.store-badge { display: inline-flex; border-radius: 9px; transition: transform 100ms ease-out, filter 160ms ease; }
+.store-badge img { display: block; width: auto; height: 48px; }
+.store-badge:hover { filter: brightness(1.3); }
+.store-badge:active { transform: scale(0.97); }
+
+.fine { color: var(--text-2); font-size: 0.875rem; margin-top: 32px; }
+.foot { padding-top: 20px; padding-bottom: max(28px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--text-2); font-size: 0.8125rem; }
+.foot p + p { margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .store-badge { transition: none; }
+  .btn:active, .store-badge:active { transform: none; }
+}

@@ -14,28 +14,30 @@ import '../widgets/tab_header.dart';
 import 'custom_drill_flows.dart';
 import 'drill_playlist_flows.dart';
 import 'drill_playlists_view.dart';
+import 'drill_share_flows.dart';
 
-enum _DrillAction { apply, rename, overwrite, delete }
+enum _DrillAction { apply, rename, overwrite, share, delete }
 
-enum _Section { drills, playlists }
+/// The two sides of the Drills tab.
+enum DrillsSection { drills, playlists }
+
+/// The side the Drills tab shows. Held outside the tab so that what saves a
+/// shared drill or playlist (issue #92) can show the side it went to.
+final drillsSectionProvider =
+    StateProvider<DrillsSection>((ref) => DrillsSection.drills);
 
 /// The Drills tab: the saved drills (issue #24) and, one switch away, the
 /// playlists that run them one after another (issue #89). The heading and
 /// its button follow the switch: they name and add to whichever of the two
-/// is showing.
-class CustomDrillsScreen extends ConsumerStatefulWidget {
+/// is showing. The button before it takes a drill or a playlist someone
+/// shared (issue #92), whichever side is showing.
+class CustomDrillsScreen extends ConsumerWidget {
   const CustomDrillsScreen({super.key});
 
   @override
-  ConsumerState<CustomDrillsScreen> createState() => _CustomDrillsScreenState();
-}
-
-class _CustomDrillsScreenState extends ConsumerState<CustomDrillsScreen> {
-  _Section _section = _Section.drills;
-
-  @override
-  Widget build(BuildContext context) {
-    final onDrills = _section == _Section.drills;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final section = ref.watch(drillsSectionProvider);
+    final onDrills = section == DrillsSection.drills;
     final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       bottom: false,
@@ -46,6 +48,11 @@ class _CustomDrillsScreenState extends ConsumerState<CustomDrillsScreen> {
               onDrills ? 'drills.manageTitle' : 'playlists.title',
             ),
             actions: [
+              IconButton(
+                tooltip: context.tr('import.action'),
+                icon: const Icon(Icons.add_link),
+                onPressed: () => importFromText(context, ref),
+              ),
               if (onDrills)
                 IconButton(
                   tooltip: context.tr('drills.saveCurrent'),
@@ -64,7 +71,7 @@ class _CustomDrillsScreenState extends ConsumerState<CustomDrillsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: SizedBox(
               width: double.infinity,
-              child: SegmentedButton<_Section>(
+              child: SegmentedButton<DrillsSection>(
                 showSelectedIcon: false,
                 // The selected side inverts (ink pill, paper label), like a
                 // selected chip and the tab bar: it says where the user is.
@@ -74,8 +81,8 @@ class _CustomDrillsScreenState extends ConsumerState<CustomDrillsScreen> {
                 ),
                 segments: [
                   for (final (section, key) in [
-                    (_Section.drills, 'nav.drills'),
-                    (_Section.playlists, 'playlists.title'),
+                    (DrillsSection.drills, 'nav.drills'),
+                    (DrillsSection.playlists, 'playlists.title'),
                   ])
                     ButtonSegment(
                       value: section,
@@ -86,8 +93,9 @@ class _CustomDrillsScreenState extends ConsumerState<CustomDrillsScreen> {
                       ),
                     ),
                 ],
-                selected: {_section},
-                onSelectionChanged: (s) => setState(() => _section = s.single),
+                selected: {section},
+                onSelectionChanged: (s) =>
+                    ref.read(drillsSectionProvider.notifier).state = s.single,
               ),
             ),
           ),
@@ -101,7 +109,7 @@ class _CustomDrillsScreenState extends ConsumerState<CustomDrillsScreen> {
 }
 
 /// Tap a saved drill to apply it; rename, overwrite with the current
-/// settings or delete it from its menu.
+/// settings, share or delete it from its menu.
 class _DrillsList extends ConsumerWidget {
   const _DrillsList();
 
@@ -147,6 +155,7 @@ Future<void> _run(
       _DrillAction.apply => applyDrill(context, ref, drill),
       _DrillAction.rename => renameDrill(context, ref, drill),
       _DrillAction.overwrite => overwriteDrill(context, ref, drill),
+      _DrillAction.share => shareDrill(context, ref, drill),
       _DrillAction.delete => deleteDrill(context, ref, drill),
     };
 
@@ -162,6 +171,10 @@ List<PopupMenuEntry<_DrillAction>> _menuItems(BuildContext context) => [
       PopupMenuItem(
         value: _DrillAction.overwrite,
         child: Text(context.tr('drills.overwriteCurrent')),
+      ),
+      PopupMenuItem(
+        value: _DrillAction.share,
+        child: Text(context.tr('share.action')),
       ),
       PopupMenuItem(
         value: _DrillAction.delete,

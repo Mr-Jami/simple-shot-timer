@@ -18,6 +18,7 @@ import '../services/video/hud.dart';
 import '../services/video/hud_painter.dart';
 import '../services/video/video_work_dir.dart';
 import '../utils/cancel_token.dart';
+import 'app_busy_provider.dart';
 import 'providers.dart';
 import 'screen_wake_provider.dart';
 import 'video_providers.dart';
@@ -119,15 +120,18 @@ class VideoExportController
   final _cancel = CancelToken();
   final _clock = Stopwatch();
   late final ScreenWake _wake;
+  late final ExportActivity _activity;
   var _disposed = false;
 
   @override
   ExportState build(int arg) {
     _wake = ref.read(screenWakeProvider);
+    _activity = ref.read(exportActivityProvider);
     ref.onDispose(() {
       _disposed = true;
       _cancel.cancel();
       unawaited(_wake.release(this));
+      _activity.ended(this);
     });
     return const ExportRunning(0);
   }
@@ -139,6 +143,9 @@ class VideoExportController
     final overlayDir = Directory(p.join(job.session.dir.path, 'overlay_$arg'));
     final exportDir = Directory(p.join(job.session.dir.path, 'export_$arg'));
     _clock.start();
+    // Until Save or Share is through: a shared drill that arrives meanwhile
+    // waits (issue #92).
+    _activity.began(this);
     try {
       // Whatever "Keep screen awake" says. The hold is this export's own
       // and is let go on every way out (at once on cancel), so it never
@@ -198,6 +205,7 @@ class VideoExportController
         ));
       }
     } finally {
+      _activity.ended(this);
       await _wake.release(this);
       if (await overlayDir.exists()) await overlayDir.delete(recursive: true);
     }
@@ -217,6 +225,7 @@ class VideoExportController
     if (state is! ExportRunning) return;
     _cancel.cancel();
     unawaited(_wake.release(this));
+    _activity.ended(this);
     _emit(const ExportCancelled());
   }
 

@@ -46,6 +46,35 @@ npm run preview   # serves dist/
 Store and everything else to the homepage, the same way
 jami-it.de/apps/simpleshottimer/ does. It is `noindex` and not in the sitemap.
 
+`/d` is where a drill or playlist shared from the app lands when its link
+(`https://simpleshottimer.com/d#<code>`) is opened in a browser instead of the app.
+It is one static page in `public/` (`d.html`, `d.css`, `d.js`), outside the build like
+`/download`, `noindex` and not in the sitemap; `_redirects` serves it at exactly `/d`,
+the address the app writes into its links and claims on Android. The code sits behind
+the `#`, which a browser never sends to the server. The page shows it, copies it on a
+tap and, on Android, hands the link to the app; it does not decode it, because the app
+has the one decoder (`lib/models/drill_code.dart`). Keep it that way, and keep it free
+of inline script (the CSP) and of anything stored in the browser (the website privacy
+policy says there is none). Its text, in the site's three languages, is in `d.js`.
+
+A phone with the app from Google Play skips the page: Android opens a `/d` link in the
+app directly, because this site vouches for the app in
+`public/.well-known/assetlinks.json` (the build copies the folder as it is). The
+fingerprint in that file is the one Google signs the Play releases with (Play Console:
+Test and release, App integrity, App signing), not the upload key's. Android reads the
+file when the app is installed or updated, so it has to stay at that address, served as
+JSON (`_headers`) and with no redirect. A build signed with any other key (a debug
+build, F-Droid) is not vouched for: its links open this page, which hands them to the
+app.
+
+For iPhone the file is `public/.well-known/apple-app-site-association` (no extension;
+`_headers` serves it as JSON). It names the app by the prefix of its App ID and its
+bundle identifier, and claims `/d` only, like the Android app. Apple's servers fetch
+it, not the phones, and pass it on with a delay. It takes effect for an app build
+that carries the Associated Domains entitlement for this site. On iPhone the page
+cannot hand a link to the app itself: a link tapped in another app opens the app, one
+typed into Safari stays in Safari.
+
 Polish has the homepage only (`/pl/`). Its navigation, footer and FAQ link to the
 English guides, changelog and legal pages, all with `hreflang="en"`. The navigation,
 footer and buttons mark them "(EN)"; links inside sentences say "(po angielsku)".

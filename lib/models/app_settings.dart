@@ -113,6 +113,22 @@ class AppSettings {
   static const int parRepeatMax = 20;
   static const int stageDurationMinMs = 1000;
   static const int stageDurationMaxMs = 200000;
+
+  /// The longest start delay: the fixed one, and both ends of the random
+  /// one. The shortest is none at all.
+  static const int delayMaxMs = 10000;
+  static const int parDurationMinMs = 100;
+  static const int parDurationMaxMs = 30000;
+
+  /// The longest rest between two par repetitions; the shortest is none.
+  static const int parIntervalMaxMs = 30000;
+
+  /// The delay, par and rest sliders move in tenths of a second, the stage
+  /// slider in whole seconds. With the ranges above these say which drills
+  /// the settings can make, and so which ones a shared drill code may hold
+  /// (`DrillCode`, issue #92).
+  static const int durationStepMs = 100;
+  static const int stageDurationStepMs = 1000;
   static const int bandLowMinHz = 50;
   static const int bandLowMaxHz = 2000;
   static const int bandHighMinHz = 1000;

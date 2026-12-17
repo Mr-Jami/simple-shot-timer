@@ -44,7 +44,7 @@ Future<void> saveCurrentDrill(BuildContext context, WidgetRef ref) async {
   }
   await drills.add(name, config);
   if (!context.mounted) return;
-  _snack(context, context.tr('drills.savedSnack', args: {'name': name}));
+  showSnack(context, context.tr('drills.savedSnack', args: {'name': name}));
 }
 
 /// Loads [drill] into the settings and says so. Only the drill fields
@@ -57,7 +57,10 @@ Future<void> applyDrill(
 ) async {
   await ref.read(settingsProvider.notifier).applyDrill(drill.config);
   if (!context.mounted) return;
-  _snack(context, context.tr('drills.appliedSnack', args: {'name': drill.name}));
+  showSnack(
+    context,
+    context.tr('drills.appliedSnack', args: {'name': drill.name}),
+  );
 }
 
 /// Prompts for a new name; a name another drill already uses is rejected
@@ -139,11 +142,12 @@ Future<void> _confirmAndOverwrite(
   if (!confirmed || !context.mounted) return;
   await drills.overwrite(drill.id, config);
   if (!context.mounted) return;
-  _snack(
+  showSnack(
     context,
     context.tr('drills.overwrittenSnack', args: {'name': drill.name}),
   );
 }
 
-void _snack(BuildContext context, String text) =>
+/// Says [text] in a snack bar: what a flow has just done.
+void showSnack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));

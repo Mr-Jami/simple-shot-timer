@@ -32,6 +32,12 @@
         android:label="Simple Shot Timer"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- singleTop: a tap on the app's icon brings the app back as it was
+             left, with a file picker, the privacy page or a permission
+             prompt still open above it. (With singleTask Android would hand
+             the icon's start to this activity and close all of those.)
+             A link to a shared drill does not come in here; see
+             LinkActivity below. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -52,6 +58,36 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Shared drills and playlists (issue #92):
+             https://simpleshottimer.com/d#<code>. Android checks against
+             /.well-known/assetlinks.json on that site that the link is
+             this app's to open (autoVerify); the app asks for nothing
+             and needs no INTERNET permission for it.
+             Only /d is claimed, with and without the slash. Every other
+             page of the site stays in the browser, the privacy policy
+             that Settings links to among them. The code behind the # is
+             no part of what is matched here.
+             The link has an activity of its own, which shows nothing: it
+             passes the link on to MainActivity and is gone (LinkActivity.kt
+             says why). So there is one MainActivity, and one running app,
+             wherever the link was tapped. -->
+        <activity
+            android:name=".LinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="simpleshottimer.com"/>
+                <data android:path="/d"/>
+                <data android:path="/d/"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

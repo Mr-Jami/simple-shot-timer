@@ -45,6 +45,23 @@ class CustomDrillsNotifier extends Notifier<List<CustomDrill>> {
     ]);
   }
 
+  /// Appends several drills in one write and returns them with their ids,
+  /// in the order given: the drills of an imported playlist (issue #92),
+  /// which then refers to them. Names are taken as they are; the caller has
+  /// checked them.
+  Future<List<CustomDrill>> addAll(
+    List<({String name, DrillConfig config})> drills,
+  ) async {
+    if (drills.isEmpty) return const [];
+    final first = _nextId;
+    final added = [
+      for (final (i, d) in drills.indexed)
+        CustomDrill(id: first + i, name: d.name, config: d.config),
+    ];
+    await _persist([...state, ...added]);
+    return added;
+  }
+
   Future<void> rename(int id, String name) async {
     final normalized = CustomDrill.normalizeName(name);
     if (normalized.isEmpty) return;

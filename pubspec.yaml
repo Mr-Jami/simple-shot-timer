@@ -53,6 +53,12 @@ dependencies:
   # Saves an exported video to the phone's videos. 2.3.3: the newest that
   # builds with Flutter 3.41.
   gal: 2.3.3
+  # Draws the QR code of a shared drill (issue #92). Pure Dart: no platform
+  # code, no permission.
+  qr: ^4.0.0
+  # Counts a shared name the way a reader sees it (issue #92). Flutter
+  # brings this package anyway; named here because lib/ imports it.
+  characters: ^1.4.1
 
 dev_dependencies:
   flutter_test:

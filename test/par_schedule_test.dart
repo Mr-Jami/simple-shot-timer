@@ -103,5 +103,31 @@ void main() {
       const s = AppSettings(stageDurationMs: 0);
       expect(computeParSchedule(s, DrillMode.stage), isEmpty);
     });
+
+    // A stored value can be anything; the sliders are the only thing that
+    // keeps to the ranges (issue #92, finding 1).
+    test('no time goes beyond what its slider allows', () {
+      const huge = 1 << 62;
+      final stage = computeParSchedule(
+        const AppSettings(stageDurationMs: huge),
+        DrillMode.stage,
+      );
+      expect(stage.single.timeMs, AppSettings.stageDurationMaxMs);
+
+      final par = computeParSchedule(
+        const AppSettings(
+          parDurationMs: huge,
+          parRepeatCount: huge,
+          parIntervalMs: huge,
+        ),
+        DrillMode.par,
+      );
+      const longest = AppSettings.parRepeatMax * AppSettings.parDurationMaxMs +
+          (AppSettings.parRepeatMax - 1) * AppSettings.parIntervalMaxMs;
+      expect(par.last.timeMs, longest);
+      expect(par.every((e) => e.timeMs > 0 && e.timeMs <= longest), isTrue);
+      // What becomes a timer is a real length of time.
+      expect(Duration(milliseconds: par.last.timeMs).inMinutes, 19);
+    });
   });
 }

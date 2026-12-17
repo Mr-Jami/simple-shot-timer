@@ -178,4 +178,229 @@ void main() {
       );
     });
   });
+
+  // Shared drills arrive as https://simpleshottimer.com/d#<code> (issue
+  // #92). CI compiles no Android code, so what the manifest must say for
+  // that to be safe is pinned here.
+  group('drill links', () {
+    const manifestPath = 'android/app/src/main/AndroidManifest.xml';
+
+    /// The `<intent-filter>` elements of the manifest's one activity.
+    List<String> filters() => [
+          for (final match in RegExp(
+            r'<intent-filter\b.*?</intent-filter>',
+            dotAll: true,
+          ).allMatches(_xml(manifestPath)))
+            match[0]!,
+        ];
+
+    /// The `<activity>` elements of the manifest, by class name.
+    Map<String, String> activities() => {
+          for (final match in RegExp(
+            r'<activity\b.*?</activity>',
+            dotAll: true,
+          ).allMatches(_xml(manifestPath)))
+            RegExp(r'android:name="\.(\w+)"').firstMatch(match[0]!)![1]!:
+                match[0]!,
+        };
+
+    /// One of the app's Kotlin files, without its comments.
+    String kotlin(String name) =>
+        File('android/app/src/main/kotlin/cc/jami/simpleshottimer/$name.kt')
+            .readAsStringSync()
+            .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '')
+            .replaceAll(RegExp(r'//.*'), '');
+
+    /// The body of the function that starts with [signature] (a pattern) in
+    /// [source], without white space. A function of a class closes at four
+    /// spaces of indentation.
+    String function(String source, String signature) {
+      final body = RegExp(
+        '$signature \\{(.*?)\\n    \\}',
+        dotAll: true,
+      ).firstMatch(source)?[1];
+      expect(body, isNotNull, reason: 'no function $signature');
+      return body!.replaceAll(RegExp(r'\s+'), '');
+    }
+
+    /// The values [attribute] has on the `<data>` elements of [filter].
+    Set<String> data(String filter, String attribute) => {
+          for (final tag in RegExp(r'<data\b[^>]*>').allMatches(filter))
+            for (final match in RegExp('android:$attribute="([^"]*)"')
+                .allMatches(tag[0]!))
+              match[1]!,
+        };
+
+    test('the app opens the page of shared drills and no other address', () {
+      final links = [
+        for (final f in filters())
+          if (f.contains('android.intent.action.VIEW')) f,
+      ];
+      expect(links, hasLength(1), reason: 'one filter takes links');
+      final filter = links.single;
+      expect(filter, contains('android:autoVerify="true"'));
+      expect(filter, contains('android.intent.category.DEFAULT'));
+      expect(filter, contains('android.intent.category.BROWSABLE'));
+      // https only, the app's own site only, and of that only /d. Anything
+      // wider (a prefix, a pattern, no path at all) would take pages that
+      // belong in the browser, the privacy policy among them.
+      expect(data(filter, 'scheme'), {'https'});
+      expect(data(filter, 'host'), {'simpleshottimer.com'});
+      expect(data(filter, 'path'), {'/d', '/d/'});
+      for (final wider in [
+        'pathPrefix',
+        'pathPattern',
+        'pathAdvancedPattern',
+        'pathSuffix',
+        'mimeType',
+        'port',
+      ]) {
+        expect(data(filter, wider), isEmpty, reason: wider);
+      }
+      // No scheme of the app's own: any other app could claim it too.
+      expect(_xml(manifestPath), isNot(contains('android:scheme="simpleshottimer"')));
+    });
+
+    test('the privacy link in Settings is not a link the app opens itself',
+        () {
+      final legal = File('lib/utils/legal.dart').readAsStringSync();
+      final urls = RegExp(r"'(https://simpleshottimer\.com[^']*)'")
+          .allMatches(legal)
+          .map((m) => Uri.parse(m[1]!))
+          .toList();
+      expect(urls, isNotEmpty);
+      for (final url in urls) {
+        expect(url.path, isNot(anyOf('/d', '/d/')), reason: '$url');
+      }
+    });
+
+    test('a link reaches the one running app, wherever it was tapped', () {
+      final all = activities();
+      expect(all.keys, unorderedEquals(['MainActivity', 'LinkActivity']));
+      final main = all['MainActivity']!;
+      final link = all['LinkActivity']!;
+      String tag(String activity) =>
+          RegExp(r'<activity\b[^>]*>').firstMatch(activity)![0]!;
+
+      // The link has an activity of its own. MainActivity takes none: sent
+      // straight to it, a link tapped in another app would start a second
+      // MainActivity, with its own timer, inside that app's task.
+      expect(main, isNot(contains('android.intent.action.VIEW')));
+      expect(link, contains('android.intent.action.VIEW'));
+      expect(link, isNot(contains('android.intent.action.MAIN')));
+      expect(tag(link), contains('android:exported="true"'));
+      // It shows nothing and leaves nothing behind in Recents.
+      expect(
+        tag(link),
+        contains('android:theme="@android:style/Theme.NoDisplay"'),
+      );
+      expect(tag(link), contains('android:noHistory="true"'));
+      expect(tag(link), contains('android:excludeFromRecents="true"'));
+      // No other app's task can take it in by a shared name.
+      expect(tag(link), contains('android:taskAffinity=""'));
+
+      // It starts MainActivity as the app's icon does: in the app's own
+      // task, where singleTop takes the start as a new intent. CLEAR_TOP
+      // closes what is open above the app, so that the preview is seen.
+      final forward = function(
+        kotlin('LinkActivity'),
+        r'override fun onCreate\(savedInstanceState: Bundle\?\)',
+      );
+      expect(forward, contains('Intent(Intent.ACTION_MAIN)'));
+      expect(forward, contains('.addCategory(Intent.CATEGORY_LAUNCHER)'));
+      expect(forward, contains('.setClass(this,MainActivity::class.java)'));
+      expect(
+        forward,
+        contains('.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK'
+            'orIntent.FLAG_ACTIVITY_CLEAR_TOP)'),
+      );
+      // The link goes along as an extra. As the intent's address it would
+      // mark the task it starts: a tap on the app's icon then adds a second
+      // MainActivity when something else is open above the first.
+      expect(
+        forward,
+        contains('.putExtra(MainActivity.EXTRA_LINK,intent?.dataString)'),
+      );
+      for (final address in ['setData', '.data=', 'ACTION_VIEW']) {
+        expect(forward, isNot(contains(address)), reason: address);
+      }
+      // And it is gone.
+      final started = forward.indexOf('startActivity(open)');
+      expect(started, greaterThanOrEqualTo(0));
+      expect(forward.indexOf('finish()'), greaterThan(started));
+    });
+
+    test('the app\'s icon brings the app back as it was left', () {
+      final main = RegExp(r'<activity\b[^>]*>')
+          .firstMatch(activities()['MainActivity']!)![0]!;
+      // With singleTask Android hands the icon's start to MainActivity and
+      // closes what is open above it: a file picker, the privacy page, a
+      // permission prompt. With singleTop the app comes back as it was.
+      expect(main, contains('android:launchMode="singleTop"'));
+    });
+
+    test('the app still asks for no internet access', () {
+      final manifest = _xml(manifestPath);
+      final asked = {
+        for (final tag in RegExp(r'<uses-permission\b[^>]*>').allMatches(manifest))
+          if (!tag[0]!.contains('tools:node="remove"'))
+            RegExp(r'android:name="([^"]*)"').firstMatch(tag[0]!)![1]!,
+      };
+      // Exactly these, as before links. A new one here means a new line in
+      // the privacy policy and in the store listings first.
+      expect(asked, {
+        'android.permission.RECORD_AUDIO',
+        'android.permission.WAKE_LOCK',
+        'android.permission.VIBRATE',
+        'android.permission.FOREGROUND_SERVICE',
+        'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+        'android.permission.POST_NOTIFICATIONS',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+      });
+    });
+
+    test('a link is shown once: the activity drops it when it is rebuilt', () {
+      final source = kotlin('MainActivity');
+      final onCreate = function(
+        source,
+        r'override fun onCreate\(savedInstanceState: Bundle\?\)',
+      );
+      // Rebuilt from a saved state or from Recents: the link in the intent
+      // was shown the first time round.
+      expect(
+        onCreate,
+        contains('valshownBefore=savedInstanceState!=null||'
+            '(intent.flagsandIntent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)!=0'),
+      );
+      // Before Flutter reads the intent, which super.onCreate sets off.
+      final taken = onCreate.indexOf('takeLink(intent,drop=shownBefore)');
+      expect(taken, greaterThanOrEqualTo(0));
+      expect(
+        onCreate.indexOf('super.onCreate(savedInstanceState)'),
+        greaterThan(taken),
+      );
+
+      // A link that arrives while the app runs is a new one every time, and
+      // is in place before Flutter reads that intent too.
+      final onNewIntent =
+          function(source, r'override fun onNewIntent\(intent: Intent\)');
+      final takenNew = onNewIntent.indexOf('takeLink(intent,drop=false)');
+      expect(takenNew, greaterThanOrEqualTo(0));
+      expect(
+        onNewIntent.indexOf('super.onNewIntent(intent)'),
+        greaterThan(takenNew),
+      );
+
+      // The address Flutter reads is what LinkActivity passed on, or none.
+      expect(
+        function(
+          source,
+          r'private fun takeLink\(intent: Intent, drop: Boolean\)',
+        ),
+        'vallink=intent.getStringExtra(EXTRA_LINK)'
+        'intent.removeExtra(EXTRA_LINK)'
+        'intent.data=if(drop||link==null)nullelseUri.parse(link)',
+      );
+    });
+  });
 }
