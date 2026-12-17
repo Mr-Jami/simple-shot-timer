@@ -6,9 +6,13 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/services/audio_service.dart';
+import 'package:simple_shot_timer/services/ios_audio_session.dart';
 import 'package:simple_shot_timer/services/pcm_source.dart';
 import 'package:simple_shot_timer/services/shot_detector.dart';
 
@@ -18,54 +22,81 @@ class _Clock extends Fake implements Stopwatch {
 }
 
 class _FakePcmSource implements PcmSource, MicPermission {
-  final chunks = StreamController<PcmChunk>.broadcast(sync: true);
+  StreamController<PcmChunk>? _chunks;
+  StreamController<PcmChunk> get chunks => _chunks!;
+  final calls = <String>[];
+  var _nextFrame = 0;
+  bool permissionGranted = true;
   int rate = 44100;
   int stops = 0;
   Object? startError;
+  Object? stopError;
 
   @override
-  Future<bool> hasPermission() async => true;
+  Future<bool> hasPermission() async {
+    calls.add('permission');
+    return permissionGranted;
+  }
 
   @override
   Future<PcmSession> start() async {
+    calls.add('start');
     if (startError case final error?) throw error;
+    if (_chunks != null && !chunks.isClosed) {
+      throw StateError('Capture already active');
+    }
+    _chunks = StreamController<PcmChunk>.broadcast(sync: true);
+    _nextFrame = 0;
     return PcmSession(sampleRateHz: rate, chunks: chunks.stream);
+  }
+
+  void emit(Uint8List bytes) {
+    chunks.add(PcmChunk(pcm16le: bytes, firstFrameIndex: _nextFrame));
+    _nextFrame += bytes.lengthInBytes ~/ 2;
   }
 
   @override
   Future<void> stop() async {
+    calls.add('stop');
     stops++;
+    if (stopError case final error?) throw error;
+    await _chunks?.close();
   }
 
   @override
-  Future<void> dispose() => chunks.close();
+  Future<void> dispose() async {
+    await _chunks?.close();
+  }
 }
 
-PcmChunk _impulse({bool secondPeak = false}) {
-  final pcm = ByteData(882 * 2)..setInt16(441 * 2, 32767, Endian.little);
-  if (secondPeak) pcm.setInt16(600 * 2, 28000, Endian.little);
-  return PcmChunk(pcm16le: pcm.buffer.asUint8List(), firstFrameIndex: 0);
+Uint8List _impulse({int peakFrame = 441, int? weakerPeakFrame}) {
+  final pcm = ByteData(882 * 2)..setInt16(peakFrame * 2, 32767, Endian.little);
+  if (weakerPeakFrame != null) {
+    pcm.setInt16(weakerPeakFrame * 2, 28000, Endian.little);
+  }
+  return pcm.buffer.asUint8List();
 }
 
 void main() {
-  test('live timing subtracts delivery delay and the tail of the chunk',
-      () async {
-    final source = _FakePcmSource();
-    final detector = ShotDetector(source: source, permission: source);
-    final clock = _Clock();
-    final shots = <int>[];
-    final sub = detector.events.listen(shots.add);
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-    await detector.start(clock: clock, threshold: 0.5, echoFilterMs: 80);
-    // A 20 ms chunk, with its only impulse exactly 10 ms from the end.
-    clock.elapsedMilliseconds = 500;
-    source.chunks.add(_impulse());
-    await Future<void>.delayed(Duration.zero);
-    expect(shots, [390]);
+  // At 44.1 kHz, the two peaks leave different tails: 15 ms and 4 ms.
+  for (final (peakFrame, expectedMs) in [(200, 385), (700, 396)]) {
+    test(
+        'live timing subtracts delivery delay and the tail at frame $peakFrame',
+        () async {
+      final source = _FakePcmSource();
+      final detector = ShotDetector(source: source, permission: source);
+      addTearDown(detector.dispose);
+      final clock = _Clock();
+      final shot = detector.events.first;
 
-    await sub.cancel();
-    await detector.dispose();
-  });
+      await detector.start(clock: clock, threshold: 0.5, echoFilterMs: 80);
+      clock.elapsedMilliseconds = 500;
+      source.emit(_impulse(peakFrame: peakFrame));
+      expect(await shot.timeout(const Duration(seconds: 2)), expectedMs);
+    });
+  }
 
   group('capture through PcmSource', () {
     late _FakePcmSource source;
@@ -87,14 +118,88 @@ void main() {
           blankingMs: blankingMs,
         );
 
+    group('iOS session and permission', () {
+      const channel = MethodChannel('cc.jami.simpleshottimer/audio_session');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+      setUp(() {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        IosAudioSession.lastError = null;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          source.calls.add(call.method);
+          return null;
+        });
+      });
+
+      tearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        debugDefaultTargetPlatformOverride = null;
+        IosAudioSession.lastError = null;
+      });
+
+      final starts = <String, Future<void> Function()>{
+        'live timing': () => startLive(),
+        'mic monitoring': () => detector.startMonitoring(),
+        'auto-calibration': () => detector.startCalibration(),
+      };
+
+      for (final mode in starts.entries) {
+        test('${mode.key} does not open capture or change mode when denied',
+            () async {
+          source.permissionGranted = false;
+          await expectLater(
+            mode.value(),
+            throwsA(isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              'Microphone permission denied',
+            )),
+          );
+          expect(source.calls, ['permission']);
+          expect(detector.isRunning, isFalse);
+        });
+
+        test('${mode.key} sets measurement mode before attempting capture',
+            () async {
+          await mode.value();
+          expect(source.calls, ['permission', 'useMeasurementMode', 'start']);
+        });
+      }
+
+      test('failed capture start restores default mode and rethrows', () async {
+        final failure = StateError('start failed');
+        source.startError = failure;
+        await expectLater(startLive(), throwsA(same(failure)));
+        expect(source.calls,
+            ['permission', 'useMeasurementMode', 'start', 'useDefaultMode']);
+        expect(detector.isRunning, isFalse);
+      });
+
+      test('rejected rate stops capture before restoring default mode',
+          () async {
+        source.rate = 48000;
+        await expectLater(startLive(), throwsStateError);
+        expect(source.calls, [
+          'permission',
+          'useMeasurementMode',
+          'start',
+          'stop',
+          'useDefaultMode',
+        ]);
+        expect(source.chunks.isClosed, isTrue);
+        expect(detector.isRunning, isFalse);
+      });
+    });
+
     test('live mode only emits the strongest peak per chunk', () async {
       final shots = <int>[];
       final sub = detector.events.listen(shots.add);
       await startLive(echoFilterMs: 0);
       clock.elapsedMilliseconds = 500;
-      source.chunks.add(_impulse(secondPeak: true));
+      source.emit(_impulse(peakFrame: 700, weakerPeakFrame: 200));
       await Future<void>.delayed(Duration.zero);
-      expect(shots, [390]);
+      expect(shots, [396]);
       await sub.cancel();
     });
 
@@ -104,7 +209,7 @@ void main() {
       await startLive(blankingMs: 300);
       for (final arrival in [250, 350, 500, 540, 700]) {
         clock.elapsedMilliseconds = arrival;
-        source.chunks.add(_impulse());
+        source.emit(_impulse());
       }
       await Future<void>.delayed(Duration.zero);
       expect(shots, [390, 590]);
@@ -123,8 +228,7 @@ void main() {
             (2048 + i) * 2, (math.sin(angle) * 9830).round(), Endian.little);
       }
       clock.elapsedMilliseconds = 500;
-      source.chunks
-          .add(PcmChunk(pcm16le: pcm.buffer.asUint8List(), firstFrameIndex: 0));
+      source.emit(pcm.buffer.asUint8List());
       await Future<void>.delayed(Duration.zero);
       expect(onsets, hasLength(1));
       expect(onsets.single, inInclusiveRange(300, 325));
@@ -142,11 +246,26 @@ void main() {
       expect(detector.isRunning, isTrue);
     });
 
-    test('startup failure is rethrown without attaching a stream', () async {
-      final failure = StateError('start failed');
-      source.startError = failure;
-      await expectLater(startLive(), throwsA(same(failure)));
-      expect(detector.isRunning, isFalse);
+    test('rate rejection reports both the wrong rate and a cleanup failure',
+        () async {
+      source.rate = 48000;
+      source.stopError = StateError('recorder stop failed');
+      try {
+        await expectLater(
+          startLive(),
+          throwsA(isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            allOf(contains('48000 Hz'), contains('44100 Hz'),
+                contains('recorder stop failed')),
+          )),
+        );
+        expect(source.stops, 1);
+        expect(source.chunks.hasListener, isFalse);
+        expect(detector.isRunning, isFalse);
+      } finally {
+        source.stopError = null;
+      }
     });
 
     test('live stream error is forwarded without ending detection', () async {
@@ -156,13 +275,13 @@ void main() {
       await startLive();
       source.chunks.addError(failure);
       clock.elapsedMilliseconds = 500;
-      source.chunks.add(_impulse());
+      source.emit(_impulse());
       await events;
     });
 
     test('monitoring tracks peaks, stream errors and completion', () async {
       await detector.startMonitoring();
-      source.chunks.add(_impulse());
+      source.emit(_impulse());
       expect(detector.lastPeak, greaterThan(0.5));
       source.chunks.addError(StateError('capture failed'));
       expect(detector.lastError, contains('capture failed'));
@@ -175,8 +294,8 @@ void main() {
       final event = detector.calibrationEvents.first;
       await detector.startCalibration();
       // Prime the spectral window with quiet audio before the impulse.
-      source.chunks.add(PcmChunk(pcm16le: Uint8List(8192), firstFrameIndex: 0));
-      source.chunks.add(_impulse());
+      source.emit(Uint8List(8192));
+      source.emit(_impulse());
       await event.timeout(const Duration(seconds: 2));
       source.chunks.addError(StateError('capture failed'));
       expect(detector.lastError, contains('capture failed'));
@@ -187,14 +306,21 @@ void main() {
       final shots = <int>[];
       final sub = detector.events.listen(shots.add);
       await startLive();
+      final oldChunks = source.chunks;
       clock.elapsedMilliseconds = 500;
-      source.chunks.add(_impulse());
+      source.emit(_impulse());
       await detector.stop();
-      clock.elapsedMilliseconds = 700;
-      source.chunks.add(_impulse());
+      expect(source.stops, 1);
+      expect(oldChunks.isClosed, isTrue);
+      expect(oldChunks.hasListener, isFalse);
+      expect(
+          () => oldChunks
+              .add(PcmChunk(pcm16le: _impulse(), firstFrameIndex: 882)),
+          throwsStateError);
       await startLive();
+      expect(source.chunks, isNot(same(oldChunks)));
       clock.elapsedMilliseconds = 900;
-      source.chunks.add(_impulse());
+      source.emit(_impulse());
       await Future<void>.delayed(Duration.zero);
       expect(shots, [390, 790]);
       await sub.cancel();

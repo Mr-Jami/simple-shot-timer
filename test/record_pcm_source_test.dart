@@ -74,6 +74,8 @@ void main() {
     expect(recorder.config.sampleRate, session.sampleRateHz);
     expect(recorder.config.encoder, AudioEncoder.pcm16bits);
     expect(recorder.config.numChannels, 1);
+    // ignore: deprecated_member_use
+    expect(recorder.config.iosConfig.manageAudioSession, isFalse);
     expect(recorder.config.androidConfig.audioSource,
         AndroidAudioSource.unprocessed);
     final received = session.chunks.toList();
