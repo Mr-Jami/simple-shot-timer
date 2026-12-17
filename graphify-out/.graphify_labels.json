@@ -260,5 +260,8 @@
   "258": "d.js",
   "259": "clip_analysis_test.dart",
   "260": "BuildContext",
-  "261": "SettingsService"
+  "261": "SettingsService",
+  "262": "VideoStringStore",
+  "263": "stringStoreProvider",
+  "264": "package:simple_shot_timer/models/shot.dart"
 }
