@@ -25,49 +25,63 @@ class HistoryScreen extends ConsumerWidget {
           TabHeader(
             title: context.tr('history.title'),
             actions: [
-              PopupMenuButton<String>(
-                onSelected: (value) async {
-                  if (value == 'export') {
-                    final items = history.value ?? const [];
-                    if (items.isEmpty) return;
-                    final subject = context.tr('history.exportSubject');
-                    final exporter = ExportService();
-                    final file = await exporter.writeAllStringsCsv(items);
-                    await exporter.share(file, subject: subject);
-                  } else if (value == 'clear') {
-                    final confirm = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: Text(context.tr('history.clearConfirmTitle')),
-                        content: Text(context.tr('history.clearConfirmBody')),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, false),
-                            child: Text(context.tr('common.cancel')),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(ctx, true),
-                            child: Text(context.tr('common.deleteAll')),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirm == true) {
-                      await ref.read(historyProvider.notifier).deleteAll();
+              Builder(builder: (shareContext) {
+                return PopupMenuButton<String>(
+                  onSelected: (value) async {
+                    if (value == 'export') {
+                      final items = history.value ?? const [];
+                      if (items.isEmpty) return;
+                      final box = shareContext.findRenderObject()! as RenderBox;
+                      final origin = box.localToGlobal(Offset.zero) & box.size;
+                      final subject = context.tr('history.exportSubject');
+                      try {
+                        final exporter = ExportService();
+                        final file = await exporter.writeAllStringsCsv(items);
+                        if (!shareContext.mounted) return;
+                        await exporter.share(file,
+                            subject: subject, sharePositionOrigin: origin);
+                      } catch (error) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(context.tr('common.failed',
+                              args: {'error': error.toString()})),
+                        ));
+                      }
+                    } else if (value == 'clear') {
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(context.tr('history.clearConfirmTitle')),
+                          content: Text(context.tr('history.clearConfirmBody')),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: Text(context.tr('common.cancel')),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: Text(context.tr('common.deleteAll')),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirm == true) {
+                        await ref.read(historyProvider.notifier).deleteAll();
+                      }
                     }
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'export',
-                    child: Text(context.tr('history.exportAll')),
-                  ),
-                  PopupMenuItem(
-                    value: 'clear',
-                    child: Text(context.tr('history.clearAll')),
-                  ),
-                ],
-              ),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'export',
+                      child: Text(context.tr('history.exportAll')),
+                    ),
+                    PopupMenuItem(
+                      value: 'clear',
+                      child: Text(context.tr('history.clearAll')),
+                    ),
+                  ],
+                );
+              }),
             ],
           ),
           Expanded(
