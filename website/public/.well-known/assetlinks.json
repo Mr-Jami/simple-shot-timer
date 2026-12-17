@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "cc.jami.simpleshottimer",
+      "sha256_cert_fingerprints": [
+        "B9:B4:39:7F:9F:EC:B4:6A:64:C2:72:AB:3F:D4:23:FE:2C:4D:83:CA:EE:65:2B:26:3B:8D:A5:F6:A4:6F:48:A4"
+      ]
+    }
+  }
+]

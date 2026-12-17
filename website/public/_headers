@@ -12,6 +12,15 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Android and Apple read these files to check that the app may open the
+# site's /d links (app issue #92), and take them only as JSON. Apple's has
+# no file extension to tell the type by.
+/.well-known/assetlinks.json
+  Content-Type: application/json
+
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
 /llms.txt
   Content-Type: text/plain; charset=utf-8
 

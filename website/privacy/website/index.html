@@ -27,7 +27,7 @@
   <article class="wrap legal-wrap">
     <p class="eyebrow">Privacy</p>
     <h1 class="h2">Website privacy policy</h1>
-    <p class="legal-meta">Last updated: 19 October 2026</p>
+    <p class="legal-meta">Last updated: 17 December 2026</p>
     <p class="legal-lede">This notice explains which personal data is processed when you visit simpleshottimer.com, for what purpose, and on what legal basis. The website is run by <a href="https://jami-it.de/en/" rel="noopener">Jami IT</a>. The app has its own <a href="/privacy/">privacy policy</a>. This is a translation for convenience: the <a href="/de/datenschutz/website/" hreflang="de">German version</a> is the legally binding one.</p>
 
     <section class="legal-summary" aria-labelledby="summary">
@@ -65,6 +65,11 @@
 
     <h2 id="demo">The timer demo</h2>
     <p>The timer at the top of the homepage runs entirely in your browser. It plays a simulated string and does not use your microphone. Nothing about how you use it is recorded or sent.</p>
+
+    <h2 id="shared-drills">Links to shared drills</h2>
+    <p>The Simple Shot Timer app can pass on a drill or a playlist as a link (simpleshottimer.com/d#…). When you open such a link in a browser, the page <code>/d</code> is retrieved like any other page (see "Hosting and server logs"). The drill itself is behind the <code>#</code> in the address. A browser does not transmit that part to the server: it does not reach this website and is in no log file.</p>
+    <p>The page only reads it in your browser, shows it and copies it to the clipboard when you tap "Copy code". On Android it offers to open the link in the app, and tries that once by itself when the page opens; your browser then hands the link to the app on your device. The page stores nothing in your browser, sends the drill nowhere and loads nothing from third parties.</p>
+    <p>So that a phone can open such links in the app directly, its system checks that they belong to the app. Android retrieves the file <code>/.well-known/assetlinks.json</code> from this website for that; depending on the device, a Google service does this. For iPhone, Apple's servers retrieve the file <code>/.well-known/apple-app-site-association</code>. That, too, produces only the access data described above.</p>
 
     <h2 id="links">Links to other sites</h2>
     <p>Links to Google Play, the App Store, GitHub and jami-it.de are ordinary links. No data goes to those services until you follow one; from then on, their own privacy policies apply.</p>

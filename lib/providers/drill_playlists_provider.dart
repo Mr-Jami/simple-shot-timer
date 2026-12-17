@@ -51,6 +51,26 @@ class DrillPlaylistsNotifier extends Notifier<List<DrillPlaylist>> {
     return playlist;
   }
 
+  /// Appends a playlist that has its drills and settings from the start,
+  /// in one write: an imported one (issue #92). The drills behind
+  /// [drillIds] are saved by then.
+  Future<DrillPlaylist> addFilled({
+    required String name,
+    required List<int> drillIds,
+    required bool autoPlay,
+    required int breakSeconds,
+  }) async {
+    final playlist = DrillPlaylist(
+      id: _nextId,
+      name: name,
+      drillIds: [...drillIds.take(DrillPlaylist.maxDrills)],
+      autoPlay: autoPlay,
+      breakSeconds: breakSeconds.clamp(0, DrillPlaylist.maxBreakSeconds),
+    );
+    await _persist([...state, playlist]);
+    return playlist;
+  }
+
   Future<void> rename(int id, String name) async {
     final normalized = CustomDrill.normalizeName(name);
     if (normalized.isEmpty) return;

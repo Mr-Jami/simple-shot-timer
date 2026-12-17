@@ -1,2 +1,5 @@
+# Shared drills (https://simpleshottimer.com/d#<code>, app issue #92): the page behind
+# the exact address the links use, served as it is, with no redirect in between.
+/d  /d.html  200
 # German 404 page for unknown paths under /de/ (existing files are served first).
 /de/*  /de/404.html  404

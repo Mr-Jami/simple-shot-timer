@@ -52,16 +52,22 @@ class AppLocalizations {
     return l!;
   }
 
+  static final _placeholder = RegExp(r'\{(\w+)\}');
+
   /// Look up a string by key. Unknown keys fall back to the key itself so
   /// missing translations are visible during development without crashing.
+  ///
+  /// Each `{name}` of the string is filled from [args] in one pass over the
+  /// string as written. A value is never looked through again: a drill name
+  /// from a shared link (issue #92) that itself reads `{count}` stays as it
+  /// is, whatever else is filled into the same sentence.
   String t(String key, {Map<String, Object?>? args}) {
     final raw = _strings[key] ?? key;
     if (args == null || args.isEmpty) return raw;
-    var out = raw;
-    args.forEach((name, value) {
-      out = out.replaceAll('{$name}', '${value ?? ''}');
+    return raw.replaceAllMapped(_placeholder, (match) {
+      final name = match[1];
+      return args.containsKey(name) ? '${args[name] ?? ''}' : match[0]!;
     });
-    return out;
   }
 
   static Future<AppLocalizations> _load(Locale locale) async {

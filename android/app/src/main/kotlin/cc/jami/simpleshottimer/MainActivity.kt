@@ -7,6 +7,7 @@ package cc.jami.simpleshottimer
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -15,6 +16,20 @@ class MainActivity : FlutterActivity() {
     private var clipAudio: ClipAudioChannel? = null
     private var clipFiles: ClipFilesChannel? = null
     private var clipExport: ClipExportChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // A drill link that started the app stays in the activity's intent,
+        // and Android hands the same intent over again when it rebuilds the
+        // activity: after the process was killed in the background, or from
+        // Recents. That link was shown the first time (issue #92). Flutter
+        // reads the address from the intent, so take it out before it does.
+        if (savedInstanceState != null ||
+            (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        ) {
+            intent.data = null
+        }
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

@@ -18,13 +18,20 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
 - **Start delay** — Instant, fixed, or random within a min/max range.
 - **Saved drills** — Save the current drill (mode, start delay, par/stage
   timing and the detection sensitivity) under a name. On the Drills tab,
-  tap a drill to apply it; its menu renames, overwrites or deletes it.
+  tap a drill to apply it; its menu renames, overwrites, shares or deletes
+  it.
 - **Playlists** — Line up saved Par and Stage drills and run them one
   after another. With auto-play a drill ends after its last beep and the
   next one starts after a break you set (0 to 120 s, with a countdown);
   STOP pauses that. Without auto-play you end each drill with STOP, then
   NEXT moves on and the round repeat button runs it again. The Timer tab
   shows the playlist and the place in it.
+- **Sharing drills and playlists** — A drill or a playlist goes to another
+  phone as a link or a QR code. The link is the drill: its name and times
+  are written into it, so no server and no account is involved, and the
+  sensitivity stays with its owner. Opening the link shows what it holds;
+  it is saved only when you add it. On Android the link leads into the app;
+  on any phone it can be pasted on the Drills tab.
 - **Shot detection** — Raw mic stream with the platform's voice processing
   bypassed, an optional frequency-band filter and a notch at the beep tone,
   then peak detection with an echo filter. The beep never counts as a shot,

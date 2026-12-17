@@ -31,19 +31,23 @@ class ParBeepEvent {
 /// emit a [ParBeepKind.start] at the cycle's start when i > 1 AND interval > 0
 /// (otherwise the previous cycle's end beep doubles as the new start), and
 /// always a [ParBeepKind.end] at start + durMs.
+///
+/// No time is taken beyond what its slider allows. A stored value can be
+/// anything, and one large enough would overflow the sums below and the
+/// timers set from them.
 List<ParBeepEvent> computeParSchedule(AppSettings s, DrillMode mode) {
   switch (mode) {
     case DrillMode.standard:
       return const [];
     case DrillMode.stage:
-      final dur = s.stageDurationMs;
+      final dur = math.min(s.stageDurationMs, AppSettings.stageDurationMaxMs);
       if (dur <= 0) return const [];
       return [ParBeepEvent(timeMs: dur, kind: ParBeepKind.end, cycle: 1)];
     case DrillMode.par:
-      final dur = s.parDurationMs;
+      final dur = math.min(s.parDurationMs, AppSettings.parDurationMaxMs);
       if (dur <= 0) return const [];
       final count = s.parRepeatCount.clamp(1, AppSettings.parRepeatMax);
-      final interval = math.max(0, s.parIntervalMs);
+      final interval = s.parIntervalMs.clamp(0, AppSettings.parIntervalMaxMs);
       final events = <ParBeepEvent>[];
       for (var i = 1; i <= count; i++) {
         final cycleStartMs = (i - 1) * (dur + interval);

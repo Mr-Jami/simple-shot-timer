@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["68B846UWG5.cc.jami.simpleshottimer"],
+        "components": [
+          { "/": "/d" },
+          { "/": "/d/" }
+        ]
+      }
+    ]
+  }
+}

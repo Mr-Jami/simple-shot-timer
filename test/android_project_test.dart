@@ -178,4 +178,126 @@ void main() {
       );
     });
   });
+
+  // Shared drills arrive as https://simpleshottimer.com/d#<code> (issue
+  // #92). CI compiles no Android code, so what the manifest must say for
+  // that to be safe is pinned here.
+  group('drill links', () {
+    const manifestPath = 'android/app/src/main/AndroidManifest.xml';
+
+    /// The `<intent-filter>` elements of the manifest's one activity.
+    List<String> filters() => [
+          for (final match in RegExp(
+            r'<intent-filter\b.*?</intent-filter>',
+            dotAll: true,
+          ).allMatches(_xml(manifestPath)))
+            match[0]!,
+        ];
+
+    /// The values [attribute] has on the `<data>` elements of [filter].
+    Set<String> data(String filter, String attribute) => {
+          for (final tag in RegExp(r'<data\b[^>]*>').allMatches(filter))
+            for (final match in RegExp('android:$attribute="([^"]*)"')
+                .allMatches(tag[0]!))
+              match[1]!,
+        };
+
+    test('the app opens the page of shared drills and no other address', () {
+      final links = [
+        for (final f in filters())
+          if (f.contains('android.intent.action.VIEW')) f,
+      ];
+      expect(links, hasLength(1), reason: 'one filter takes links');
+      final filter = links.single;
+      expect(filter, contains('android:autoVerify="true"'));
+      expect(filter, contains('android.intent.category.DEFAULT'));
+      expect(filter, contains('android.intent.category.BROWSABLE'));
+      // https only, the app's own site only, and of that only /d. Anything
+      // wider (a prefix, a pattern, no path at all) would take pages that
+      // belong in the browser, the privacy policy among them.
+      expect(data(filter, 'scheme'), {'https'});
+      expect(data(filter, 'host'), {'simpleshottimer.com'});
+      expect(data(filter, 'path'), {'/d', '/d/'});
+      for (final wider in [
+        'pathPrefix',
+        'pathPattern',
+        'pathAdvancedPattern',
+        'pathSuffix',
+        'mimeType',
+        'port',
+      ]) {
+        expect(data(filter, wider), isEmpty, reason: wider);
+      }
+      // No scheme of the app's own: any other app could claim it too.
+      expect(_xml(manifestPath), isNot(contains('android:scheme="simpleshottimer"')));
+    });
+
+    test('the privacy link in Settings is not a link the app opens itself',
+        () {
+      final legal = File('lib/utils/legal.dart').readAsStringSync();
+      final urls = RegExp(r"'(https://simpleshottimer\.com[^']*)'")
+          .allMatches(legal)
+          .map((m) => Uri.parse(m[1]!))
+          .toList();
+      expect(urls, isNotEmpty);
+      for (final url in urls) {
+        expect(url.path, isNot(anyOf('/d', '/d/')), reason: '$url');
+      }
+    });
+
+    test('a link opens the one running app, never a second copy of it', () {
+      final activity = RegExp(r'<activity\b[^>]*>')
+          .firstMatch(_xml(manifestPath))?[0];
+      expect(activity, isNotNull);
+      // singleTop would start a second MainActivity, with its own timer
+      // and its own stale list of drills, inside the task of the app the
+      // link was tapped in.
+      expect(activity, contains('android:launchMode="singleTask"'));
+      expect(
+        RegExp(r'<activity\b').allMatches(_xml(manifestPath)),
+        hasLength(1),
+      );
+    });
+
+    test('the app still asks for no internet access', () {
+      final manifest = _xml(manifestPath);
+      final asked = {
+        for (final tag in RegExp(r'<uses-permission\b[^>]*>').allMatches(manifest))
+          if (!tag[0]!.contains('tools:node="remove"'))
+            RegExp(r'android:name="([^"]*)"').firstMatch(tag[0]!)![1]!,
+      };
+      // Exactly these, as before links. A new one here means a new line in
+      // the privacy policy and in the store listings first.
+      expect(asked, {
+        'android.permission.RECORD_AUDIO',
+        'android.permission.WAKE_LOCK',
+        'android.permission.VIBRATE',
+        'android.permission.FOREGROUND_SERVICE',
+        'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+        'android.permission.POST_NOTIFICATIONS',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+      });
+    });
+
+    test('a link is shown once: the activity drops it when it is rebuilt', () {
+      final source = File(
+        'android/app/src/main/kotlin/cc/jami/simpleshottimer/MainActivity.kt',
+      ).readAsStringSync().replaceAll(RegExp(r'//.*'), '');
+      final onCreate = RegExp(
+        r'override fun onCreate\(savedInstanceState: Bundle\?\) \{(.*?)\n    \}',
+        dotAll: true,
+      ).firstMatch(source)?[1];
+      expect(onCreate, isNotNull, reason: 'MainActivity.onCreate not found');
+      final body = onCreate!.replaceAll(RegExp(r'\s+'), '');
+      // Rebuilt from a saved state or from Recents: the link in the intent
+      // was shown the first time round.
+      expect(body, contains('savedInstanceState!=null'));
+      expect(body, contains('Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY'));
+      // Before Flutter reads the intent, which super.onCreate sets off.
+      final cleared = body.indexOf('intent.data=null');
+      final superCall = body.indexOf('super.onCreate(savedInstanceState)');
+      expect(cleared, greaterThanOrEqualTo(0));
+      expect(superCall, greaterThan(cleared));
+    });
+  });
 }

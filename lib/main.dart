@@ -7,11 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'providers/drill_inbox_provider.dart';
 import 'providers/providers.dart';
 import 'services/audio_service.dart';
 import 'services/background_service.dart';
 import 'services/database_service.dart';
 import 'services/export_service.dart';
+import 'services/incoming_links.dart';
 import 'services/settings_service.dart';
 import 'services/video/video_work_dir.dart';
 import 'utils/legal.dart';
@@ -24,6 +26,8 @@ Future<void> main() => startApp();
 /// microphone that way and leaves everything else as shipped.
 Future<void> startApp({List<Override> overrides = const []}) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Before anything else listens for routes; see PlatformIncomingLinks.
+  final links = PlatformIncomingLinks();
   // Phone on a bench, one hand, big buttons: portrait only. The home layout
   // is built for it and a rotated phone should not reflow mid-string.
   await SystemChrome.setPreferredOrientations([
@@ -54,6 +58,7 @@ Future<void> startApp({List<Override> overrides = const []}) async {
         sharedPreferencesProvider.overrideWithValue(prefs),
         databaseProvider.overrideWithValue(db),
         audioServiceProvider.overrideWithValue(audio),
+        incomingLinksProvider.overrideWithValue(links),
         ...overrides,
       ],
       child: const SimpleShotTimerApp(),

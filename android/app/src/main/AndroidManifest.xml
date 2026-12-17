@@ -32,10 +32,15 @@
         android:label="Simple Shot Timer"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- singleTask: there is one MainActivity, and so one running app,
+             however it is opened. A drill link (the filter below) tapped in
+             another app would otherwise start a second copy inside that
+             app's task, with its own timer and its own stale view of the
+             saved drills. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -52,6 +57,24 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Shared drills and playlists (issue #92):
+                 https://simpleshottimer.com/d#<code>. Android checks against
+                 /.well-known/assetlinks.json on that site that the link is
+                 this app's to open (autoVerify); the app asks for nothing
+                 and needs no INTERNET permission for it.
+                 Only /d is claimed, with and without the slash. Every other
+                 page of the site stays in the browser, the privacy policy
+                 that Settings links to among them. The code behind the # is
+                 no part of what is matched here. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="simpleshottimer.com"/>
+                <data android:path="/d"/>
+                <data android:path="/d/"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

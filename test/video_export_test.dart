@@ -16,6 +16,7 @@ import 'package:simple_shot_timer/i18n/app_localizations.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
+import 'package:simple_shot_timer/providers/app_busy_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/video_export_provider.dart';
@@ -309,6 +310,42 @@ void main() {
     expect(gallery.saved, isEmpty);
     expect(env.awake, [true, false]);
     expect(Directory('${session.dir.path}/overlay_1').existsSync(), isFalse);
+  });
+
+  test('an export counts as at work until its video is saved, and no longer '
+      '(#92: a shared drill waits for it)', () async {
+    final c = await container();
+    final atWork = c.read(exportActivityProvider).running;
+    expect(atWork.value, isFalse);
+
+    exporter.running = Completer();
+    final first = export(c, 1);
+    final running = first.start(job(ExportTarget.photos));
+    await pumpEventQueue();
+    expect(atWork.value, isTrue);
+    exporter.running!.complete();
+    await running;
+    expect(c.read(videoExportProvider(1)), isA<ExportDone>());
+    expect(atWork.value, isFalse);
+
+    // Cancelled, it is over at once, whatever is still winding down.
+    exporter.running = Completer();
+    exporter.windingDown = Completer();
+    final second = export(c, 2);
+    final cancelled = second.start(job(ExportTarget.photos));
+    await pumpEventQueue();
+    expect(atWork.value, isTrue);
+    second.cancel();
+    expect(atWork.value, isFalse);
+    exporter.windingDown!.complete();
+    await cancelled;
+    expect(atWork.value, isFalse);
+
+    // One that fails is over too.
+    renderError = StateError('no memory');
+    await export(c, 3).start(job(ExportTarget.photos));
+    expect(c.read(videoExportProvider(3)), isA<ExportFailed>());
+    expect(atWork.value, isFalse);
   });
 
   test(

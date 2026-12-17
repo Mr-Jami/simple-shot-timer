@@ -63,5 +63,35 @@ void main() {
       // max gets clamped up to min — so result is exactly min.
       expect(TimerNotifier.computeDelay(s), 3000);
     });
+
+    // A stored value can be anything; the sliders are the only thing that
+    // keeps to the range (issue #92, finding 1).
+    test('a delay never goes beyond what the sliders allow', () {
+      const huge = 1 << 62;
+      expect(
+        TimerNotifier.computeDelay(const AppSettings(
+          delayMode: DelayMode.fixed,
+          fixedDelayMs: huge,
+        )),
+        AppSettings.delayMaxMs,
+      );
+      // A span above 2^32 ms made Random.nextInt throw, on every start.
+      for (final (min, max) in [(0, huge), (1000, 1 << 40), (huge, huge)]) {
+        final delay = TimerNotifier.computeDelay(AppSettings(
+          delayMode: DelayMode.random,
+          randomDelayMinMs: min,
+          randomDelayMaxMs: max,
+        ));
+        expect(delay, inInclusiveRange(0, AppSettings.delayMaxMs));
+      }
+      expect(
+        TimerNotifier.computeDelay(const AppSettings(
+          delayMode: DelayMode.random,
+          randomDelayMinMs: -5000,
+          randomDelayMaxMs: -1000,
+        )),
+        0,
+      );
+    });
   });
 }

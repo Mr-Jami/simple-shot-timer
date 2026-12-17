@@ -529,11 +529,15 @@ class TimerNotifier extends Notifier<TimerState> {
     switch (s.delayMode) {
       case DelayMode.instant:
         return 0;
+      // Held to what the sliders allow. They are the only way in for a
+      // typed value, but a stored one can be anything: a random span above
+      // 2^32 ms makes nextInt throw, and a drill with it would fail on
+      // every start.
       case DelayMode.fixed:
-        return math.max(0, s.fixedDelayMs);
+        return s.fixedDelayMs.clamp(0, AppSettings.delayMaxMs);
       case DelayMode.random:
-        final min = math.max(0, s.randomDelayMinMs);
-        final max = math.max(min, s.randomDelayMaxMs);
+        final min = s.randomDelayMinMs.clamp(0, AppSettings.delayMaxMs);
+        final max = s.randomDelayMaxMs.clamp(min, AppSettings.delayMaxMs);
         if (max == min) return min;
         final r = (rng ?? math.Random()).nextInt(max - min + 1);
         return min + r;
@@ -690,7 +694,7 @@ class TimerNotifier extends Notifier<TimerState> {
         if (event.kind == ParBeepKind.start) {
           _beginCycle(event.cycle);
         } else if (event.kind == ParBeepKind.end &&
-            intervalMs == 0 &&
+            intervalMs <= 0 &&
             event.cycle < totalCycles) {
           _beginCycle(event.cycle + 1);
         }

@@ -7,6 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../i18n/app_localizations.dart';
+import '../models/drill_import.dart';
+import '../models/enums.dart';
+import '../providers/app_busy_provider.dart';
 import '../providers/playlist_player_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/timer_provider.dart';
@@ -14,7 +18,9 @@ import '../services/video/clip_audio_source.dart';
 import '../utils/motion.dart';
 import '../widgets/app_navigation_bar.dart';
 import '../widgets/flash_overlay.dart';
+import 'custom_drill_flows.dart';
 import 'custom_drills_screen.dart';
+import 'drill_import_host.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
 import 'settings_screen.dart';
@@ -33,6 +39,9 @@ import 'video_screen.dart';
 /// Leaving the Timer tab lets a finished result collapse back to idle, the
 /// same rule as pushing a detail page from it. The beep flash covers the
 /// whole shell, bar included.
+///
+/// A drill or playlist shared with the user (issue #92) is shown from here,
+/// over whichever tab or page is open; see [DrillImportHost].
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
@@ -41,7 +50,32 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
+  /// The Drills tab's place in the bar, on every platform.
+  static const int _drillsTab = 1;
+
   int _index = 0;
+
+  /// Says that a shared drill or playlist is saved and shows it in its
+  /// list. From the Timer tab it only goes there while that tab has nothing
+  /// to lose: leaving it takes a finished result off the screen.
+  void _onImported(ImportPlan saved) {
+    if (!mounted) return;
+    final isDrill = saved is DrillImportPlan;
+    showSnack(
+      context,
+      context.tr(
+        isDrill ? 'import.savedDrill' : 'import.savedPlaylist',
+        args: {'name': saved.name},
+      ),
+    );
+    if (ref.read(runInProgressProvider) ||
+        (_index == 0 && ref.read(timerProvider).phase != TimerPhase.idle)) {
+      return;
+    }
+    ref.read(drillsSectionProvider.notifier).state =
+        isDrill ? DrillsSection.drills : DrillsSection.playlists;
+    _select(_drillsTab);
+  }
 
   void _select(int index) {
     if (index == _index) return;
@@ -59,9 +93,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     final flashTick = ref.watch(timerProvider.select((s) => s.flashTick));
     final visualFlash =
         ref.watch(settingsProvider.select((s) => s.visualFlash));
-    final inProgress = ref.watch(timerProvider.select((s) => s.inProgress)) ||
-        ref.watch(playlistPlayerProvider
-            .select((s) => s != null && (s.onBreak || s.launching)));
+    final inProgress = ref.watch(runInProgressProvider);
     final showVideo = clipAudioAvailableOn(defaultTargetPlatform);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -80,7 +112,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       systemNavigationBarDividerColor: scheme.surfaceContainer,
     );
 
-    return PopScope<Object?>(
+    final shell = PopScope<Object?>(
       // System back on another tab returns to the timer; on the timer it
       // leaves the app as usual. A pushed page (Review, calibration) sits
       // above this route and pops first.
@@ -121,5 +153,6 @@ class _MainShellState extends ConsumerState<MainShell> {
         ),
       ),
     );
+    return DrillImportHost(onSaved: _onImported, child: shell);
   }
 }

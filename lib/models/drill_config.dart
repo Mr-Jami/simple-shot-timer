@@ -109,8 +109,14 @@ class DrillConfig {
   /// beep of the last par repetition. Only such a drill can go into a
   /// playlist (issue #89). A Standard drill, or one without a par or stage
   /// time, has no point at which it could hand over to the next drill.
-  bool get hasLastBeep =>
-      computeParSchedule(applyTo(const AppSettings()), drillMode).isNotEmpty;
+  bool get hasLastBeep => lastBeepMs != null;
+
+  /// How long after its start beep a run of this drill beeps for the last
+  /// time, or null if it never does.
+  int? get lastBeepMs {
+    final beeps = computeParSchedule(applyTo(const AppSettings()), drillMode);
+    return beeps.isEmpty ? null : beeps.last.timeMs;
+  }
 
   /// Returns [s] with only the drill fields replaced; every other setting
   /// keeps its current value.

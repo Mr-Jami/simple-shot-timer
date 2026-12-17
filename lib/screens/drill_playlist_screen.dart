@@ -16,8 +16,9 @@ import '../widgets/pill_button.dart';
 import '../widgets/settings_slider.dart';
 import '../widgets/settings_widgets.dart';
 import 'drill_playlist_flows.dart';
+import 'drill_share_flows.dart';
 
-enum _PlaylistAction { rename, delete }
+enum _PlaylistAction { rename, share, delete }
 
 const _breakUnit = ScaledIntUnit(suffix: 's');
 
@@ -48,6 +49,8 @@ class DrillPlaylistScreen extends ConsumerWidget {
               switch (action) {
                 case _PlaylistAction.rename:
                   await renamePlaylist(context, ref, playlist);
+                case _PlaylistAction.share:
+                  await sharePlaylist(context, ref, playlist);
                 case _PlaylistAction.delete:
                   final deleted = await deletePlaylist(context, ref, playlist);
                   if (deleted && context.mounted) Navigator.of(context).pop();
@@ -57,6 +60,10 @@ class DrillPlaylistScreen extends ConsumerWidget {
               PopupMenuItem(
                 value: _PlaylistAction.rename,
                 child: Text(context.tr('common.rename')),
+              ),
+              PopupMenuItem(
+                value: _PlaylistAction.share,
+                child: Text(context.tr('share.action')),
               ),
               PopupMenuItem(
                 value: _PlaylistAction.delete,

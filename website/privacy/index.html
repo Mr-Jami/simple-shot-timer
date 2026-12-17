@@ -27,7 +27,7 @@
   <article class="wrap legal-wrap">
     <p class="eyebrow">Privacy</p>
     <h1 class="h2">App privacy policy</h1>
-    <p class="legal-meta">Last updated: 15 December 2026</p>
+    <p class="legal-meta">Last updated: 17 December 2026</p>
     <p class="legal-lede">This policy covers the Simple Shot Timer app for Android and iPhone (iOS). What happens when you visit this website is explained in the <a href="/privacy/website/">website privacy policy</a>. The <a href="/de/datenschutz/" hreflang="de">German version</a> is the legally binding one.</p>
 
     <section class="legal-summary" aria-labelledby="summary">
@@ -63,11 +63,16 @@
     <p><strong>Videos (Android):</strong></p>
     <p>In the Video tab you can choose a video from your phone. The app copies it into its private storage, reads its sound on your phone to find the start beep and the shots, and shows it so you can correct them. Only the times are saved, like any other session. The copy and its sound are deleted when you leave the editor, or at the next start if the app was closed before. <strong>No video is uploaded or transmitted.</strong> When you export a video with your times, the app makes the new video in the same private folder and, as you choose, saves it to your phone's videos or hands it to the share dialog, as with the CSV export.</p>
 
+    <p><strong>Sharing drills and playlists:</strong></p>
+    <p>You can pass on a saved drill or a playlist as a link or a QR code. The link holds the drill itself: its name, its mode and its times (start delay, par and stage times), and for a playlist also its drills, auto-play and break time. Nothing else: no identifier, no date, no device data, no results, and not your sensitivity either. The app shows the link as a QR code on the screen, copies it to the clipboard or hands it to your system's share dialog, whichever you tap; <strong>the app itself sends nothing.</strong> Where the link goes is up to the app you pick there. I have no involvement in or visibility into that. Anyone who has the link can read the drill.</p>
+    <p>When you open such a link, or paste it into the app, the app reads the drill from the text, shows it to you and saves it only once you confirm. The app reads the clipboard only when you tap "Paste". It makes no connection for any of this. So that your phone can open such links in the app instead of the browser, its system checks that the links belong to the app, and for that a file is fetched from simpleshottimer.com: on Android, depending on the device, by the operating system itself or by a Google service; on iPhone by Apple's servers, which your iPhone asks. That request does not come from the app and holds nothing about your drills. Where it comes from your device, the <a href="/privacy/website/">website privacy policy</a> applies to it, as it does when you open such a link in a browser.</p>
+
     <h2 id="legal-basis">Legal basis</h2>
     <ul>
       <li>Local storage of sessions and settings: Art. 6(1)(b) GDPR, as it is needed to provide the feature you use when you start and save a session.</li>
       <li>Microphone access: Art. 6(1)(a) GDPR, your consent given via the system permission prompt. You can withdraw it at any time in system settings; processing before that remains lawful.</li>
       <li>Processing a video you choose, on your device: Art. 6(1)(b) GDPR, as it is needed to provide the feature you use.</li>
+      <li>Making a link to a drill or a playlist, and reading such a link, on your device: Art. 6(1)(b) GDPR, as it is needed to provide the feature you use.</li>
     </ul>
 
     <h2 id="retention">Retention</h2>
@@ -83,7 +88,7 @@
     <p>A video you choose is kept only as a temporary copy while you correct its times; the app deletes it when you leave the editor. Videos you save to your phone's videos stay there until you delete them.</p>
 
     <h2 id="recipients">Recipients and international transfers</h2>
-    <p>I do not receive, host or transmit any of your data. There are no recipients, and because the app itself sends nothing off your device, I make no transfer to third countries under Art. 44 ff. GDPR. A device backup with Apple or Google is something you set up yourself, and their privacy terms apply to it.</p>
+    <p>I do not receive, host or transmit any of your data. There are no recipients, and because the app itself sends nothing off your device, I make no transfer to third countries under Art. 44 ff. GDPR. A device backup with Apple or Google is something you set up yourself, and their privacy terms apply to it. A link to a drill is something you pass on yourself, to whoever you choose; I don't receive it.</p>
 
     <h2 id="rights">Your rights</h2>
     <p>You have the rights of access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and objection (Art. 21 GDPR). Since all data lives only on your device, you exercise them directly in the app: view, edit, export as CSV and delete sessions, or erase everything at once with "Delete all data and settings" in Settings. Uninstalling removes everything too.</p>
@@ -98,13 +103,13 @@
       <li><strong>Wake lock</strong> (<code>WAKE_LOCK</code>): keeps the processor awake while a session runs in the background, so detection and beeps don't stop.</li>
       <li><strong>Storage</strong> (<code>WRITE_EXTERNAL_STORAGE</code>, Android 10 and older only): saves a video you export to your phone's videos. Choosing a video uses the system's photo or file picker and needs no permission.</li>
     </ul>
-    <p>Keeping the screen on needs no permission.</p>
+    <p>Keeping the screen on needs no permission. Neither does opening links to shared drills; the app has no internet permission.</p>
     <p><strong>iPhone:</strong></p>
     <ul>
       <li><strong>Microphone</strong>: shot detection, hearing the start beep, the mic test and auto-configure. The system asks the first time the app needs it (START, the mic test or auto-configure). Needed to time a string; revocable in Settings → Privacy &amp; Security → Microphone.</li>
       <li><strong>Background audio</strong>: while a session runs, the app keeps listening and playing beeps when you lock the screen or switch apps. iOS shows the microphone indicator during that time.</li>
     </ul>
-    <p>Vibration and keeping the screen on need no permission on iPhone.</p>
+    <p>Vibration, keeping the screen on and opening links to shared drills need no permission on iPhone.</p>
 
     <h2 id="children">Children</h2>
     <p>The app is meant for adults, such as competitive shooters at the range, and is not directed at children under 16. I do not knowingly process children's data.</p>
