@@ -29,6 +29,7 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   StreamSubscription<CalibrationShot>? _sub;
   bool _running = false;
   String? _error;
+  Future<void> Function()? _release;
   CalibrationSuggestion? _suggestion;
 
   /// Captures that survived clustering (treated as shots). Identity-based so
@@ -36,7 +37,10 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   Set<CalibrationShot> _usedShots = {};
 
   Future<void> _start() async {
+    if (_release != null) return;
     final detector = ref.read(shotDetectorProvider);
+    final owner = Object();
+    _release = () => detector.release(owner);
     setState(() {
       _shots.clear();
       _suggestion = null;
@@ -44,11 +48,13 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
       _error = null;
     });
     try {
-      await detector.startCalibration();
+      await detector.startCalibration(owner: owner);
     } catch (e) {
-      setState(() => _error = '$e');
+      _release = null;
+      if (mounted) setState(() => _error = '$e');
       return;
     }
+    if (!mounted) return;
     _sub = detector.calibrationEvents.listen((shot) {
       setState(() => _shots.add(shot));
     });
@@ -56,9 +62,14 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   }
 
   Future<void> _stop() async {
-    await _sub?.cancel();
+    final release = _release;
+    if (release == null) return;
+    _release = null;
+    final cancelled = _sub?.cancel();
     _sub = null;
-    await ref.read(shotDetectorProvider).stop();
+    await release();
+    await cancelled;
+    if (!mounted) return;
     setState(() {
       _running = false;
       _usedShots = isolateShotCluster(_shots).toSet();
@@ -80,7 +91,10 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   }
 
   void _recomputeSuggestion() {
-    final selected = [for (final s in _shots) if (_usedShots.contains(s)) s];
+    final selected = [
+      for (final s in _shots)
+        if (_usedShots.contains(s)) s
+    ];
     _suggestion = suggestFromSelected(selected, totalCaptured: _shots.length);
   }
 
@@ -100,9 +114,7 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   @override
   void dispose() {
     _sub?.cancel();
-    if (_running) {
-      ref.read(shotDetectorProvider).stop();
-    }
+    unawaited(_release?.call());
     super.dispose();
   }
 
@@ -131,7 +143,8 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _running ? _stop : _start,
-                    icon: Icon(_running ? Icons.stop : Icons.fiber_manual_record),
+                    icon:
+                        Icon(_running ? Icons.stop : Icons.fiber_manual_record),
                     label: Text(_running
                         ? context.tr('autoConfig.stop')
                         : context.tr('autoConfig.start')),
