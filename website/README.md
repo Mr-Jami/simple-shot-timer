@@ -71,9 +71,10 @@ For iPhone the file is `public/.well-known/apple-app-site-association` (no exten
 `_headers` serves it as JSON). It names the app by the prefix of its App ID and its
 bundle identifier, and claims `/d` only, like the Android app. Apple's servers fetch
 it, not the phones, and pass it on with a delay. It takes effect for an app build
-that carries the Associated Domains entitlement for this site. On iPhone the page
-cannot hand a link to the app itself: a link tapped in another app opens the app, one
-typed into Safari stays in Safari.
+that carries the Associated Domains entitlement for this site
+(`ios/Runner/Runner.entitlements` in the app). On iPhone the page cannot hand a link
+to the app itself: a link tapped in another app opens the app, one typed into Safari
+stays in Safari.
 
 Polish has the homepage only (`/pl/`). Its navigation, footer and FAQ link to the
 English guides, changelog and legal pages, all with `hreflang="en"`. The navigation,
