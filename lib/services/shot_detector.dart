@@ -5,15 +5,14 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:record/record.dart';
-
 import '../models/calibration_shot.dart';
 import '../utils/fft.dart';
 import 'audio_service.dart';
 import 'beep_onset_detector.dart';
 import 'biquad.dart';
-import 'timer_ports.dart';
 import 'ios_audio_session.dart';
+import 'pcm_source.dart';
+import 'timer_ports.dart';
 
 /// Streams PCM samples from the microphone and emits detection events
 /// (timestamps in ms, read from the supplied [Stopwatch]) whenever a peak
@@ -25,7 +24,9 @@ import 'ios_audio_session.dart';
 /// register as a shot and — more importantly — a shot fired during the beep
 /// still does.
 class ShotDetector implements ShotSource {
-  ShotDetector();
+  ShotDetector({required PcmSource source, required MicPermission permission})
+      : _source = source,
+        _permission = permission;
 
   static const int sampleRate = 44100;
   static const int _bytesPerSample = 2; // pcm16
@@ -35,25 +36,8 @@ class ShotDetector implements ShotSource {
   /// so we subtract it when computing a shot's clock-relative timestamp.
   static const int _assumedDeliveryDelayMs = 100;
 
-  /// Stream config shared by all three start paths: raw, unprocessed mic
-  /// samples on both platforms.
-  static const RecordConfig _micStreamConfig = RecordConfig(
-    encoder: AudioEncoder.pcm16bits,
-    sampleRate: sampleRate,
-    numChannels: 1,
-    // Bypass OEM voice DSP (AGC, noise suppression). The default audio
-    // source ducks impulsive transients like gunshots well below threshold.
-    androidConfig: AndroidRecordConfig(
-      audioSource: AndroidAudioSource.unprocessed,
-    ),
-    // We manage the AVAudioSession ourselves (see IosAudioSession);
-    // otherwise the plugin's setCategory would reset the mode to .default
-    // on every start.
-    // ignore: deprecated_member_use
-    iosConfig: IosRecordConfig(manageAudioSession: false),
-  );
-
-  final AudioRecorder _recorder = AudioRecorder();
+  final PcmSource _source;
+  final MicPermission _permission;
   final StreamController<int> _events = StreamController<int>.broadcast();
   final StreamController<CalibrationShot> _calibrationEvents =
       StreamController<CalibrationShot>.broadcast();
@@ -173,7 +157,22 @@ class ShotDetector implements ShotSource {
   bool get isRunning => _sub != null;
 
   @override
-  Future<bool> hasPermission() => _recorder.hasPermission();
+  Future<bool> hasPermission() => _permission.hasPermission();
+
+  Future<Stream<Uint8List>> _startPcmStream() async {
+    final session = await _source.start();
+    if (session.sampleRateHz != sampleRate) {
+      final message =
+          'Unsupported PCM rate: ${session.sampleRateHz} Hz; expected $sampleRate Hz';
+      try {
+        await _source.stop();
+      } catch (error) {
+        throw StateError('$message; stopping capture also failed: $error');
+      }
+      throw StateError(message);
+    }
+    return session.chunks.map((chunk) => chunk.pcm16le);
+  }
 
   /// Starts the mic stream in calibration mode: bypass the notch + bandpass,
   /// use a permissive [minPeak] threshold, and emit one [CalibrationShot] per
@@ -181,7 +180,7 @@ class ShotDetector implements ShotSource {
   /// peak amplitude and its 10–90% spectral band, computed via FFT on a
   /// window centred on the peak.
   Future<void> startCalibration({double minPeak = 0.10}) async {
-    if (!await _recorder.hasPermission()) {
+    if (!await hasPermission()) {
       _lastError = 'permission denied';
       throw StateError('Microphone permission denied');
     }
@@ -205,7 +204,7 @@ class ShotDetector implements ShotSource {
     await IosAudioSession.useMeasurementMode();
     _lastError = IosAudioSession.lastError;
     try {
-      final stream = await _recorder.startStream(_micStreamConfig);
+      final stream = await _startPcmStream();
       _sub = stream.listen(
         _onChunk,
         onError: (Object e, StackTrace st) {
@@ -247,7 +246,7 @@ class ShotDetector implements ShotSource {
     int bandLowHz = 0,
     int bandHighHz = 0,
   }) async {
-    if (!await _recorder.hasPermission()) {
+    if (!await hasPermission()) {
       _lastError = 'permission denied';
       throw StateError('Microphone permission denied');
     }
@@ -277,7 +276,7 @@ class ShotDetector implements ShotSource {
     await IosAudioSession.useMeasurementMode();
     _lastError = IosAudioSession.lastError;
     try {
-      final stream = await _recorder.startStream(_micStreamConfig);
+      final stream = await _startPcmStream();
       _sub = stream.listen(
         _onChunk,
         onError: (Object e, StackTrace st) {
@@ -305,7 +304,7 @@ class ShotDetector implements ShotSource {
     int bandLowHz = 0,
     int bandHighHz = 0,
   }) async {
-    if (!await _recorder.hasPermission()) {
+    if (!await hasPermission()) {
       throw StateError('Microphone permission denied');
     }
     _clock = clock;
@@ -333,7 +332,7 @@ class ShotDetector implements ShotSource {
     await IosAudioSession.useMeasurementMode();
     _lastError = IosAudioSession.lastError;
     try {
-      final stream = await _recorder.startStream(_micStreamConfig);
+      final stream = await _startPcmStream();
       _sub = stream.listen(_onChunk, onError: _events.addError);
     } catch (e) {
       _lastError = 'startStream threw: $e';
@@ -530,9 +529,7 @@ class ShotDetector implements ShotSource {
   Future<void> stop() async {
     await _sub?.cancel();
     _sub = null;
-    if (await _recorder.isRecording()) {
-      await _recorder.stop();
-    }
+    await _source.stop();
     // Defer the mode restore past the longest beep: switching the session
     // mode reroutes audio, which would audibly clip a par beep still sounding
     // when the run stops. The epoch guard drops the restore if a start path
@@ -556,6 +553,6 @@ class ShotDetector implements ShotSource {
     await _events.close();
     await _calibrationEvents.close();
     await _beepOnsetEvents.close();
-    await _recorder.dispose();
+    await _source.dispose();
   }
 }
