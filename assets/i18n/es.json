@@ -249,6 +249,7 @@
   "import.newerBody": "Se compartió desde una versión más reciente de Simple Shot Timer. Actualiza la app y vuelve a abrir el enlace.",
   "import.savedDrill": "“{name}” añadido a tus ejercicios",
   "import.savedPlaylist": "“{name}” añadida a tus playlists",
+  "import.failed": "No se pudo guardar. Inténtalo de nuevo.",
 
   "micTest.title": "Probar micrófono",
   "micTest.instruction": "Produce el ruido que quieras detectar. La línea roja es el umbral de detección actual — ajusta la sensibilidad hasta que los picos apenas la crucen.",

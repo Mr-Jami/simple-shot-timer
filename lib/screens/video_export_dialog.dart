@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
 import '../providers/video_export_provider.dart';
+import '../utils/own_page.dart';
 
 /// Runs [job] and shows how it goes: a progress ring with the time left,
 /// and a line asking to keep the app open (the screen stays on). Then the
@@ -51,7 +52,9 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
   @override
   Widget build(BuildContext context) {
     ref.listen(videoExportProvider(_id), (_, next) {
-      if (next is ExportCancelled) Navigator.of(context).pop();
+      // Not a pop: a shared drill that waited for the export may show its
+      // preview above this dialog the moment the export is over.
+      if (next is ExportCancelled) closeOwnPage(context);
     });
     final state = ref.watch(videoExportProvider(_id));
     final theme = Theme.of(context);

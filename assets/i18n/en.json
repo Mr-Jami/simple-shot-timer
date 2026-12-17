@@ -249,6 +249,7 @@
   "import.newerBody": "This was shared from a newer version of Simple Shot Timer. Update the app, then open the link again.",
   "import.savedDrill": "Added “{name}” to your drills",
   "import.savedPlaylist": "Added “{name}” to your playlists",
+  "import.failed": "It couldn't be saved. Please try again.",
 
   "micTest.title": "Test microphone",
   "micTest.instruction": "Make the noise you want to detect. The red line is the current detection threshold — adjust sensitivity until peaks just cross it.",

@@ -249,6 +249,7 @@
   "import.newerBody": "Tämä on jaettu Simple Shot Timerin uudemmasta versiosta. Päivitä sovellus ja avaa linkki sitten uudelleen.",
   "import.savedDrill": "”{name}” lisätty harjoitteisiisi",
   "import.savedPlaylist": "”{name}” lisätty soittolistoihisi",
+  "import.failed": "Tallennus ei onnistunut. Yritä uudelleen.",
 
   "micTest.title": "Testaa mikrofoni",
   "micTest.instruction": "Tuota ääni, jonka haluat tunnistaa. Punainen viiva on nykyinen tunnistuskynnys – säädä herkkyyttä, kunnes huiput juuri ja juuri ylittävät sen.",

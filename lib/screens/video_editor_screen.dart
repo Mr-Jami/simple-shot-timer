@@ -23,6 +23,7 @@ import '../services/video/export_plan.dart';
 import '../services/video/hud.dart';
 import '../services/video/marker_doc.dart';
 import '../utils/motion.dart';
+import '../utils/own_page.dart';
 import '../utils/time_format.dart';
 import '../utils/timeline_math.dart';
 import '../widgets/clip_video.dart';
@@ -480,7 +481,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
       }
     }
     await _save(body: 'editor.saveFailedBody', giveUp: 'common.discard');
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) closeOwnPage(context);
   }
 
   /// Saves, and while that fails offers Try again or [giveUp] (whose
@@ -526,7 +527,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
       if (e is Exception) return;
       rethrow;
     }
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) closeOwnPage(context);
   }
 
   // Layout ----------------------------------------------------------------

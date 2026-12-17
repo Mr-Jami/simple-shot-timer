@@ -21,11 +21,18 @@ import 'drill_import_sheet.dart';
 /// One preview at a time. A newer code that arrives while it is open takes
 /// over the same sheet (see [DrillImportSheet]).
 class DrillImportHost extends ConsumerStatefulWidget {
-  const DrillImportHost(
-      {super.key, required this.onSaved, required this.child});
+  const DrillImportHost({
+    super.key,
+    required this.onSaved,
+    required this.onFailed,
+    required this.child,
+  });
 
   /// Called after a shared drill or playlist was saved.
   final void Function(ImportPlan saved) onSaved;
+
+  /// Called after one could not be saved.
+  final VoidCallback onFailed;
   final Widget child;
 
   @override
@@ -54,7 +61,10 @@ class _DrillImportHostState extends ConsumerState<DrillImportHost> {
       context: context,
       // As tall as a playlist's drills need, up to the cap the sheet sets.
       isScrollControlled: true,
-      builder: (_) => DrillImportSheet(onSaved: widget.onSaved),
+      builder: (_) => DrillImportSheet(
+        onSaved: widget.onSaved,
+        onFailed: widget.onFailed,
+      ),
     ).whenComplete(() {
       _open = false;
       // One that came in while this one was closing.

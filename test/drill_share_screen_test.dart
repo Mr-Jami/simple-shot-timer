@@ -3,6 +3,7 @@
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,17 +22,27 @@ import 'package:simple_shot_timer/models/drill_playlist.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shared_item.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
+import 'package:simple_shot_timer/providers/app_busy_provider.dart';
 import 'package:simple_shot_timer/providers/custom_drills_provider.dart';
+import 'package:simple_shot_timer/providers/drill_import_provider.dart';
 import 'package:simple_shot_timer/providers/drill_inbox_provider.dart';
 import 'package:simple_shot_timer/providers/drill_playlists_provider.dart';
 import 'package:simple_shot_timer/providers/history_provider.dart';
+import 'package:simple_shot_timer/providers/playlist_player_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
+import 'package:simple_shot_timer/providers/timer_provider.dart';
+import 'package:simple_shot_timer/providers/video_providers.dart';
 import 'package:simple_shot_timer/screens/custom_drills_screen.dart';
 import 'package:simple_shot_timer/screens/drill_import_host.dart';
 import 'package:simple_shot_timer/screens/main_shell.dart';
+import 'package:simple_shot_timer/screens/video_import_screen.dart';
 import 'package:simple_shot_timer/services/incoming_links.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
+import 'package:simple_shot_timer/services/video/clip_picker.dart';
+import 'package:simple_shot_timer/services/video/video_work_dir.dart';
+import 'package:simple_shot_timer/utils/cancel_token.dart';
+import 'package:simple_shot_timer/widgets/app_navigation_bar.dart';
 import 'package:simple_shot_timer/widgets/qr_code_view.dart';
 
 import 'timer_harness.dart';
@@ -48,11 +59,65 @@ class _NoHistory extends HistoryNotifier {
 class _Links implements IncomingLinks {
   final controller = StreamController<String>.broadcast();
 
+  /// The link the app is started with, if any.
+  String? initial;
+
   @override
-  String? takeInitial() => null;
+  String? takeInitial() {
+    final link = initial;
+    initial = null;
+    return link;
+  }
 
   @override
   Stream<String> get links => controller.stream;
+}
+
+/// An importer whose storage refuses the write.
+class _FailingImporter extends DrillImporter {
+  _FailingImporter(super.ref);
+
+  @override
+  Future<ImportPlan> save(SharedItem item) async =>
+      throw const FileSystemException('disk full');
+}
+
+/// No real files: a session that only stands for its folder.
+class _NoFilesSession extends VideoSession {
+  _NoFilesSession() : super(Directory('session'));
+
+  @override
+  Future<String> adopt(String pickedPath) async => pickedPath;
+
+  @override
+  Future<void> deletePcm() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class _NoFilesWorkDir extends VideoWorkDir {
+  @override
+  Future<VideoSession> createSession() async => _NoFilesSession();
+}
+
+/// The system's picker, open until the test closes it.
+class _OpenPicker implements ClipPicker {
+  Completer<String?>? _pick;
+
+  bool get isOpen => _pick != null && !_pick!.isCompleted;
+
+  /// The picker went away with nothing chosen.
+  void close() => _pick!.complete(null);
+
+  @override
+  Future<String?> pick(
+    ClipSource source,
+    VideoSession session, {
+    void Function(double fraction)? onCopyProgress,
+    CancelToken? cancel,
+  }) =>
+      (_pick = Completer<String?>()).future;
 }
 
 final _par = DrillConfig.fromSettings(const AppSettings(
@@ -78,12 +143,14 @@ void main() {
   String? clipboard;
   final shared = <({String text, String? subject})>[];
   final imported = <ImportPlan>[];
+  var failures = 0;
   late _Links links;
 
   setUp(() {
     clipboard = null;
     shared.clear();
     imported.clear();
+    failures = 0;
     links = _Links();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -104,6 +171,7 @@ void main() {
     WidgetTester tester, {
     required Widget home,
     String waitFor = 'Saved drills',
+    List<Override> overrides = const [],
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(400, 1100);
@@ -135,6 +203,7 @@ void main() {
       shareTextProvider.overrideWithValue((text, {subject, origin}) async {
         shared.add((text: text, subject: subject));
       }),
+      ...overrides,
     ]);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: h.container,
@@ -163,6 +232,7 @@ void main() {
         tester,
         home: DrillImportHost(
           onSaved: imported.add,
+          onFailed: () => failures++,
           child: const Scaffold(body: CustomDrillsScreen()),
         ),
       );
@@ -513,6 +583,151 @@ void main() {
       expect(drillNames(h), ['Bill Drill', 'Free fire', 'El Presidente']);
       expect(find.text('Added “El Presidente” to your drills'), findsOneWidget);
       expect(h.phase, TimerPhase.finished);
+      expect(find.text('Saved drills').hitTestable(), findsNothing);
+    });
+
+    testWidgets('a link the app was started with shows on its first screen',
+        (tester) async {
+      links.initial = _link(_elPrez);
+      final h = await pump(tester, home: const MainShell(), waitFor: 'START');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Shared drill'), findsOneWidget);
+      expect(find.text('El Presidente'), findsOneWidget);
+      // Shown, and no more than that.
+      expect(drillNames(h), ['Bill Drill', 'Free fire']);
+      expect(h.phase, TimerPhase.idle);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Shared drill'), findsNothing);
+      expect(h.container.read(drillInboxProvider), isNull);
+    });
+
+    testWidgets('a link that arrives during a video export waits for its end',
+        (tester) async {
+      final h = await pump(tester, home: const MainShell(), waitFor: 'START');
+      final exports = h.container.read(exportActivityProvider);
+      final export = Object();
+      exports.began(export);
+      await tester.pump();
+
+      links.controller.add(_link(_elPrez));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Shared drill'), findsNothing);
+      expect(h.container.read(drillInboxProvider), isNotNull);
+
+      exports.ended(export);
+      await tester.pumpAndSettle();
+      expect(find.text('Shared drill'), findsOneWidget);
+      expect(find.text('El Presidente'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a link that arrives between two drills of a playlist waits for the '
+        'playlist to end', (tester) async {
+      final h = await pump(tester, home: const MainShell(), waitFor: 'START');
+      final player = h.container.read(playlistPlayerProvider.notifier);
+      // Auto-play: after a drill a break counts down to the next one.
+      expect(
+        player.play(const DrillPlaylist(
+          id: 1,
+          name: 'Routine',
+          drillIds: [1, 2, 1],
+          autoPlay: true,
+          breakSeconds: 30,
+        )),
+        isTrue,
+      );
+      await tester.pump();
+      await tap(tester, find.text('START'));
+      // Bill Drill ends by itself after its one par beep at 2 s.
+      await tester.pump(const Duration(
+        milliseconds: 2000 + TimerNotifier.endTailMs,
+      ));
+      await tester.pump();
+      expect(h.container.read(playlistPlayerProvider)!.onBreak, isTrue);
+      // No string runs in the break: only the playlist holds the link back.
+      expect(h.container.read(timerProvider).inProgress, isFalse);
+
+      links.controller.add(_link(_elPrez));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Shared drill'), findsNothing);
+      expect(h.container.read(playlistPlayerProvider)!.onBreak, isTrue);
+
+      await tester.tap(find.byTooltip('End playlist'));
+      await tester.pumpAndSettle();
+      expect(h.container.read(playlistPlayerProvider), isNull);
+      expect(find.text('Shared drill'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a link that closes the open file picker shows over the Video tab, '
+        'not over an empty page', (tester) async {
+      final picker = _OpenPicker();
+      final h = await pump(
+        tester,
+        home: const MainShell(),
+        waitFor: 'START',
+        overrides: [
+          videoWorkDirProvider.overrideWithValue(_NoFilesWorkDir()),
+          clipPickerProvider.overrideWithValue(picker),
+        ],
+      );
+      final bar = find.byType(AppNavigationBar);
+      await tester.tap(find.descendant(of: bar, matching: find.text('Video')));
+      await tester.pumpAndSettle();
+      final chooseFiles = find.text('or choose from Files');
+      await tester.tap(chooseFiles);
+      await tester.pumpAndSettle();
+      expect(find.byType(VideoImportScreen), findsOneWidget);
+      expect(picker.isOpen, isTrue);
+
+      // Android closes the picker for the link, and the pick ends as
+      // cancelled when the preview is up already.
+      links.controller.add(_link(_elPrez));
+      await tester.pump();
+      picker.close();
+      await tester.pumpAndSettle();
+
+      // The import screen took itself away, not the preview.
+      expect(find.byType(VideoImportScreen), findsNothing);
+      expect(find.text('Shared drill'), findsOneWidget);
+      expect(h.container.read(drillInboxProvider), isNotNull);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Shared drill'), findsNothing);
+      expect(h.container.read(drillInboxProvider), isNull);
+      // Back on the Video tab, with its buttons and the tab bar in reach.
+      expect(chooseFiles.hitTestable(), findsOneWidget);
+      expect(bar.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('an import that could not be saved says so', (tester) async {
+      final h = await pump(
+        tester,
+        home: const MainShell(),
+        waitFor: 'START',
+        overrides: [drillImporterProvider.overrideWith(_FailingImporter.new)],
+      );
+      links.controller.add(_link(_elPrez));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add to my drills'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("It couldn't be saved. Please try again."),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Added'), findsNothing);
+      expect(drillNames(h), ['Bill Drill', 'Free fire']);
+      // Not taken to the Drills tab as after a save.
       expect(find.text('Saved drills').hitTestable(), findsNothing);
     });
 

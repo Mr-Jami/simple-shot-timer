@@ -249,6 +249,7 @@
   "import.newerBody": "Das wurde aus einer neueren Version von Simple Shot Timer geteilt. Aktualisiere die App und öffne den Link dann noch einmal.",
   "import.savedDrill": "„{name}“ zu deinen Drills hinzugefügt",
   "import.savedPlaylist": "„{name}“ zu deinen Playlists hinzugefügt",
+  "import.failed": "Das konnte nicht gespeichert werden. Bitte versuche es erneut.",
 
   "micTest.title": "Mikrofon testen",
   "micTest.instruction": "Erzeuge das Geräusch, das erkannt werden soll. Die rote Linie zeigt die aktuelle Erkennungsschwelle – Empfindlichkeit so anpassen, dass die Spitzen sie gerade überschreiten.",

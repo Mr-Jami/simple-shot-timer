@@ -33,10 +33,17 @@ import '../providers/settings_provider.dart';
 /// text, never as the heading and never on a button, so it cannot pose as
 /// something the app says.
 class DrillImportSheet extends ConsumerStatefulWidget {
-  const DrillImportSheet({super.key, required this.onSaved});
+  const DrillImportSheet({
+    super.key,
+    required this.onSaved,
+    required this.onFailed,
+  });
 
   /// Called with what was saved, after the sheet has closed.
   final void Function(ImportPlan saved) onSaved;
+
+  /// Called when it could not be saved, after the sheet has closed.
+  final VoidCallback onFailed;
 
   @override
   ConsumerState<DrillImportSheet> createState() => _DrillImportSheetState();
@@ -65,8 +72,18 @@ class _DrillImportSheetState extends ConsumerState<DrillImportSheet> {
   Future<void> _save(SharedItem item) async {
     final importer = ref.read(drillImporterProvider);
     final onSaved = widget.onSaved;
+    final onFailed = widget.onFailed;
     Navigator.of(context).pop();
-    final saved = await importer.save(item);
+    final ImportPlan saved;
+    try {
+      saved = await importer.save(item);
+    } catch (e) {
+      // The sheet is gone, so without a word the tap would look as if it
+      // had done nothing.
+      onFailed();
+      if (e is Exception) return;
+      rethrow;
+    }
     if (saved.canAdd) onSaved(saved);
   }
 

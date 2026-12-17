@@ -11,6 +11,7 @@ import '../models/drill_config.dart';
 import '../models/drill_playlist.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
+import '../utils/own_page.dart';
 import '../utils/slider_units.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/settings_slider.dart';
@@ -53,7 +54,7 @@ class DrillPlaylistScreen extends ConsumerWidget {
                   await sharePlaylist(context, ref, playlist);
                 case _PlaylistAction.delete:
                   final deleted = await deletePlaylist(context, ref, playlist);
-                  if (deleted && context.mounted) Navigator.of(context).pop();
+                  if (deleted && context.mounted) closeOwnPage(context);
               }
             },
             itemBuilder: (_) => [

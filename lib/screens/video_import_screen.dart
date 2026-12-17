@@ -11,6 +11,7 @@ import '../providers/clip_editor_provider.dart';
 import '../providers/video_import_provider.dart';
 import '../services/video/clip_check.dart';
 import '../services/video/clip_picker.dart';
+import '../utils/own_page.dart';
 import '../widgets/confirm_dialog.dart';
 import 'video_editor_screen.dart';
 import 'video_flows.dart';
@@ -78,21 +79,25 @@ class _VideoImportScreenState extends ConsumerState<VideoImportScreen> {
       );
       if (!open) {
         await ready.session.dispose();
-        if (mounted) Navigator.of(context).pop();
+        if (mounted) closeOwnPage(context);
         return;
       }
     }
     if (!mounted) return;
-    await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-      builder: (_) => VideoEditorScreen(
-        args: ClipEditorArgs(
-          clip: ready.clip,
-          session: ready.session,
-          importedAt: ready.importedAt,
-          saved: saved,
+    // This page's place, not the top one's: see closeOwnPage.
+    replaceOwnPage(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => VideoEditorScreen(
+          args: ClipEditorArgs(
+            clip: ready.clip,
+            session: ready.session,
+            importedAt: ready.importedAt,
+            saved: saved,
+          ),
         ),
       ),
-    ));
+    );
   }
 
   @override
@@ -100,7 +105,9 @@ class _VideoImportScreenState extends ConsumerState<VideoImportScreen> {
     ref.listen(videoImportProvider(_import), (_, next) {
       switch (next) {
         case ImportCancelled():
-          Navigator.of(context).pop();
+          // Not a pop: a link to a shared drill closes the picker, and
+          // its preview is on top by the time the pick ends as cancelled.
+          closeOwnPage(context);
         case ImportReady():
           _open(next);
         default:

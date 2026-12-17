@@ -102,6 +102,7 @@ void main() {
           loaded = context.dateLocale == code;
           return DrillImportHost(
             onSaved: (_) {},
+            onFailed: () {},
             child: const Scaffold(body: CustomDrillsScreen()),
           );
         }),

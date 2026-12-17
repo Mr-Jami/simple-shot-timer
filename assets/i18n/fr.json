@@ -249,6 +249,7 @@
   "import.newerBody": "Partagé depuis une version plus récente de Simple Shot Timer. Mettez l'application à jour, puis rouvrez le lien.",
   "import.savedDrill": "« {name} » ajouté à vos exercices",
   "import.savedPlaylist": "« {name} » ajoutée à vos playlists",
+  "import.failed": "Impossible de l'enregistrer. Veuillez réessayer.",
 
   "micTest.title": "Tester le microphone",
   "micTest.instruction": "Produisez le bruit à détecter. La ligne rouge représente le seuil de détection actuel — ajustez la sensibilité jusqu'à ce que les pics la franchissent à peine.",

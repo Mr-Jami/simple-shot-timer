@@ -77,6 +77,10 @@ class _MainShellState extends ConsumerState<MainShell> {
     _select(_drillsTab);
   }
 
+  void _onImportFailed() {
+    if (mounted) showSnack(context, context.tr('import.failed'));
+  }
+
   void _select(int index) {
     if (index == _index) return;
     if (_index == 0) ref.read(timerProvider.notifier).resetIfFinished();
@@ -153,6 +157,10 @@ class _MainShellState extends ConsumerState<MainShell> {
         ),
       ),
     );
-    return DrillImportHost(onSaved: _onImported, child: shell);
+    return DrillImportHost(
+      onSaved: _onImported,
+      onFailed: _onImportFailed,
+      child: shell,
+    );
   }
 }

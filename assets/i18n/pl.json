@@ -249,6 +249,7 @@
   "import.newerBody": "Udostępniono z nowszej wersji Simple Shot Timer. Zaktualizuj aplikację i otwórz link ponownie.",
   "import.savedDrill": "Dodano „{name}” do twoich ćwiczeń",
   "import.savedPlaylist": "Dodano „{name}” do twoich playlist",
+  "import.failed": "Nie udało się zapisać. Spróbuj ponownie.",
 
   "micTest.title": "Test mikrofonu",
   "micTest.instruction": "Wydaj dźwięk, który ma być wykrywany. Czerwona linia to bieżący próg wykrywania — ustaw czułość tak, aby szczyty ledwo go przekraczały.",
