@@ -401,7 +401,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   /// The Export sheet over the playing export, then the export itself. The
   /// string is saved first: exporting counts as keeping it. Should that
   /// fail, the export waits for Try again or Export anyway.
-  Future<void> _export() async {
+  Future<void> _export(Rect sharePositionOrigin) async {
     final start = ref.read(_provider).doc.startMs;
     if (start == null) return;
     final clip = widget.args.clip;
@@ -452,6 +452,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         labels: context.hudLabels,
         logo: ref.read(hudLogoProvider).valueOrNull,
         target: target,
+        sharePositionOrigin: sharePositionOrigin,
       ),
     );
   }
@@ -660,14 +661,25 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
                     top: false,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                        icon: const Icon(Icons.movie_outlined),
-                        label: Text(context.tr('editor.export')),
-                        onPressed: state.doc.isComplete ? _export : null,
-                      ),
+                      child: Builder(builder: (buttonContext) {
+                        return FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                          ),
+                          icon: const Icon(Icons.movie_outlined),
+                          label: Text(context.tr('editor.export')),
+                          onPressed: state.doc.isComplete
+                              ? () {
+                                  // The export options sheet closes before
+                                  // sharing. Anchor to the editor's button.
+                                  final box = buttonContext.findRenderObject()!
+                                      as RenderBox;
+                                  _export(box.localToGlobal(Offset.zero) &
+                                      box.size);
+                                }
+                              : null,
+                        );
+                      }),
                     ),
                   ),
               ],

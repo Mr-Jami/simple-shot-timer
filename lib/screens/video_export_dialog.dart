@@ -78,11 +78,17 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
             ],
           ],
         );
-    final shareButton = TextButton.icon(
-      icon: const Icon(Icons.share_outlined),
-      label: Text(context.tr('export.share')),
-      onPressed: () => _export.deliver(ExportTarget.share),
-    );
+    final shareButton = Builder(builder: (buttonContext) {
+      return TextButton.icon(
+        icon: const Icon(Icons.share_outlined),
+        label: Text(context.tr('export.share')),
+        onPressed: () {
+          final box = buttonContext.findRenderObject()! as RenderBox;
+          _export.deliver(ExportTarget.share,
+              sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size);
+        },
+      );
+    });
     final doneButton = FilledButton(
       onPressed: close,
       child: Text(context.tr('export.done')),
