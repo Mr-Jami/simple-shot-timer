@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.6.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v2.5.0...v2.6.0) (2026-12-18)
+
+
+### Features
+
+* **drills:** playlists run your saved drills one after another ([#93](https://github.com/Mr-Jami/simple-shot-timer/issues/93)) ([8c702d4](https://github.com/Mr-Jami/simple-shot-timer/commit/8c702d4d1b7a08afa0688c8ab1de5ed7ef5b4a1b))
+* **drills:** share a drill or a playlist as a link or a QR code ([#103](https://github.com/Mr-Jami/simple-shot-timer/issues/103)) ([1688625](https://github.com/Mr-Jami/simple-shot-timer/commit/1688625a4b12a1d8d89994d7b325cd024cb44ad1))
+* **ios:** a link to a shared drill opens the app on iPhone ([#104](https://github.com/Mr-Jami/simple-shot-timer/issues/104)) ([ebc28f9](https://github.com/Mr-Jami/simple-shot-timer/commit/ebc28f98ff1a6c9dcaf0f783d6210a6174c45b93))
+* the screen stays on while the app is open, not only during a string ([#95](https://github.com/Mr-Jami/simple-shot-timer/issues/95)) ([19f567e](https://github.com/Mr-Jami/simple-shot-timer/commit/19f567e11b6466c40ec9763fb3eb84add783dc16))
+
+
+### Bug Fixes
+
+* **ios:** haptic vibration now works with timer beeps ([#86](https://github.com/Mr-Jami/simple-shot-timer/issues/86)) ([743174e](https://github.com/Mr-Jami/simple-shot-timer/commit/743174ef349a8017b08a0241fb5f5224f91965ce))
+* **ios:** open the share sheet for CSV exports ([#101](https://github.com/Mr-Jami/simple-shot-timer/issues/101)) ([a61aedb](https://github.com/Mr-Jami/simple-shot-timer/commit/a61aedb24a1a7c5c45a61be39f0dbedd783d6156))
+* **ios:** open the share sheet for exported videos ([#102](https://github.com/Mr-Jami/simple-shot-timer/issues/102)) ([e71cb19](https://github.com/Mr-Jami/simple-shot-timer/commit/e71cb19b41edef4ef4f339df7909a33a631237d1))
+* release the microphone when leaving audio setup screens ([#99](https://github.com/Mr-Jami/simple-shot-timer/issues/99)) ([0a971d2](https://github.com/Mr-Jami/simple-shot-timer/commit/0a971d2b534e34f036ede40ba9586ea19888a838))
+
 ## [2.5.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v2.4.2...v2.5.0) (2026-11-12)
 
 
