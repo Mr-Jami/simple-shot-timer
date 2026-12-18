@@ -33,6 +33,7 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
   double? _dominantFreqHz;
   double _dominantFreqStrength = 0;
   String? _error;
+  Future<void> Function()? _release;
 
   @override
   void initState() {
@@ -42,17 +43,22 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
 
   Future<void> _start() async {
     final detector = ref.read(shotDetectorProvider);
+    final owner = Object();
+    _release = () => detector.release(owner);
     final settings = ref.read(settingsProvider);
     try {
       await detector.startMonitoring(
+        owner: owner,
         bandFilterEnabled: settings.bandFilterEnabled,
         bandLowHz: settings.bandLowHz,
         bandHighHz: settings.bandHighHz,
       );
     } catch (e) {
-      setState(() => _error = '$e');
+      _release = null;
+      if (mounted) setState(() => _error = '$e');
       return;
     }
+    if (!mounted) return;
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
       final lvl = detector.lastPeak;
       setState(() {
@@ -72,7 +78,7 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
-    ref.read(shotDetectorProvider).stop();
+    unawaited(_release?.call());
     super.dispose();
   }
 

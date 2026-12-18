@@ -82,7 +82,10 @@ class _Detector implements ShotDetector {
   }
 
   @override
+  Future<void> release(Object owner) async {}
+  @override
   Future<void> startMonitoring({
+    Object? owner,
     bool bandFilterEnabled = false,
     int bandLowHz = 0,
     int bandHighHz = 0,

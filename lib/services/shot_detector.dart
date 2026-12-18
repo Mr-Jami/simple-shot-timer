@@ -25,8 +25,8 @@ import 'timer_ports.dart';
 /// still does.
 class ShotDetector implements ShotSource {
   ShotDetector({required PcmSource source, required MicPermission permission})
-      : _source = source,
-        _permission = permission;
+    : _source = source,
+      _permission = permission;
 
   static const int sampleRate = 44100;
   static const int _bytesPerSample = 2; // pcm16
@@ -156,6 +156,42 @@ class ShotDetector implements ShotSource {
 
   bool get isRunning => _sub != null;
 
+  // Serialize device transitions, not the recording itself. A close requested
+  // during a permission prompt must finish before the next page can start.
+  Future<void>? _transition;
+  Object? _owner;
+
+  Future<void> _claim(Object? owner, Future<void> Function() start) =>
+      _enqueue(() async {
+        await start();
+        _owner = owner;
+      });
+
+  // Queue immediately, but only release a claim that actually succeeded.
+  Future<void> release(Object owner) => _enqueue(() async {
+    if (identical(_owner, owner)) await _stop();
+  });
+
+  Future<void> _enqueue(Future<void> Function() action) {
+    final previous = _transition;
+    Future<void> run() async {
+      if (previous != null) {
+        try {
+          await previous;
+        } catch (_) {
+          // The original caller receives the failure. Cleanup must still run.
+        }
+      }
+      await action();
+    }
+
+    late final Future<void> operation;
+    operation = run().whenComplete(() {
+      if (identical(_transition, operation)) _transition = null;
+    });
+    return _transition = operation;
+  }
+
   @override
   Future<bool> hasPermission() => _permission.hasPermission();
 
@@ -179,7 +215,11 @@ class ShotDetector implements ShotSource {
   /// captured impulse on [calibrationEvents]. Each event carries the impulse's
   /// peak amplitude and its 10–90% spectral band, computed via FFT on a
   /// window centred on the peak.
-  Future<void> startCalibration({double minPeak = 0.10}) async {
+  Future<void> startCalibration({double minPeak = 0.10, Object? owner}) =>
+      _claim(owner, () => _startCalibration(minPeak: minPeak));
+
+  Future<void> _startCalibration({double minPeak = 0.10}) async {
+    if (isRunning) throw StateError('Microphone is already in use');
     if (!await hasPermission()) {
       _lastError = 'permission denied';
       throw StateError('Microphone permission denied');
@@ -242,10 +282,25 @@ class ShotDetector implements ShotSource {
   /// Starts the mic stream in "monitor only" mode: peaks are tracked into
   /// [lastPeak] but no events are emitted. Used by the mic test in Settings.
   Future<void> startMonitoring({
+    Object? owner,
+    bool bandFilterEnabled = false,
+    int bandLowHz = 0,
+    int bandHighHz = 0,
+  }) => _claim(
+    owner,
+    () => _startMonitoring(
+      bandFilterEnabled: bandFilterEnabled,
+      bandLowHz: bandLowHz,
+      bandHighHz: bandHighHz,
+    ),
+  );
+
+  Future<void> _startMonitoring({
     bool bandFilterEnabled = false,
     int bandLowHz = 0,
     int bandHighHz = 0,
   }) async {
+    if (isRunning) throw StateError('Microphone is already in use');
     if (!await hasPermission()) {
       _lastError = 'permission denied';
       throw StateError('Microphone permission denied');
@@ -303,7 +358,28 @@ class ShotDetector implements ShotSource {
     bool bandFilterEnabled = false,
     int bandLowHz = 0,
     int bandHighHz = 0,
+  }) => _enqueue(
+    () => _start(
+      clock: clock,
+      threshold: threshold,
+      echoFilterMs: echoFilterMs,
+      blankingMs: blankingMs,
+      bandFilterEnabled: bandFilterEnabled,
+      bandLowHz: bandLowHz,
+      bandHighHz: bandHighHz,
+    ),
+  );
+
+  Future<void> _start({
+    required Stopwatch clock,
+    required double threshold,
+    required int echoFilterMs,
+    int blankingMs = 0,
+    bool bandFilterEnabled = false,
+    int bandLowHz = 0,
+    int bandHighHz = 0,
   }) async {
+    if (isRunning) throw StateError('Microphone is already in use');
     if (!await hasPermission()) {
       throw StateError('Microphone permission denied');
     }
@@ -507,12 +583,14 @@ class ShotDetector implements ShotSource {
       sampleRate: sampleRate.toDouble(),
     );
     if (band == null) return;
-    _calibrationEvents.add(CalibrationShot(
-      peakAmplitude: normalized,
-      lowEdgeHz: band.lowEdgeHz,
-      highEdgeHz: band.highEdgeHz,
-      dominantHz: band.dominantHz,
-    ));
+    _calibrationEvents.add(
+      CalibrationShot(
+        peakAmplitude: normalized,
+        lowEdgeHz: band.lowEdgeHz,
+        highEdgeHz: band.highEdgeHz,
+        dominantHz: band.dominantHz,
+      ),
+    );
   }
 
   /// Suppresses shot events until the clock reaches `now + additionalMs`.
@@ -526,9 +604,12 @@ class ShotDetector implements ShotSource {
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() => _enqueue(_stop);
+
+  Future<void> _stop() async {
     await _sub?.cancel();
     _sub = null;
+    _owner = null;
     await _source.stop();
     // Defer the mode restore past the longest beep: switching the session
     // mode reroutes audio, which would audibly clip a par beep still sounding
