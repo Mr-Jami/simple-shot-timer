@@ -1,6 +1,6 @@
 # Simple Shot Timer
 
-> Simple Shot Timer is the free and open-source shot timer app, with no ads and no data tracking. It is available on Android and iPhone (iOS). It turns a phone into a shot timer for dry-fire and live-fire practice: a par timer that also hears your shots. It detects shots through the microphone, shows splits live, runs Standard, Par and Stage drills, saves the drills you run often and keeps every string on the phone.
+> Simple Shot Timer is the free and open-source shot timer app, with no ads and no data tracking. It is available on Android and iPhone (iOS). It turns a phone into a shot timer for dry-fire and live-fire practice: a par timer that also hears your shots. It detects shots through the microphone, shows splits live, runs Standard, Par and Stage drills, saves the drills you run often, runs them one after another as playlists, shares them as a link or a QR code and keeps every string on the phone.
 
 Website: https://simpleshottimer.com/
 Google Play: https://play.google.com/store/apps/details?id=cc.jami.simpleshottimer
@@ -41,7 +41,7 @@ Total time, first shot and last split are on screen the moment you press STOP. T
 
 ### Drills: Standard, Par or Stage.
 
-Run an open string (Standard), use it as a par timer with repeat cycles and a rest between them (Par), or time a whole IPSC, USPSA or IDPA stage of up to 200 seconds (Stage). Shots are detected in every mode, so Par mode also shows the splits of every cycle. Save the drills you run often under a name and load any of them with one tap from the Drills tab; each saved drill can be renamed, overwritten or deleted.
+Run an open string (Standard), use it as a par timer with repeat cycles and a rest between them (Par), or time a whole IPSC, USPSA or IDPA stage of up to 200 seconds (Stage). Shots are detected in every mode, so Par mode also shows the splits of every cycle. Save the drills you run often under a name and load any of them with one tap from the Drills tab; each saved drill can be renamed, overwritten, shared or deleted. Playlists line up saved Par and Stage drills and run them one after another: with auto-play a drill ends after its last beep and the next one starts after a break of 0 to 120 seconds, with a countdown; without it you end each drill with STOP and move on with NEXT. Standard drills have no last beep to end on, so they cannot go into a playlist.
 
 ### History: Every string, kept.
 
@@ -56,6 +56,7 @@ Film a string with your phone and choose the video in the Video tab (from Photos
 - Auto-configure: fire a few shots with your usual gun and stance, and the app suggests a sensitivity and frequency band tuned to what it heard on that range. Both can also be set by hand.
 - Live mic test: a level meter with the threshold line, to dial in sensitivity before going hot.
 - Flash and buzz on the beep: each beep comes with a screen flash and a haptic, timed to land with the sound. Turn the beep volume to 0 to train silently on the flash. With the system's reduced-motion setting on, a gentle edge ring replaces the flash.
+- Sharing drills and playlists: a saved drill or a playlist goes to another phone as a link (https://simpleshottimer.com/d#<code>) or a QR code. The name and times are written into the link itself, so nothing is uploaded and no account is involved; the sensitivity is never shared. Opening the link shows what it holds, and it is saved only when you add it. On Android and iPhone the link opens the app; on any phone it can be pasted on the Drills tab (Import from a link).
 - Keeps running in the background: switch apps or lock the screen mid-string; detection and par beeps carry on.
 - Honest times on any speaker: for a Bluetooth speaker or earbuds the mic can't hear, a manual latency offset keeps the clock starting on the sound.
 - Never miss a beep: if the media volume is muted while a string runs, a one-line notice says so. On Android, tapping it opens the volume panel.
@@ -106,6 +107,14 @@ Yes. Fire a few shots with Auto-configure and the app suggests a sensitivity and
 ### Can I use it for dry fire?
 
 Yes. Par mode gives you a start beep and a par beep to beat, with repeat cycles and a rest between them, so it also works as an interval timer for dry-fire reps. A dry-fire click is quiet, so either raise the sensitivity until it registers or simply shoot against the par time.
+
+### Can it run several drills in a row?
+
+Yes. Put your saved Par and Stage drills into a playlist and the app runs them one after another. With auto-play each drill ends on its last beep and the next one starts after a break of up to 120 seconds, with a countdown. With auto-play off, you end each drill with STOP and start the next with NEXT. Standard drills have no last beep to end on, so they can't go into a playlist.
+
+### Can I share a drill with a training partner?
+
+Yes. Share a saved drill or a playlist as a link or a QR code. The drill's name and times are written into the link itself, so nothing is uploaded and nobody needs an account; your sensitivity is never part of it. On Android and iPhone the link opens the app, which shows what is in it before you add it.
 
 ### Will a Bluetooth speaker throw off my times?
 

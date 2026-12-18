@@ -74,9 +74,15 @@
   .dest.on .lbl { color: #fff; font-weight: 600; }
   .snack { position: absolute; left: 0; right: 0; top: 705px; min-height: 48px; background: #fff; color: #000; display: flex; align-items: center; padding: 12px 16px; font-size: 14px; line-height: 20px; z-index: 4; }
   .thead { position: absolute; left: 16px; right: 8px; top: 36px; height: 36px; display: flex; align-items: center; }
-  .thead .tt { flex: 1; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.5px; }
+  .thead .tt { flex: 1; min-width: 0; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .thead .act { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
   .list { position: absolute; left: 0; right: 0; top: 76px; }
+  /* The Drills tab's switch between saved drills and playlists. */
+  .seg { position: absolute; left: 16px; right: 16px; top: 84px; height: 40px; display: flex; border: 1px solid #555; border-radius: 20px; overflow: hidden; }
+  .seg span { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; letter-spacing: 0.1px; color: #fff; }
+  .seg span + span { border-left: 1px solid #555; }
+  .seg .on { background: #fff; color: #000; }
+  .seg + .list { top: 136px; }
   .tile { position: relative; display: flex; align-items: center; height: 72px; padding: 0 16px; }
   .tile .lead { width: 24px; margin-right: 16px; }
   .tile .txt { flex: 1; min-width: 0; }

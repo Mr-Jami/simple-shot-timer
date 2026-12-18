@@ -32,7 +32,7 @@
     "@type": "MobileApplication",
     "name": "Simple Shot Timer",
     "url": "https://simpleshottimer.com/de/",
-    "description": "Die kostenlose Open-Source-Shot-Timer-App, ohne Werbung und ohne Datentracking. Ein Shot Timer und Par Timer für Trockentraining und den Schießstand: erkennt Schüsse über das Mikrofon, kann Standard-, Par- und Stage-Drills, speichert Drills und jeden Durchgang und exportiert als CSV, misst Durchgänge aus Videos und exportiert das Video mit den Splits darauf. Für Android und iPhone.",
+    "description": "Die kostenlose Open-Source-Shot-Timer-App, ohne Werbung und ohne Datentracking. Ein Shot Timer und Par Timer für Trockentraining und den Schießstand: erkennt Schüsse über das Mikrofon, kann Standard-, Par- und Stage-Drills, speichert Drills, lässt sie als Playlist nacheinander laufen und teilt sie als Link oder QR-Code, speichert jeden Durchgang und exportiert als CSV, misst Durchgänge aus Videos und exportiert das Video mit den Splits darauf. Für Android und iPhone.",
     "operatingSystem": "Android, iOS",
     "applicationCategory": "SportsApplication",
     "downloadUrl": ["https://play.google.com/store/apps/details?id=cc.jami.simpleshottimer", "https://apps.apple.com/app/simple-shot-timer/id6819042653"],
@@ -160,7 +160,7 @@
             <div class="step-text">
               <p class="step-num">04 · Drills</p>
               <h3 class="h3">Standard, Par oder Stage.</h3>
-              <p>Schieß einen offenen Durchgang, nutz die App als Par Timer mit Wiederholungen und Pausen dazwischen oder stopp eine ganze IPSC-, USPSA- oder IDPA-Stage von bis zu 200 Sekunden. Speichere die Drills, die du oft schießt, und lade jeden davon mit einem Tipp.</p>
+              <p>Schieß einen offenen Durchgang, nutz die App als Par Timer mit Wiederholungen und Pausen dazwischen oder stopp eine ganze IPSC-, USPSA- oder IDPA-Stage von bis zu 200 Sekunden. Speichere die Drills, die du oft schießt, und lade jeden davon mit einem Tipp. Stell deine Par- und Stage-Drills zu einer Playlist zusammen, und die App lässt sie nacheinander laufen.</p>
             </div>
             <div class="phone phone-step" aria-hidden="true"></div>
           </li>
@@ -233,7 +233,7 @@
             <div class="bg-note bg-note-2"><span class="bg-ghost"></span><span class="bg-ghost bg-ghost-s"></span></div>
           </div>
           <h3 class="card-title">Läuft im Hintergrund weiter</h3>
-          <p class="card-text">Wechsle die App oder sperr den Bildschirm mitten im Durchgang. Erkennung und Par-Beeps laufen weiter.</p>
+          <p class="card-text">Wechsle die App oder sperr den Bildschirm mitten im Durchgang. Erkennung und Par-Beeps laufen weiter. Solange die App offen ist, bleibt der Bildschirm auch zwischen den Durchgängen an.</p>
         </article>
 
         <article class="card span-2" data-viz="latency">
@@ -271,6 +271,33 @@
           </div>
           <h3 class="card-title">Keinen Beep verpassen</h3>
           <p class="card-text">Ist die Medienlautstärke während eines Durchgangs stumm, sagt dir eine einzeilige Meldung Bescheid. Unter Android öffnet ein Tipp darauf die Lautstärkeregelung.</p>
+        </article>
+
+        <article class="card span-3" data-viz="playlist">
+          <div class="viz viz-playlist" aria-hidden="true">
+            <div class="pl-top"><span class="pl-pos" data-tpl="Drill {n} von 3">Drill 1 von 3</span><span class="pl-break">Pause</span></div>
+            <ol class="pl-list">
+              <li><i class="pl-dot"></i><b>Ziehen</b><span>Par 1.5s × 5</span><i class="pl-bar"></i></li>
+              <li><i class="pl-dot"></i><b>Nachladen</b><span>Par 2.5s × 5</span><i class="pl-bar"></i></li>
+              <li><i class="pl-dot"></i><b>Stage aufwärmen</b><span>Stage 60s</span><i class="pl-bar"></i></li>
+            </ol>
+          </div>
+          <h3 class="card-title">Playlists: ein Drill nach dem anderen</h3>
+          <p class="card-text">Stell deine gespeicherten Par- und Stage-Drills zusammen. Mit Autoplay endet jeder nach seinem letzten Beep, und der nächste startet nach einer Pause, die du festlegst. So bleiben deine Hände an der Waffe. Oder du gehst selbst mit WEITER zum nächsten.</p>
+        </article>
+
+        <article class="card span-3" data-viz="share">
+          <div class="viz viz-share" aria-hidden="true">
+            <svg class="sh-qr" width="135" height="135"><use href="#qr-draw"/></svg>
+            <div class="sh-sheet">
+              <p class="sh-kicker">Geteilter Drill</p>
+              <p class="sh-name" lang="en">Draw drill</p>
+              <p class="sh-meta">Par 1.5s × 5 · Zufällige Verzögerung</p>
+              <p class="sh-btn">Zu meinen Drills hinzufügen</p>
+            </div>
+          </div>
+          <h3 class="card-title">Drills teilen, per Link oder QR-Code</h3>
+          <p class="card-text">Schick einen Drill oder eine ganze Playlist an deine Trainingspartner. Der Link selbst ist der Drill: Es wird nichts hochgeladen, es gibt kein Konto, und deine Empfindlichkeit bleibt bei dir. Der Code oben ist echt: Scanne ihn oder <a href="/d#1.P1500x5i5000.R1000-4000.Draw_drill.3F68">öffne seinen Link</a> und füge den Drill „Draw drill“ zu deinen Drills hinzu.</p>
         </article>
       </div>
     </div>
@@ -349,6 +376,14 @@
         <details>
           <summary>Kann ich sie fürs Trockentraining nutzen?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
           <div class="faq-a"><p>Ja. Der Par-Modus gibt dir einen Start-Beep und einen Par-Beep, den du schlagen musst, mit Wiederholungen und Pausen dazwischen; so taugt er auch als Intervall-Timer für Wiederholungen im Trockentraining. Ein Trockenschuss-Klick ist leise: Erhöh also die Empfindlichkeit, bis er erkannt wird, oder schieß einfach gegen die Par-Zeit.</p></div>
+        </details>
+        <details>
+          <summary>Kann sie mehrere Drills nacheinander laufen lassen?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="faq-a"><p>Ja. Stell deine gespeicherten Par- und Stage-Drills zu einer Playlist zusammen, und die App lässt sie nacheinander laufen. Mit Autoplay endet jeder Drill nach seinem letzten Beep, und der nächste startet nach einer Pause von bis zu 120 Sekunden, mit Countdown. Ohne Autoplay beendest du jeden Drill mit STOPP und startest den nächsten mit WEITER. Standard-Drills haben keinen letzten Beep, auf dem sie enden könnten, und passen deshalb in keine Playlist.</p></div>
+        </details>
+        <details>
+          <summary>Kann ich einen Drill mit meinen Trainingspartnern teilen?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="faq-a"><p>Ja. Teile einen gespeicherten Drill oder eine Playlist als Link oder QR-Code. Name und Zeiten des Drills stehen im Link selbst: Es wird nichts hochgeladen, und niemand braucht ein Konto. Deine Empfindlichkeit ist nie Teil davon. Unter Android und auf dem iPhone öffnet der Link die App. Sie zeigt, was drin ist, bevor du es hinzufügst.</p></div>
         </details>
         <details>
           <summary>Verfälscht ein Bluetooth-Lautsprecher meine Zeiten?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
