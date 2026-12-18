@@ -8,8 +8,10 @@ HARJOITUSTILAT
 ALOITUSVIIVE
 Heti, kiinteä tai satunnainen minimin ja maksimin väliltä.
 
-TALLENNETUT HARJOITTEET
-Tallenna usein ampumasi harjoitteet nimellä (tila, aloitusviive, par- ja stage-aika, herkkyys) ja lataa mikä tahansa niistä yhdellä napautuksella.
+TALLENNETUT HARJOITTEET JA SOITTOLISTAT
+• Tallenna usein ampumasi harjoitteet nimellä (tila, aloitusviive, par- ja stage-aika, herkkyys) ja lataa mikä tahansa niistä yhdellä napautuksella.
+• Soittolistat: tee tallennetut Par- ja Stage-harjoitteet peräkkäin, automaattisella toistolla ja tauolla niiden välillä.
+• Jaa harjoite tai soittolista linkkinä tai QR-koodina: mitään ei ladata verkkoon eikä tiliä tarvita.
 
 LAUKAUSTEN TUNNISTUS
 • Kuuntelee iPhonen mikrofonia ja tunnistaa jokaisen laukauksen sillä hetkellä, kun se ammutaan.

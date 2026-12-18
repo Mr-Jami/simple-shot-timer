@@ -8,8 +8,10 @@ MODOS DE EJERCICIO
 RETARDO DE INICIO
 Inmediato, fijo o aleatorio entre un mínimo y un máximo.
 
-EJERCICIOS GUARDADOS
-Guarda con un nombre los ejercicios que haces a menudo (modo, retardo de inicio, tiempo par y de stage, sensibilidad) y carga cualquiera de ellos con un toque.
+EJERCICIOS GUARDADOS Y PLAYLISTS
+• Guarda con un nombre los ejercicios que haces a menudo (modo, retardo de inicio, tiempo par y de stage, sensibilidad) y carga cualquiera de ellos con un toque.
+• Playlists: haz tus ejercicios guardados de Par y Stage uno tras otro, con reproducción automática y descanso entre ellos.
+• Comparte un ejercicio o una playlist con un enlace o un código QR: no se sube nada ni hace falta cuenta.
 
 DETECCIÓN DE DISPAROS
 • Escucha a través del micrófono del iPhone y detecta cada disparo en el momento en que se produce.

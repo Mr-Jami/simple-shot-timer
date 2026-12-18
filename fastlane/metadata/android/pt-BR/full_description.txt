@@ -8,8 +8,10 @@ MODOS DE EXERCÍCIO
 ATRASO DE INÍCIO
 Imediato, fixo ou aleatório entre um mínimo e um máximo.
 
-EXERCÍCIOS SALVOS
-Salve com um nome os exercícios que você faz com frequência (modo, atraso de início, tempo par e de stage, sensibilidade) e carregue qualquer um deles com um toque.
+EXERCÍCIOS SALVOS E PLAYLISTS
+• Salve com um nome os exercícios que você faz com frequência (modo, atraso de início, tempo par e de stage, sensibilidade) e carregue qualquer um deles com um toque.
+• Playlists: faça seus exercícios salvos de Par e Stage um depois do outro, com reprodução automática e intervalo entre eles.
+• Compartilhe um exercício ou uma playlist por link ou código QR: nada vai para um servidor e não precisa de conta.
 
 DETECÇÃO DE DISPAROS
 • Escuta pelo microfone do celular e identifica cada disparo no momento em que ele acontece.
@@ -30,7 +32,7 @@ HISTÓRICO E ANÁLISE
 • Rótulo, anotações e penalidade editáveis em cada série.
 
 EXPORTAÇÃO EM CSV
-Exporte uma série ou todo o seu histórico em CSV pelo menu de compartilhamento: mande por e-mail para você mesmo, salve na nuvem ou abra numa planilha.
+Exporte uma série ou todo o seu histórico em CSV pelo menu de compartilhamento, por exemplo para uma planilha.
 
 CONTINUA FUNCIONANDO
 Bloqueie a tela ou troque de app no meio da série: o timer continua detectando disparos e tocando os bipes de par.
@@ -50,12 +52,9 @@ IDIOMAS
 Português, alemão, espanhol, finlandês, francês, inglês, polonês e russo.
 
 PERMISSÕES
-• Microfone: necessário para detectar os disparos. Solicitado na primeira vez que o app precisa do microfone.
-• Notificações: no Android 13 ou mais recente, necessárias para a notificação que mantém o timer funcionando em segundo plano.
-• Vibração: opcional, com o bipe.
-• Manter ativo: impede que a tela se apague enquanto o app está aberto.
-• Armazenamento: só até o Android 10, para salvar vídeos exportados.
+• Microfone: para detectar os disparos.
+• Notificações (a partir do Android 13): para o timer continuar funcionando em segundo plano.
+• Vibração e manter ativo: a vibração com o bipe, e a tela que não se apaga.
+• Armazenamento (até o Android 10): para salvar vídeos exportados.
 
-Feito para o estande, o clube e o treino em seco em casa. Grátis, leve e sem compras no app.
-
-Também no iPhone, grátis.
+Grátis, leve e sem compras no app. Também no iPhone.

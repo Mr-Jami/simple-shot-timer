@@ -8,8 +8,10 @@ MODES D'EXERCICE
 DÉLAI DE DÉPART
 Instantané, fixe ou aléatoire entre un minimum et un maximum.
 
-EXERCICES ENREGISTRÉS
-Enregistrez sous un nom les exercices que vous faites souvent (mode, délai de départ, temps par et de stage, sensibilité) et chargez-en un d'un simple toucher.
+EXERCICES ENREGISTRÉS ET PLAYLISTS
+• Enregistrez sous un nom les exercices que vous faites souvent (mode, délai de départ, temps par et de stage, sensibilité) et chargez-en un d'un simple toucher.
+• Playlists : enchaînez vos exercices Par et Stage enregistrés, avec lecture automatique et pause.
+• Partagez un exercice ou une playlist par lien ou code QR : rien n'est mis en ligne, pas de compte.
 
 DÉTECTION DES TIRS
 • Écoute avec le micro de votre iPhone et repère chaque tir au moment où il part.

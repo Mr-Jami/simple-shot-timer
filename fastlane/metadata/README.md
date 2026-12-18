@@ -6,7 +6,7 @@ supports. This folder is the source: the *Update store listings* workflow
 it to both stores. Screenshots and the feature graphic are in
 [`branding/store-listing/`](../../branding/store-listing/README.md).
 
-Last updated: 2026-10-29, app 2.4.0 (video).
+Last updated: 2026-12-18, app 2.6.0 (playlists, sharing a drill).
 
 The layout is fastlane's: `supply` reads `android/`, `deliver` reads `ios/`.
 The Play phone screenshots are here as well, in
@@ -107,11 +107,17 @@ paste it into the field:
   details swapped: the iPhone mic, the Files app, "volume" instead of "media
   volume", no Material 3, and no permissions section on the App Store. Change
   both together, in every language.
-- Play also ends with "Also on iPhone, free." and, to stay under 4000
-  characters in German and French, leaves out the history's rolling cap and
-  the screen-awake bullet (it is under the permissions). The App Store text
-  names no other platform: Apple's guideline 2.3.10 forbids it in the
-  metadata.
+- Play also ends with "Also on iPhone." and, to stay under 4000 characters
+  in German and French, is shorter in five places: no rolling cap on the
+  history, no screen-awake bullet (it is under the permissions), no examples
+  of where a CSV can go, four short permission lines, and a closing line
+  without "Built for the range, the dojo and the basement dry-fire setup".
+  The App Store text names no other platform: Apple's guideline 2.3.10
+  forbids it in the metadata.
+- German and French are close to the limit in both stores (French: 19
+  characters left on Play, 33 on the App Store; German: 38 and 81). A new
+  line there needs another one shortened; `test/store_listing_test.dart`
+  fails when a text is over.
 - When a feature changes, update English first, then each language, then the
   README features, the website homepages and `website/public/llms.txt`.
 - Use the app's own words for anything on screen (`assets/i18n/<code>.json`):

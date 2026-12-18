@@ -8,8 +8,10 @@ DRILL MODES
 START DELAY
 Instant, fixed, or random within a min/max range.
 
-SAVED DRILLS
-Save the drills you run often (mode, start delay, par and stage timing, sensitivity) under a name, and load any one with a tap.
+SAVED DRILLS & PLAYLISTS
+• Save the drills you run often (mode, start delay, par and stage timing, sensitivity) under a name, and load any one with a tap.
+• Playlists: run your saved Par and Stage drills one after another, with auto-play and a break in between.
+• Share a drill or a playlist as a link or a QR code: nothing is uploaded, no account needed.
 
 SHOT DETECTION
 • Listens through your iPhone's microphone and picks out each shot as it happens.

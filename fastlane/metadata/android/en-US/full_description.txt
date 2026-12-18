@@ -8,8 +8,10 @@ DRILL MODES
 START DELAY
 Instant, fixed, or random within a min/max range.
 
-SAVED DRILLS
-Save the drills you run often (mode, start delay, par and stage timing, sensitivity) under a name, and load any one with a tap.
+SAVED DRILLS & PLAYLISTS
+• Save the drills you run often (mode, start delay, par and stage timing, sensitivity) under a name, and load any one with a tap.
+• Playlists: run your saved Par and Stage drills one after another, with auto-play and a break in between.
+• Share a drill or a playlist as a link or a QR code: nothing is uploaded, no account needed.
 
 SHOT DETECTION
 • Listens through your phone's microphone and picks out each shot as it happens.
@@ -30,7 +32,7 @@ HISTORY & REVIEW
 • Editable label, notes and penalty per string.
 
 CSV EXPORT
-Export a single string or your whole history as CSV through the share sheet: email it to yourself, save it to cloud storage or open it in a spreadsheet.
+Export a single string or your whole history as CSV through the share sheet, for example into a spreadsheet.
 
 KEEPS RUNNING
 Lock the screen or switch apps mid-string: the timer keeps detecting shots and playing par beeps.
@@ -50,12 +52,9 @@ LANGUAGES
 English, Finnish, French, German, Polish, Portuguese, Russian and Spanish.
 
 PERMISSIONS
-• Microphone: required for shot detection. Requested the first time the mic is needed.
-• Notifications: on Android 13 and later, needed for the notification that keeps the timer running in the background.
-• Vibration: optional haptic on the beep.
-• Wake lock: keeps the screen on while the app is open.
-• Storage: only up to Android 10, to save exported videos.
+• Microphone: for shot detection.
+• Notifications (Android 13+): so the timer keeps running in the background.
+• Vibration and wake lock: the haptic on the beep, and the screen staying on.
+• Storage (up to Android 10): to save exported videos.
 
-Built for the range, the dojo and the basement dry-fire setup. Free, lean, no upsells.
-
-Also on iPhone, free.
+Free, lean, no upsells. Also on iPhone.
