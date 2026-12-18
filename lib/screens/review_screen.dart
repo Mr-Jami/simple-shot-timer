@@ -41,19 +41,33 @@ class ReviewScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(context.tr('review.title')),
         actions: [
-          IconButton(
-            tooltip: context.tr('review.shareCsv'),
-            icon: const Icon(Icons.ios_share),
-            onPressed: () async {
-              final s = stringAsync.value;
-              if (s == null) return;
-              final subject =
-                  context.tr('review.exportSubject', args: {'id': s.id ?? ''});
-              final exporter = ExportService();
-              final file = await exporter.writeStringCsv(s);
-              await exporter.share(file, subject: subject);
-            },
-          ),
+          Builder(builder: (shareContext) {
+            return IconButton(
+              tooltip: context.tr('review.shareCsv'),
+              icon: const Icon(Icons.ios_share),
+              onPressed: () async {
+                final s = stringAsync.value;
+                if (s == null) return;
+                final box = shareContext.findRenderObject()! as RenderBox;
+                final origin = box.localToGlobal(Offset.zero) & box.size;
+                final subject = context
+                    .tr('review.exportSubject', args: {'id': s.id ?? ''});
+                try {
+                  final exporter = ExportService();
+                  final file = await exporter.writeStringCsv(s);
+                  if (!shareContext.mounted) return;
+                  await exporter.share(file,
+                      subject: subject, sharePositionOrigin: origin);
+                } catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(context.tr('common.failed',
+                        args: {'error': error.toString()})),
+                  ));
+                }
+              },
+            );
+          }),
         ],
       ),
       body: stringAsync.when(

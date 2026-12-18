@@ -3,6 +3,7 @@
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
 import 'dart:io';
+import 'dart:ui' show Rect;
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -110,8 +111,10 @@ class ExportService {
     }
   }
 
-  Future<void> share(File file, {String? subject}) async {
-    await Share.shareXFiles([XFile(file.path)], subject: subject);
+  Future<void> share(File file,
+      {String? subject, required Rect sharePositionOrigin}) async {
+    await Share.shareXFiles([XFile(file.path)],
+        subject: subject, sharePositionOrigin: sharePositionOrigin);
   }
 
   String _csv(String? s) {
