@@ -254,5 +254,16 @@
   "252": "export_service_test.dart",
   "253": "drill_tile.dart",
   "254": "drill_link_test.dart",
-  "258": "d.js"
+  "255": "biquad.dart",
+  "256": "drill_tile.dart",
+  "257": "ios_audio_session_test.dart",
+  "258": "d.js",
+  "259": "DatabaseService",
+  "260": "static const int",
+  "261": "BeepPlayer",
+  "262": "ShotSource",
+  "263": "VolumeService",
+  "264": "stringStoreProvider",
+  "265": "ClipExporter",
+  "266": "ClipPlayer"
 }

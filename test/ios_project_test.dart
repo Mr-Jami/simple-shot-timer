@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simple_shot_timer/models/drill_link.dart';
 
 void main() {
   test('the Runner target compiles every Swift file in ios/Runner', () {
@@ -137,6 +138,64 @@ void main() {
         expect(apis.firstMatch(code)?[0], isNull,
             reason: '${f.uri.pathSegments.last}:${i + 1}');
       }
+    }
+  });
+
+  test('the app claims its site for links to shared drills, and no more', () {
+    // Universal Links (issue #92): iOS opens https://simpleshottimer.com/d
+    // in the app when the site names the app (apple-app-site-association,
+    // see share_page_test.dart) and the app, signed with this entitlement,
+    // names the site. A miss on either side still builds; the link then
+    // opens Safari. The provisioning profile has to allow Associated
+    // Domains, or signing the App Store build fails.
+    final entitlements =
+        File('ios/Runner/Runner.entitlements').readAsStringSync();
+    final keys = [
+      for (final m in RegExp(r'<key>([^<]*)</key>').allMatches(entitlements))
+        m[1],
+    ];
+    expect(keys, ['com.apple.developer.associated-domains']);
+    final values = [
+      for (final m
+          in RegExp(r'<string>([^<]*)</string>').allMatches(entitlements))
+        m[1],
+    ];
+    // Links only, and only the site the app writes into its own links.
+    final site = Uri.parse(DrillLink.forCode('X')).host;
+    expect(values, ['applinks:$site']);
+
+    // Signed into every configuration of the Runner target, the release
+    // that reaches a phone among them.
+    final project =
+        File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+    final listId = RegExp(
+      r'buildConfigurationList = (\w{24}) '
+      r'/\* Build configuration list for PBXNativeTarget "Runner" \*/',
+    ).firstMatch(project)?[1];
+    expect(listId, isNotNull, reason: 'Runner has no configuration list');
+    final list = RegExp(
+          '$listId /\\*[^*]*\\*/ = \\{\\s*isa = XCConfigurationList;\\s*'
+          'buildConfigurations = \\(([^)]*)\\)',
+        ).firstMatch(project)?[1] ??
+        '';
+    final configurations = [
+      for (final m in RegExp(r'(\w{24}) /\* (\w+) \*/').allMatches(list))
+        (id: m[1]!, name: m[2]!),
+    ];
+    expect(
+      [for (final c in configurations) c.name],
+      unorderedEquals(['Debug', 'Release', 'Profile']),
+    );
+    for (final c in configurations) {
+      final settings = RegExp(
+        '${c.id} /\\* ${c.name} \\*/ = \\{[^}]*?buildSettings = \\{([^}]*)\\}',
+      ).firstMatch(project)?[1];
+      expect(settings, isNotNull, reason: c.name);
+      expect(
+        settings,
+        contains('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'),
+        reason: c.name,
+      );
     }
   });
 }

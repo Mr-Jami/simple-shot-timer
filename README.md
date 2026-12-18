@@ -30,8 +30,8 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   phone as a link or a QR code. The link is the drill: its name and times
   are written into it, so no server and no account is involved, and the
   sensitivity stays with its owner. Opening the link shows what it holds;
-  it is saved only when you add it. On Android the link leads into the app;
-  on any phone it can be pasted on the Drills tab.
+  it is saved only when you add it. On Android and iPhone the link leads
+  into the app; on any phone it can be pasted on the Drills tab.
 - **Shot detection** — Raw mic stream with the platform's voice processing
   bypassed, an optional frequency-band filter and a notch at the beep tone,
   then peak detection with an echo filter. The beep never counts as a shot,
@@ -400,7 +400,7 @@ from the GitHub Releases, then select the build and submit. The app is iPhone-on
 | --- | --- |
 | `IOS_DISTRIBUTION_CERTIFICATE_BASE64` | Apple Distribution certificate with its private key as `.p12`, base64-encoded (`base64 -i distribution.p12`). |
 | `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD` | Password of that `.p12`. |
-| `IOS_PROVISIONING_PROFILE_BASE64` | App Store provisioning profile for `cc.jami.simpleshottimer`, base64-encoded. The workflow reads the team ID and profile name from it. |
+| `IOS_PROVISIONING_PROFILE_BASE64` | App Store provisioning profile for `cc.jami.simpleshottimer`, base64-encoded. The workflow reads the team ID and profile name from it. It has to allow Associated Domains (see the checklist). |
 | `APP_STORE_CONNECT_API_KEY_ID` | Key ID of an App Store Connect team API key (*App Manager* role or higher). |
 | `APP_STORE_CONNECT_API_ISSUER_ID` | Issuer ID shown above the key list in App Store Connect. |
 | `APP_STORE_CONNECT_API_KEY` | Contents of the downloaded `AuthKey_<KEY_ID>.p8`. |
@@ -412,9 +412,13 @@ from the GitHub Releases, then select the build and submit. The app is iPhone-on
    Connect API*, create a team key and download its `.p8` (it can be
    downloaded only once).
 3. In *Certificates, IDs & Profiles*, register the App ID
-   `cc.jami.simpleshottimer` (no capabilities needed: background audio is
-   an `Info.plist` entry), create an *Apple Distribution* certificate and an
-   *App Store Connect* provisioning profile for that App ID.
+   `cc.jami.simpleshottimer` with the *Associated Domains* capability (links
+   to shared drills open the app; background audio needs none, it is an
+   `Info.plist` entry), create an *Apple Distribution* certificate and an
+   *App Store Connect* provisioning profile for that App ID. A profile made
+   before the capability was switched on does not sign the app: generate it
+   again. The prefix of the App ID is also written into
+   `website/public/.well-known/apple-app-site-association`.
 4. Create the app in App Store Connect (*Apps → +*) with that bundle ID.
 5. Add all six secrets listed above to GitHub.
 6. Declare the EU Digital Services Act trader status (*Business → Digital
