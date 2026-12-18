@@ -85,6 +85,7 @@ class _FakeGallery implements VideoGallery {
   bool shareBroken = false;
   final saved = <String>[];
   final shared = <String>[];
+  final shareOrigins = <Rect>[];
 
   /// Holds a save until completed.
   Completer<void>? saving;
@@ -98,9 +99,10 @@ class _FakeGallery implements VideoGallery {
   }
 
   @override
-  Future<void> share(String path) async {
+  Future<void> share(String path, {required Rect sharePositionOrigin}) async {
     if (shareBroken) throw Exception('no share sheet');
     shared.add(path);
+    shareOrigins.add(sharePositionOrigin);
   }
 }
 
@@ -141,6 +143,7 @@ class _FakeEnvironment implements RunEnvironment {
     if (on && failAwakeOn) throw StateError('wake lock');
     awake.add(on);
   }
+
   @override
   Future<void> setForeground(bool on) async {}
   @override
@@ -261,6 +264,33 @@ void main() {
     return c.read(videoExportProvider(id).notifier);
   }
 
+  const exportOrigin = Rect.fromLTWH(16, 720, 360, 52);
+  const retryOrigin = Rect.fromLTWH(80, 495, 95, 44);
+
+  test('video sharing sends the anchor rectangle to the native plugin',
+      () async {
+    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    MethodCall? request;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      request = call;
+      return '';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await const PluginVideoGallery()
+        .share('/tmp/export.mp4', sharePositionOrigin: exportOrigin);
+
+    expect(request?.method, 'shareFiles');
+    expect(request?.arguments, containsPair('mimeTypes', ['video/mp4']));
+    expect(request?.arguments, containsPair('originX', exportOrigin.left));
+    expect(request?.arguments, containsPair('originY', exportOrigin.top));
+    expect(request?.arguments, containsPair('originWidth', exportOrigin.width));
+    expect(
+        request?.arguments, containsPair('originHeight', exportOrigin.height));
+  });
+
   ExportJob job(ExportTarget target) => ExportJob(
         clip: clip,
         session: session,
@@ -269,7 +299,23 @@ void main() {
         options: const HudOptions(),
         labels: labels,
         target: target,
+        sharePositionOrigin: exportOrigin,
       );
+
+  test('initial video sharing forwards the export anchor', () async {
+    final c = await container();
+    await export(c, 1).start(job(ExportTarget.share));
+    expect(gallery.shareOrigins, [exportOrigin]);
+  });
+
+  test('sharing after saving forwards the result dialog anchor', () async {
+    final c = await container();
+    final controller = export(c, 1);
+    await controller.start(job(ExportTarget.photos));
+    await controller.deliver(ExportTarget.share,
+        sharePositionOrigin: retryOrigin);
+    expect(gallery.shareOrigins, [retryOrigin]);
+  });
 
   test('exports the string with margins, scaled, then saves it', () async {
     final c = await container();
@@ -426,7 +472,8 @@ void main() {
     final c = await container();
     final controller = export(c, 1);
     await controller.start(job(ExportTarget.photos));
-    await controller.deliver(ExportTarget.share);
+    await controller.deliver(ExportTarget.share,
+        sharePositionOrigin: retryOrigin);
     expect(gallery.shared, [exporter.request!.output]);
     expect(c.read(videoExportProvider(1)),
         isA<ExportDone>().having((s) => s.saved, 'saved', isTrue));
@@ -437,14 +484,16 @@ void main() {
     gallery.shareBroken = true;
     final controller = export(c, 1);
     await controller.start(job(ExportTarget.photos));
-    await controller.deliver(ExportTarget.share);
+    await controller.deliver(ExportTarget.share,
+        sharePositionOrigin: retryOrigin);
     expect(
         c.read(videoExportProvider(1)),
         isA<ExportDone>()
             .having((s) => s.shareFailed, 'shareFailed', isTrue)
             .having((s) => s.saved, 'saved', isTrue));
     gallery.shareBroken = false;
-    await controller.deliver(ExportTarget.share);
+    await controller.deliver(ExportTarget.share,
+        sharePositionOrigin: retryOrigin);
     expect(gallery.shared, [exporter.request!.output]);
     expect(c.read(videoExportProvider(1)),
         isA<ExportDone>().having((s) => s.shareFailed, 'shareFailed', isFalse));
@@ -506,7 +555,8 @@ void main() {
     await controller.start(job(ExportTarget.photos));
     expect(c.read(videoExportProvider(1)),
         isA<ExportNotSaved>().having((s) => s.denied, 'denied', isTrue));
-    await controller.deliver(ExportTarget.share);
+    await controller.deliver(ExportTarget.share,
+        sharePositionOrigin: retryOrigin);
     expect(gallery.shared, [exporter.request!.output]);
   });
 
@@ -518,7 +568,8 @@ void main() {
     await controller.start(job(ExportTarget.photos));
     expect(c.read(videoExportProvider(1)),
         isA<ExportNotSaved>().having((s) => s.denied, 'denied', isFalse));
-    await controller.deliver(ExportTarget.share);
+    await controller.deliver(ExportTarget.share,
+        sharePositionOrigin: retryOrigin);
     expect(gallery.shared, [exporter.request!.output]);
     expect(c.read(videoExportProvider(1)), isA<ExportDone>());
   });

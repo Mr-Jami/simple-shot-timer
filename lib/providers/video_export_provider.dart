@@ -39,6 +39,7 @@ class ExportJob {
     required this.options,
     required this.labels,
     required this.target,
+    required this.sharePositionOrigin,
     this.logo,
   });
 
@@ -51,6 +52,7 @@ class ExportJob {
   final HudOptions options;
   final HudLabels labels;
   final ExportTarget target;
+  final ui.Rect sharePositionOrigin;
   final ui.Image? logo;
 }
 
@@ -179,7 +181,9 @@ class VideoExportController
             onProgress: (f) => _progress(overlayShare + (1 - overlayShare) * f),
             cancel: _cancel,
           );
-      if (!_cancel.isCancelled) await _deliver(output, job.target);
+      if (!_cancel.isCancelled) {
+        await _deliver(output, job.target, job.sharePositionOrigin);
+      }
     } catch (e, stack) {
       // Errors too: the dialog never stays on Exporting for good.
       if (_cancel.isCancelled ||
@@ -212,12 +216,13 @@ class VideoExportController
   }
 
   /// Saves or shares the exported video again (the result's buttons).
-  Future<void> deliver(ExportTarget target) async {
+  Future<void> deliver(ExportTarget target,
+      {required ui.Rect sharePositionOrigin}) async {
     final path = switch (state) {
       ExportDone(:final path) || ExportNotSaved(:final path) => path,
       _ => null,
     };
-    if (path != null) await _deliver(path, target);
+    if (path != null) await _deliver(path, target, sharePositionOrigin);
   }
 
   /// Stops the export; what it made so far is deleted.
@@ -230,7 +235,8 @@ class VideoExportController
   }
 
   /// Saves or shares [path]. A save that fails leaves the video to share.
-  Future<void> _deliver(String path, ExportTarget target) async {
+  Future<void> _deliver(
+      String path, ExportTarget target, ui.Rect sharePositionOrigin) async {
     final gallery = ref.read(videoGalleryProvider);
     final saved = switch (state) {
       ExportDone(:final saved) => saved,
@@ -244,7 +250,7 @@ class VideoExportController
               ? ExportDone(path, saved: true)
               : ExportNotSaved(path, denied: true));
         case ExportTarget.share:
-          await gallery.share(path);
+          await gallery.share(path, sharePositionOrigin: sharePositionOrigin);
           _emit(ExportDone(path, saved: saved));
       }
     } on Exception {

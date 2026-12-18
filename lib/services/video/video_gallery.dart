@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:ui' show Rect;
+
 import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -11,7 +13,7 @@ abstract interface class VideoGallery {
   /// False when the user doesn't allow it.
   Future<bool> save(String path);
 
-  Future<void> share(String path);
+  Future<void> share(String path, {required Rect sharePositionOrigin});
 }
 
 /// gal and share_plus.
@@ -32,6 +34,8 @@ class PluginVideoGallery implements VideoGallery {
   }
 
   @override
-  Future<void> share(String path) =>
-      Share.shareXFiles([XFile(path, mimeType: 'video/mp4')]);
+  Future<void> share(String path, {required Rect sharePositionOrigin}) async {
+    await Share.shareXFiles([XFile(path, mimeType: 'video/mp4')],
+        sharePositionOrigin: sharePositionOrigin);
+  }
 }
