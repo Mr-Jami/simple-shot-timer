@@ -32,7 +32,7 @@
     "@type": "MobileApplication",
     "name": "Simple Shot Timer",
     "url": "https://simpleshottimer.com/pl/",
-    "description": "Darmowy timer strzelecki open source, bez reklam i bez śledzenia. Timer strzelecki i timer par do treningu na sucho i strzelania ostrą amunicją: wykrywa strzały przez mikrofon, ma tryby Standard, Par i Stage, zapisuje ćwiczenia i każdą serię, eksportuje do CSV, mierzy serię z wideo i eksportuje wideo ze splitami na obrazie. Za darmo na Androida i iPhone'a.",
+    "description": "Darmowy timer strzelecki open source, bez reklam i bez śledzenia. Timer strzelecki i timer par do treningu na sucho i strzelania ostrą amunicją: wykrywa strzały przez mikrofon, ma tryby Standard, Par i Stage, zapisuje ćwiczenia, uruchamia je po kolei jako playlisty i udostępnia jako link lub kod QR, zapisuje każdą serię, eksportuje do CSV, mierzy serię z wideo i eksportuje wideo ze splitami na obrazie. Za darmo na Androida i iPhone'a.",
     "operatingSystem": "Android, iOS",
     "applicationCategory": "SportsApplication",
     "downloadUrl": ["https://play.google.com/store/apps/details?id=cc.jami.simpleshottimer", "https://apps.apple.com/app/simple-shot-timer/id6819042653"],
@@ -161,7 +161,7 @@
             <div class="step-text">
               <p class="step-num">04 · Ćwiczenia</p>
               <h3 class="h3">Standard, Par lub Stage.</h3>
-              <p>Strzel otwartą serię, użyj aplikacji jako timera par z powtarzanymi cyklami i przerwą między nimi albo zmierz cały tor IPSC, USPSA lub IDPA trwający do 200 sekund. Zapisz ćwiczenia, które często powtarzasz, i wczytaj dowolne z nich jednym dotknięciem.</p>
+              <p>Strzel otwartą serię, użyj aplikacji jako timera par z powtarzanymi cyklami i przerwą między nimi albo zmierz cały tor IPSC, USPSA lub IDPA trwający do 200 sekund. Zapisz ćwiczenia, które często powtarzasz, i wczytaj dowolne z nich jednym dotknięciem. Ułóż ćwiczenia Par i Stage w playlistę, a aplikacja uruchomi je jedno po drugim.</p>
             </div>
             <div class="phone phone-step" aria-hidden="true"></div>
           </li>
@@ -234,7 +234,7 @@
             <div class="bg-note bg-note-2"><span class="bg-ghost"></span><span class="bg-ghost bg-ghost-s"></span></div>
           </div>
           <h3 class="card-title">Działa dalej w tle</h3>
-          <p class="card-text">Przełącz aplikację albo zablokuj ekran w trakcie serii. Wykrywanie i sygnały par działają dalej.</p>
+          <p class="card-text">Przełącz aplikację albo zablokuj ekran w trakcie serii. Wykrywanie i sygnały par działają dalej. Gdy aplikacja jest otwarta, ekran nie gaśnie także między seriami.</p>
         </article>
 
         <article class="card span-2" data-viz="latency">
@@ -272,6 +272,33 @@
           </div>
           <h3 class="card-title">Nie przegapisz sygnału</h3>
           <p class="card-text">Jeśli w trakcie serii głośność multimediów jest wyciszona, zobaczysz krótki komunikat. Na Androidzie jedno dotknięcie otwiera panel głośności.</p>
+        </article>
+
+        <article class="card span-3" data-viz="playlist">
+          <div class="viz viz-playlist" aria-hidden="true">
+            <div class="pl-top"><span class="pl-pos" data-tpl="Ćwiczenie {n} z 3">Ćwiczenie 1 z 3</span><span class="pl-break">Przerwa</span></div>
+            <ol class="pl-list">
+              <li><i class="pl-dot"></i><b>Dobycie broni</b><span>Par 1.5s × 5</span><i class="pl-bar"></i></li>
+              <li><i class="pl-dot"></i><b>Przeładowanie</b><span>Par 2.5s × 5</span><i class="pl-bar"></i></li>
+              <li><i class="pl-dot"></i><b>Rozgrzewka</b><span>Stage 60s</span><i class="pl-bar"></i></li>
+            </ol>
+          </div>
+          <h3 class="card-title">Playlisty: jedno ćwiczenie po drugim</h3>
+          <p class="card-text">Ułóż zapisane ćwiczenia Par i Stage w kolejce. Z autoodtwarzaniem każde kończy się po ostatnim sygnale, a następne rusza po przerwie, którą ustawisz, więc ręce zostają na broni. Możesz też przechodzić dalej samodzielnie przyciskiem NASTĘPNE.</p>
+        </article>
+
+        <article class="card span-3" data-viz="share">
+          <div class="viz viz-share" aria-hidden="true">
+            <svg class="sh-qr" width="135" height="135"><use href="#qr-draw"/></svg>
+            <div class="sh-sheet">
+              <p class="sh-kicker">Udostępnione ćwiczenie</p>
+              <p class="sh-name" lang="en">Draw drill</p>
+              <p class="sh-meta">Par 1.5s × 5 · Losowe opóźnienie</p>
+              <p class="sh-btn">Dodaj do moich ćwiczeń</p>
+            </div>
+          </div>
+          <h3 class="card-title">Udostępniaj ćwiczenia linkiem lub kodem QR</h3>
+          <p class="card-text">Wyślij ćwiczenie albo całą playlistę partnerowi treningowemu. Sam link jest ćwiczeniem: nic nie trafia na serwer, nie ma konta, a twoja czułość zostaje u ciebie. Kod powyżej jest prawdziwy: zeskanuj go albo <a href="/d#1.P1500x5i5000.R1000-4000.Draw_drill.3F68">otwórz jego link</a>, żeby dodać ćwiczenie „Draw drill”.</p>
         </article>
       </div>
     </div>
@@ -350,6 +377,14 @@
         <details>
           <summary>Czy aplikacja nadaje się do treningu na sucho?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
           <div class="faq-a"><p>Tak. Tryb Par daje sygnał startu i sygnał par, przed którym masz zdążyć, z powtarzanymi cyklami i przerwą między nimi, więc sprawdza się też jako timer interwałowy do powtórzeń na sucho. Strzał na sucho to tylko cichy klik, więc albo zwiększaj czułość, aż aplikacja zacznie go wykrywać, albo po prostu trenuj na czas par.</p></div>
+        </details>
+        <details>
+          <summary>Czy aplikacja uruchomi kilka ćwiczeń po kolei?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="faq-a"><p>Tak. Ułóż zapisane ćwiczenia Par i Stage w playlistę, a aplikacja uruchomi je jedno po drugim. Z autoodtwarzaniem każde ćwiczenie kończy się po ostatnim sygnale, a następne rusza po przerwie trwającej do 120 sekund, z odliczaniem. Bez autoodtwarzania kończysz każde ćwiczenie przyciskiem STOP i uruchamiasz następne przyciskiem NASTĘPNE. Ćwiczenia w trybie Standard nie mają ostatniego sygnału, na którym mogłyby się skończyć, więc nie trafiają do playlist.</p></div>
+        </details>
+        <details>
+          <summary>Czy mogę udostępnić ćwiczenie partnerowi treningowemu?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="faq-a"><p>Tak. Udostępnij zapisane ćwiczenie albo playlistę jako link lub kod QR. Nazwa i czasy ćwiczenia są zapisane w samym linku, więc nic nie trafia na serwer i nikt nie potrzebuje konta, a twoja czułość nigdy nie jest jego częścią. Na Androidzie i iPhonie link otwiera aplikację, która pokazuje, co zawiera, zanim to dodasz.</p></div>
         </details>
         <details>
           <summary>Czy głośnik Bluetooth zafałszuje moje czasy?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>

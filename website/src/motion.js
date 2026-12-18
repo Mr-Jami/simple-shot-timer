@@ -346,8 +346,62 @@ function bento() {
     whileVisible(c, loop);
   }
 
-  // Themes and the muted notice arrive once.
+  // Playlist: each drill runs to its last beep, then a break, then the next.
+  {
+    const c = card('playlist');
+    const rows = [...c.querySelectorAll('.pl-list li')];
+    const bars = rows.map((r) => r.querySelector('.pl-bar'));
+    const pos = c.querySelector('.pl-pos');
+    const brk = c.querySelector('.pl-break');
+    const RUN = 1800; const REST = 1000; const HOLD = 1600;
+    const last = rows.length - 1;
+    let shown = '';
+    // `at` is the drill that runs (or comes next, during a break); past the
+    // last one, the playlist is finished.
+    const show = (at, resting, progress) => {
+      const key = `${at}/${resting}`;
+      if (key !== shown) {
+        shown = key;
+        rows.forEach((r, i) => {
+          r.classList.toggle('done', i < at);
+          r.classList.toggle('on', i === at && !resting);
+          if (i !== at || resting) bars[i].style.width = '0';
+        });
+        pos.textContent = pos.dataset.tpl.replace('{n}', String(Math.min(at, last) + 1));
+        brk.classList.toggle('show', resting);
+      }
+      if (at <= last && !resting) bars[at].style.width = `${progress * 100}%`;
+    };
+    const render = (ms) => {
+      let left = ms;
+      for (let i = 0; i <= last; i += 1) {
+        if (left < RUN) return show(i, false, left / RUN);
+        left -= RUN;
+        if (i < last) {
+          if (left < REST) return show(i + 1, true, 0);
+          left -= REST;
+        }
+      }
+      return show(last + 1, false, 0);
+    };
+    if (still) {
+      show(1, false, 0.6);
+    } else {
+      show(0, false, 0);
+      const loop = createTimer({
+        duration: rows.length * RUN + last * REST + HOLD, loop: true, autoplay: false,
+        onUpdate: (self) => render(self.iterationCurrentTime),
+      });
+      whileVisible(c, loop);
+    }
+  }
+
+  // Themes, the muted notice and the shared drill's preview arrive once. The
+  // QR code beside the preview never moves: a camera has to read it.
   if (!still) {
+    const sheet = card('share').querySelector('.sh-sheet');
+    if (!onScreen(card('share'))) utils.set(sheet, { y: 40, opacity: 0 });
+    whenSeen(card('share'), () => animate(sheet, { y: 0, opacity: 1, ease: settle, delay: 250 }));
     const th = card('themes').querySelectorAll('.tm');
     if (!onScreen(card('themes'))) utils.set(th, { y: 60 });
     whenSeen(card('themes'), () => animate(th, { y: 0, ease: settle, delay: stagger(90, { start: 150 }) }));

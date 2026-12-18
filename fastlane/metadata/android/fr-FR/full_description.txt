@@ -8,8 +8,10 @@ MODES D'EXERCICE
 DÉLAI DE DÉPART
 Instantané, fixe ou aléatoire entre un minimum et un maximum.
 
-EXERCICES ENREGISTRÉS
-Enregistrez sous un nom les exercices que vous faites souvent (mode, délai de départ, temps par et de stage, sensibilité) et chargez-en un d'un simple toucher.
+EXERCICES ENREGISTRÉS ET PLAYLISTS
+• Enregistrez sous un nom les exercices que vous faites souvent (mode, délai de départ, temps par et de stage, sensibilité) et chargez-en un d'un simple toucher.
+• Playlists : enchaînez vos exercices Par et Stage enregistrés, avec lecture automatique et pause.
+• Partagez un exercice ou une playlist par lien ou code QR : rien n'est mis en ligne, pas de compte.
 
 DÉTECTION DES TIRS
 • Écoute avec le micro de votre téléphone et repère chaque tir au moment où il part.
@@ -30,7 +32,7 @@ HISTORIQUE ET DÉTAILS
 • Étiquette, notes et pénalité modifiables pour chaque série.
 
 EXPORT CSV
-Exportez une série ou tout votre historique en CSV via le menu de partage : envoyez-le-vous par e-mail, enregistrez-le dans le cloud ou ouvrez-le dans un tableur.
+Exportez une série ou tout votre historique en CSV via le menu de partage, par exemple vers un tableur.
 
 FONCTIONNE EN ARRIÈRE-PLAN
 Verrouillez l'écran ou changez d'application en pleine série : le chrono continue de détecter les tirs et de jouer les bips de par.
@@ -50,12 +52,9 @@ LANGUES
 Français, allemand, anglais, espagnol, finnois, polonais, portugais et russe.
 
 AUTORISATIONS
-• Micro : nécessaire à la détection des tirs, demandé à la première utilisation.
-• Notifications : à partir d'Android 13, nécessaires pour la notification qui garde le chrono actif en arrière-plan.
-• Vibration : facultative, au bip.
-• Maintien de l'écran allumé : tant que l'application est ouverte.
-• Stockage : seulement jusqu'à Android 10, pour enregistrer les vidéos exportées.
+• Micro : pour détecter les tirs.
+• Notifications (dès Android 13) : pour que le chrono reste actif en arrière-plan.
+• Vibration et maintien de l'écran allumé : la vibration au bip, et l'écran qui ne s'éteint pas.
+• Stockage (jusqu'à Android 10) : pour enregistrer les vidéos exportées.
 
-Fait pour le stand, le dojo et le coin tir à sec à la maison. Gratuit, léger, sans achats intégrés.
-
-Aussi sur iPhone, gratuit.
+Gratuit, léger, sans achats intégrés. Aussi sur iPhone.

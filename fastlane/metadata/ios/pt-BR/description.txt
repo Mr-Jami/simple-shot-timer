@@ -8,8 +8,10 @@ MODOS DE EXERCÍCIO
 ATRASO DE INÍCIO
 Imediato, fixo ou aleatório entre um mínimo e um máximo.
 
-EXERCÍCIOS SALVOS
-Salve com um nome os exercícios que você faz com frequência (modo, atraso de início, tempo par e de stage, sensibilidade) e carregue qualquer um deles com um toque.
+EXERCÍCIOS SALVOS E PLAYLISTS
+• Salve com um nome os exercícios que você faz com frequência (modo, atraso de início, tempo par e de stage, sensibilidade) e carregue qualquer um deles com um toque.
+• Playlists: faça seus exercícios salvos de Par e Stage um depois do outro, com reprodução automática e intervalo entre eles.
+• Compartilhe um exercício ou uma playlist por link ou código QR: nada vai para um servidor e não precisa de conta.
 
 DETECÇÃO DE DISPAROS
 • Escuta pelo microfone do iPhone e identifica cada disparo no momento em que ele acontece.

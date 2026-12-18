@@ -254,6 +254,15 @@ in a PR comment. The `ignore` rule skips builds for commits that change neither
   `page.locator('#og').screenshot({ path: 'public/og.png' })`).
 - **App screens**: after a UI change in the app, update `src/screens.js` (and the
   store listing, which shares the markup).
+- **The share card's QR code**: the `qr-draw` symbol in `build/sprite.html` is the code
+  the app itself draws for
+  `https://simpleshottimer.com/d#1.P1500x5i5000.R1000-4000.Draw_drill.3F68` (a Par drill
+  named "Draw drill": 1.5 s, five times, 5 s rest, random 1 to 4 s delay), as one path
+  of 37 by 37 cells with a four-cell margin. The card's text links to the same address
+  and says the code is real, so the three stay in step. For another drill, take the link
+  from `DrillCode.encodeDrill` and `DrillLink.forCode` and the cells from
+  `QrCodeView.imageOf` in the app; a throwaway test that prints them is enough. The code
+  is drawn at 135px, three pixels a cell, and never animates: a camera has to read it.
 - **Privacy policies and imprint**: the app policy (`/privacy/`, `/de/datenschutz/`)
   and the website policy (`/privacy/website/`, `/de/datenschutz/website/`) are
   separate. Change each language pair together and update the date at the top. The

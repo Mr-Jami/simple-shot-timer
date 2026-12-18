@@ -32,7 +32,7 @@
     "@type": "MobileApplication",
     "name": "Simple Shot Timer",
     "url": "https://simpleshottimer.com/",
-    "description": "The free and open-source shot timer app, with no ads and no data tracking. A shot timer and par timer for dry-fire and live-fire practice: detects shots through the microphone, supports standard, par and stage drills, saves drills, keeps every string and exports to CSV, and times a string from a video and exports the video with the splits on it. Free on Android and iPhone.",
+    "description": "The free and open-source shot timer app, with no ads and no data tracking. A shot timer and par timer for dry-fire and live-fire practice: detects shots through the microphone, supports standard, par and stage drills, saves drills, runs them one after another as playlists and shares them as a link or QR code, keeps every string and exports to CSV, and times a string from a video and exports the video with the splits on it. Free on Android and iPhone.",
     "operatingSystem": "Android, iOS",
     "applicationCategory": "SportsApplication",
     "downloadUrl": ["https://play.google.com/store/apps/details?id=cc.jami.simpleshottimer", "https://apps.apple.com/app/simple-shot-timer/id6819042653"],
@@ -161,7 +161,7 @@
             <div class="step-text">
               <p class="step-num">04 · Drills</p>
               <h3 class="h3">Standard, Par or Stage.</h3>
-              <p>Run an open string, use it as a par timer with repeat cycles and a rest between them, or time a whole IPSC, USPSA or IDPA stage of up to 200 seconds. Save the drills you run often and load any of them with one tap.</p>
+              <p>Run an open string, use it as a par timer with repeat cycles and a rest between them, or time a whole IPSC, USPSA or IDPA stage of up to 200 seconds. Save the drills you run often and load any of them with one tap. Line up your Par and Stage drills in a playlist, and the app runs them one after another.</p>
             </div>
             <div class="phone phone-step" aria-hidden="true"></div>
           </li>
@@ -234,7 +234,7 @@
             <div class="bg-note bg-note-2"><span class="bg-ghost"></span><span class="bg-ghost bg-ghost-s"></span></div>
           </div>
           <h3 class="card-title">Keeps running in the background</h3>
-          <p class="card-text">Switch apps or lock the screen mid-string. Detection and par beeps carry on.</p>
+          <p class="card-text">Switch apps or lock the screen mid-string. Detection and par beeps carry on. While the app is open, the screen stays awake between strings.</p>
         </article>
 
         <article class="card span-2" data-viz="latency">
@@ -272,6 +272,33 @@
           </div>
           <h3 class="card-title">Never miss a beep</h3>
           <p class="card-text">If the media volume is muted while a string runs, a one-line notice tells you. On Android, one tap opens the volume panel.</p>
+        </article>
+
+        <article class="card span-3" data-viz="playlist">
+          <div class="viz viz-playlist" aria-hidden="true">
+            <div class="pl-top"><span class="pl-pos" data-tpl="Drill {n} of 3">Drill 1 of 3</span><span class="pl-break">Break</span></div>
+            <ol class="pl-list">
+              <li><i class="pl-dot"></i><b>Draw drill</b><span>Par 1.5s × 5</span><i class="pl-bar"></i></li>
+              <li><i class="pl-dot"></i><b>Reload drill</b><span>Par 2.5s × 5</span><i class="pl-bar"></i></li>
+              <li><i class="pl-dot"></i><b>Stage warm-up</b><span>Stage 60s</span><i class="pl-bar"></i></li>
+            </ol>
+          </div>
+          <h3 class="card-title">Playlists: one drill after another</h3>
+          <p class="card-text">Line up your saved Par and Stage drills. With auto-play each one ends on its last beep and the next starts after a break you set, so your hands stay on the gun. Or move on yourself with NEXT.</p>
+        </article>
+
+        <article class="card span-3" data-viz="share">
+          <div class="viz viz-share" aria-hidden="true">
+            <svg class="sh-qr" width="135" height="135"><use href="#qr-draw"/></svg>
+            <div class="sh-sheet">
+              <p class="sh-kicker">Shared drill</p>
+              <p class="sh-name" lang="en">Draw drill</p>
+              <p class="sh-meta">Par 1.5s × 5 · Random delay</p>
+              <p class="sh-btn">Add to my drills</p>
+            </div>
+          </div>
+          <h3 class="card-title">Share a drill as a link or QR code</h3>
+          <p class="card-text">Send a drill or a whole playlist to a training partner. The link itself is the drill: nothing is uploaded, there is no account, and your sensitivity stays with you. The code above is real: scan it, or <a href="/d#1.P1500x5i5000.R1000-4000.Draw_drill.3F68">open its link</a>, to add the Draw drill.</p>
         </article>
       </div>
     </div>
@@ -350,6 +377,14 @@
         <details>
           <summary>Can I use it for dry fire?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
           <div class="faq-a"><p>Yes. Par mode gives you a start beep and a par beep to beat, with repeat cycles and a rest between them, so it also works as an interval timer for dry-fire reps. A dry-fire click is quiet, so either raise the sensitivity until it registers or simply shoot against the par time.</p></div>
+        </details>
+        <details>
+          <summary>Can it run several drills in a row?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="faq-a"><p>Yes. Put your saved Par and Stage drills into a playlist and the app runs them one after another. With auto-play each drill ends on its last beep and the next one starts after a break of up to 120 seconds, with a countdown. With auto-play off, you end each drill with STOP and start the next with NEXT. Standard drills have no last beep to end on, so they can't go into a playlist.</p></div>
+        </details>
+        <details>
+          <summary>Can I share a drill with a training partner?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="faq-a"><p>Yes. Share a saved drill or a playlist as a link or a QR code. The drill's name and times are written into the link itself, so nothing is uploaded and nobody needs an account; your sensitivity is never part of it. On Android and iPhone the link opens the app, which shows what is in it before you add it.</p></div>
         </details>
         <details>
           <summary>Will a Bluetooth speaker throw off my times?<svg class="faq-ico" width="32" height="32" aria-hidden="true"><use href="#i-plus"/></svg></summary>

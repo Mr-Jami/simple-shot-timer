@@ -144,7 +144,8 @@ const DRILLS = [
 ];
 
 export const drillsTab = (on = 1) => `
-  <div class="thead"><div class="tt">${t('drills.manageTitle')}</div><div class="act">${icon('bookmark-add')}</div></div>
+  <div class="thead"><div class="tt">${t('drills.manageTitle')}</div><div class="act">${icon('add-link')}</div><div class="act">${icon('bookmark-add')}</div></div>
+  <div class="seg"><span class="on">${t('nav.drills')}</span><span>${t('playlists.title')}</span></div>
   <div class="list">${DRILLS.map(([t1, t2], i) => `
     <div class="tile drow${i === on ? ' on' : ''}"><div class="lead">${icon('bookmark-o', 'ic-bm')}${icon('check-circle', 'ic-check')}</div><div class="txt"><div class="t1">${t1}</div><div class="t2">${t2}</div></div><div class="trail">${icon('more')}</div></div>
     <div class="divider"></div>`).join('')}
