@@ -26,7 +26,7 @@
   // As in the app (DrillCode.maxLength). The app's tests read this file and
   // fail when the two, or the characters checked below, drift apart
   // (test/share_page_test.dart).
-  var MAX_LENGTH = 2000;
+  var MAX_LENGTH = 2900;
   // Set on the address this page falls back to when the app did not open,
   // so that it does not try a second time.
   var TRIED = 'o=1';

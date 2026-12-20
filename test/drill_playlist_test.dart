@@ -44,6 +44,64 @@ void main() {
       expect(decoded[1].breakSeconds, DrillPlaylist.defaultBreakSeconds);
     });
 
+    test(
+        'notes are stored with the playlist, and only where there are some '
+        '(#108)', () {
+      const playlists = [
+        DrillPlaylist(
+          id: 1,
+          name: 'Warm-up',
+          notes: 'Two targets at 7 m.\n\nDraw, two each.',
+          drillIds: [3],
+        ),
+        DrillPlaylist(id: 2, name: 'Plain'),
+      ];
+      final decoded =
+          DrillPlaylist.decodeList(DrillPlaylist.encodeList(playlists));
+      expect(decoded[0].notes, 'Two targets at 7 m.\n\nDraw, two each.');
+      expect(decoded[0].drillIds, [3]);
+      expect(decoded[1].notes, isEmpty);
+      // A playlist without notes is stored as it was before there were any.
+      expect(playlists[1].toMap().containsKey('notes'), isFalse);
+      expect(playlists[0].toMap()['notes'], playlists[0].notes);
+    });
+
+    test('a playlist stored before there were notes has none', () {
+      final decoded = DrillPlaylist.decodeList(jsonEncode([
+        {
+          'id': 1,
+          'name': 'Old',
+          'drill_ids': [1],
+          'auto_play': true
+        },
+        {'id': 2, 'name': 'Odd', 'notes': 7},
+        {'id': 3, 'name': 'Untidy', 'notes': '  a\r\nb \n'},
+      ]));
+      expect(decoded.map((p) => p.notes), ['', '', 'a\nb']);
+    });
+
+    test(
+        'notes are trimmed, break their lines one way and stop at 500 '
+        'characters', () {
+      expect(DrillPlaylist.normalizeNotes('  Setup \r\n two\rthree \n\n'),
+          'Setup \n two\nthree');
+      // What is typed in between stays as typed.
+      expect(
+          DrillPlaylist.normalizeNotes('a\n\n\n  - b   c'), 'a\n\n\n  - b   c');
+      expect(DrillPlaylist.normalizeNotes('   '), '');
+      expect(DrillPlaylist.normalizeNotes('a' * 600), 'a' * 500);
+      // Counted as a reader counts: a joined emoji is one character.
+      final family =
+          String.fromCharCodes([0x1F468, 0x200D, 0x1F469, 0x200D, 0x1F467]);
+      expect(DrillPlaylist.normalizeNotes(family * 501), family * 500);
+      // The cut does not leave a blank end.
+      expect(DrillPlaylist.normalizeNotes('${'a' * 499} bb'), 'a' * 499);
+      expect(
+        const DrillPlaylist(id: 1, name: 'A', notes: 'x').copyWith(notes: ''),
+        isA<DrillPlaylist>().having((p) => p.notes, 'notes', isEmpty),
+      );
+    });
+
     test('nothing stored, or a corrupt blob, is an empty list', () {
       expect(DrillPlaylist.decodeList(null), isEmpty);
       expect(DrillPlaylist.decodeList(''), isEmpty);

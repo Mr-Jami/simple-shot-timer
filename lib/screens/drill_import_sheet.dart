@@ -17,6 +17,7 @@ import '../providers/drill_import_provider.dart';
 import '../providers/drill_inbox_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../providers/settings_provider.dart';
+import '../widgets/labelled_text.dart';
 
 /// The preview of a shared drill or playlist (issue #92): what the code in
 /// the inbox holds, and one button that adds it. Until that button is
@@ -29,8 +30,9 @@ import '../providers/settings_provider.dart';
 /// after such a change the button that adds is off, so a tap on its way to
 /// the old content cannot add the new one unseen.
 ///
-/// The name comes from a stranger. It stands in a labelled field as plain
-/// text, never as the heading and never on a button, so it cannot pose as
+/// The name comes from a stranger, and so do the notes of a playlist (issue
+/// #108). Each stands in a labelled field as plain text ([LabelledText]),
+/// never as the heading and never on a button, so it cannot pose as
 /// something the app says.
 class DrillImportSheet extends ConsumerStatefulWidget {
   const DrillImportSheet({
@@ -244,8 +246,12 @@ class _Preview extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _NameField(
-            name: item.name,
+          child: LabelledText(
+            label: context.tr('import.nameLabel'),
+            text: item.name,
+            maxLines: 2,
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
             detail: shared.summary(context),
           ),
         ),
@@ -255,6 +261,19 @@ class _Preview extends ConsumerWidget {
               shrinkWrap: true,
               padding: const EdgeInsets.only(top: 4),
               children: [
+                // In the part that scrolls, so the button that adds stays
+                // in view. Long ones open on a tap: the drills under
+                // them start where they can be seen.
+                if (shared.notes.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                    child: LabelledText(
+                      label: context.tr('playlists.notes'),
+                      text: shared.notes,
+                      maxLines: 6,
+                      opens: true,
+                    ),
+                  ),
                 for (final (i, drill) in shared.drills.indexed)
                   ListTile(
                     dense: true,
@@ -312,49 +331,6 @@ class _Preview extends ConsumerWidget {
         else
           const SizedBox(height: 12),
       ],
-    );
-  }
-}
-
-/// The shared name, set apart as what it is: a field with its label.
-class _NameField extends StatelessWidget {
-  const _NameField({required this.name, required this.detail});
-
-  final String name;
-  final String detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outline),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr('import.nameLabel'),
-              style: theme.textTheme.labelMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            Text(detail, style: theme.textTheme.bodyMedium),
-          ],
-        ),
-      ),
     );
   }
 }

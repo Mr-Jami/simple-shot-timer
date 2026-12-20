@@ -6,13 +6,14 @@ import 'package:flutter/material.dart';
 
 import '../i18n/app_localizations.dart';
 
-/// Asks [title] with [body]; true only when the user picks [confirmLabel].
-/// The other button says [cancelLabel], or Cancel. Unless [dismissible], a
-/// tap outside or Back does nothing: the user has to pick a button.
+/// Asks [title], with [body] under it where the question needs more words;
+/// true only when the user picks [confirmLabel]. The other button says
+/// [cancelLabel], or Cancel. Unless [dismissible], a tap outside or Back
+/// does nothing: the user has to pick a button.
 Future<bool> confirmDialog(
   BuildContext context, {
   required String title,
-  required String body,
+  String? body,
   required String confirmLabel,
   String? cancelLabel,
   bool dismissible = true,
@@ -24,7 +25,7 @@ Future<bool> confirmDialog(
       canPop: dismissible,
       child: AlertDialog(
         title: Text(title),
-        content: Text(body),
+        content: body == null ? null : Text(body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

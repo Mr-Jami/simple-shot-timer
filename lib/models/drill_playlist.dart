@@ -20,6 +20,7 @@ class DrillPlaylist {
   const DrillPlaylist({
     required this.id,
     required this.name,
+    this.notes = '',
     this.drillIds = const [],
     this.autoPlay = true,
     this.breakSeconds = defaultBreakSeconds,
@@ -27,20 +28,22 @@ class DrillPlaylist {
 
   /// Throws [FormatException] on a missing id or blank name; [decodeList]
   /// turns that into "skip this entry". Everything else falls back: entries
-  /// of the drill list that are not ids are dropped, and a break outside the
-  /// range is pulled into it.
+  /// of the drill list that are not ids are dropped, a break outside the
+  /// range is pulled into it, and notes that are no text are none.
   factory DrillPlaylist.fromMap(Map<String, Object?> map) {
     final id = map['id'];
     if (id is! int) throw const FormatException('playlist without id');
     final rawName = map['name'];
     final name = CustomDrill.normalizeName(rawName is String ? rawName : '');
     if (name.isEmpty) throw const FormatException('playlist without name');
+    final notes = map['notes'];
     final rawIds = map['drill_ids'];
     final autoPlay = map['auto_play'];
     final breakSeconds = map['break_seconds'];
     return DrillPlaylist(
       id: id,
       name: name,
+      notes: notes is String ? normalizeNotes(notes) : '',
       drillIds: [
         if (rawIds is List) ...rawIds.whereType<int>().take(maxDrills),
       ],
@@ -58,10 +61,31 @@ class DrillPlaylist {
   static const int maxBreakSeconds = 120;
   static const int defaultBreakSeconds = 10;
 
+  /// Most characters the notes hold, counted as a reader counts them: a
+  /// letter with its accent or a joined emoji is one, and so is a line
+  /// break.
+  static const int maxNotesLength = 500;
+
+  /// [raw] as notes are stored: line breaks written the one way, nothing
+  /// blank at either end, and no longer than [maxNotesLength]. What the
+  /// user typed in between is left alone.
+  static String normalizeNotes(String raw) => raw
+      .replaceAll(RegExp(r'\r\n?'), '\n')
+      .trim()
+      .characters
+      .take(maxNotesLength)
+      .toString()
+      .trimRight();
+
   /// Stable identity, assigned by the notifier as max(existing ids) + 1 and
   /// never shown to the user.
   final int id;
   final String name;
+
+  /// What the playlist is for and how to shoot it, in the user's own words
+  /// (issue #108): a few lines of plain text, written as
+  /// [normalizeNotes] leaves them. Empty for none.
+  final String notes;
 
   /// [CustomDrill.id]s in the order they run. The same drill may appear more
   /// than once, e.g. a warm-up at the start and at the end.
@@ -80,6 +104,7 @@ class DrillPlaylist {
 
   DrillPlaylist copyWith({
     String? name,
+    String? notes,
     List<int>? drillIds,
     bool? autoPlay,
     int? breakSeconds,
@@ -87,6 +112,7 @@ class DrillPlaylist {
       DrillPlaylist(
         id: id,
         name: name ?? this.name,
+        notes: notes ?? this.notes,
         drillIds: drillIds ?? this.drillIds,
         autoPlay: autoPlay ?? this.autoPlay,
         breakSeconds: breakSeconds ?? this.breakSeconds,
@@ -110,6 +136,9 @@ class DrillPlaylist {
   Map<String, Object?> toMap() => {
         'id': id,
         'name': name,
+        // Left out while there are none, so a playlist without notes is
+        // stored as it always was.
+        if (notes.isNotEmpty) 'notes': notes,
         'drill_ids': drillIds,
         'auto_play': autoPlay,
         'break_seconds': breakSeconds,

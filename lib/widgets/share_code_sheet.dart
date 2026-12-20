@@ -6,11 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../i18n/app_localizations.dart';
+import 'labelled_text.dart';
 import 'qr_code_view.dart';
 
 /// Shows a drill or a playlist ready to hand on (issue #92): its link as a
 /// QR code for the phone next to this one, a button that opens the system's
 /// share sheet with the link, and one that copies it.
+///
+/// [notes] are the notes that go out with a playlist (issue #108), as the
+/// receiver gets them. The sheet shows their first lines, so that nobody
+/// sends words they meant to keep, and says that the link holds them.
 ///
 /// [onShare] gets the place of the button it was tapped on, which a tablet
 /// needs to hang its share sheet on.
@@ -21,6 +26,7 @@ Future<void> showShareCodeSheet(
   required String summary,
   required String link,
   required Future<void> Function(Rect origin) onShare,
+  String notes = '',
 }) =>
     showModalBottomSheet<void>(
       context: context,
@@ -30,6 +36,7 @@ Future<void> showShareCodeSheet(
         title: title,
         name: name,
         summary: summary,
+        notes: notes,
         link: link,
         onShare: onShare,
       ),
@@ -40,6 +47,7 @@ class _ShareCodeSheet extends StatefulWidget {
     required this.title,
     required this.name,
     required this.summary,
+    required this.notes,
     required this.link,
     required this.onShare,
   });
@@ -47,6 +55,7 @@ class _ShareCodeSheet extends StatefulWidget {
   final String title;
   final String name;
   final String summary;
+  final String notes;
   final String link;
   final Future<void> Function(Rect origin) onShare;
 
@@ -108,9 +117,19 @@ class _ShareCodeSheetState extends State<_ShareCodeSheet> {
               ),
               const SizedBox(height: 2),
               Text(widget.summary, textAlign: TextAlign.center, style: muted),
+              if (widget.notes.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                LabelledText(
+                  label: context.tr('playlists.notes'),
+                  text: widget.notes,
+                  maxLines: 3,
+                ),
+              ],
               const SizedBox(height: 16),
               Text(
-                context.tr('share.note'),
+                context.tr(
+                  widget.notes.isEmpty ? 'share.note' : 'share.noteWithNotes',
+                ),
                 textAlign: TextAlign.center,
                 style: muted,
               ),

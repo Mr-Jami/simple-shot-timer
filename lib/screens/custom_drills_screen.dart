@@ -10,6 +10,7 @@ import '../models/custom_drill.dart';
 import '../providers/custom_drills_provider.dart';
 import '../widgets/drill_tile.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/hold_to_move_list.dart';
 import '../widgets/tab_header.dart';
 import 'custom_drill_flows.dart';
 import 'drill_playlist_flows.dart';
@@ -109,7 +110,8 @@ class CustomDrillsScreen extends ConsumerWidget {
 }
 
 /// Tap a saved drill to apply it; rename, overwrite with the current
-/// settings, share or delete it from its menu.
+/// settings, share or delete it from its menu; hold it to move it to
+/// another place in the list (issue #108).
 class _DrillsList extends ConsumerWidget {
   const _DrillsList();
 
@@ -126,18 +128,22 @@ class _DrillsList extends ConsumerWidget {
         onAction: () => saveCurrentDrill(context, ref),
       );
     }
-    return ListView.separated(
+    return HoldToMoveList(
       itemCount: drills.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      onMove: ref.read(customDrillsProvider.notifier).move,
       itemBuilder: (context, index) {
         final d = drills[index];
-        return DrillTile(
-          drill: d,
-          active: d.id == activeId,
-          onTap: () => applyDrill(context, ref, d),
-          trailing: PopupMenuButton<_DrillAction>(
-            onSelected: (action) => _run(context, ref, d, action),
-            itemBuilder: (_) => _menuItems(context),
+        return HoldToMoveRow(
+          key: ValueKey(d.id),
+          index: index,
+          child: DrillTile(
+            drill: d,
+            active: d.id == activeId,
+            onTap: () => applyDrill(context, ref, d),
+            trailing: PopupMenuButton<_DrillAction>(
+              onSelected: (action) => _run(context, ref, d, action),
+              itemBuilder: (_) => _menuItems(context),
+            ),
           ),
         );
       },

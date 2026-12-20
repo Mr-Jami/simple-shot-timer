@@ -824,6 +824,41 @@ void main() {
       });
     });
 
+    test(
+        'and plays on when its notes change, or the lists it is in are put '
+        'in another order (#108)', () {
+      fakeAsync((async) {
+        final h = playing(async);
+        final playlists = h.container.read(drillPlaylistsProvider.notifier);
+        final drills = h.container.read(customDrillsProvider.notifier);
+
+        playlists.setNotes(1, 'Two targets at 7 m.');
+        async.flushMicrotasks();
+        expect(h.session, isNotNull);
+
+        playlists.add('Other');
+        async.flushMicrotasks();
+        playlists.move(0, 1);
+        async.flushMicrotasks();
+        expect(
+          h.container.read(drillPlaylistsProvider).map((p) => p.name),
+          ['Other', 'Routine'],
+        );
+        expect(h.session, isNotNull);
+
+        drills.move(0, 3);
+        async.flushMicrotasks();
+        expect(
+          h.container.read(customDrillsProvider).map((d) => d.name),
+          ['B', 'C', 'Standard', 'A'],
+        );
+        expect(h.session, isNotNull);
+        expect(h.session!.index, 0);
+        expect(h.session!.steps.map((s) => s.name), ['A', 'B', 'C']);
+        expect(h.loaded, _a);
+      });
+    });
+
     test('auto-play switched off during a break calls the break off', () {
       fakeAsync((async) {
         final h = _Player(prefs)..seed(async);

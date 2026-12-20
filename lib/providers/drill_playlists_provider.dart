@@ -8,12 +8,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/custom_drill.dart';
 import '../models/drill_playlist.dart';
+import '../utils/reorder.dart';
 import 'providers.dart';
 
-/// Playlists of saved drills in creation order (issue #89). State is updated
-/// before the prefs write completes, as in `CustomDrillsNotifier`. That
-/// notifier calls [removeDrill] when a drill is deleted, so the drill
-/// leaves every playlist with it.
+/// Playlists of saved drills (issue #89), in the order the user has put
+/// them in: a new one goes to the end, and [move] takes one elsewhere
+/// (issue #108). State is updated before the prefs write completes, as in
+/// `CustomDrillsNotifier`. That notifier calls [removeDrill] when a drill
+/// is deleted, so the drill leaves every playlist with it.
 class DrillPlaylistsNotifier extends Notifier<List<DrillPlaylist>> {
   @override
   List<DrillPlaylist> build() =>
@@ -51,11 +53,12 @@ class DrillPlaylistsNotifier extends Notifier<List<DrillPlaylist>> {
     return playlist;
   }
 
-  /// Appends a playlist that has its drills and settings from the start,
-  /// in one write: an imported one (issue #92). The drills behind
+  /// Appends a playlist that has its notes, drills and settings from the
+  /// start, in one write: an imported one (issue #92). The drills behind
   /// [drillIds] are saved by then.
   Future<DrillPlaylist> addFilled({
     required String name,
+    required String notes,
     required List<int> drillIds,
     required bool autoPlay,
     required int breakSeconds,
@@ -63,6 +66,7 @@ class DrillPlaylistsNotifier extends Notifier<List<DrillPlaylist>> {
     final playlist = DrillPlaylist(
       id: _nextId,
       name: name,
+      notes: DrillPlaylist.normalizeNotes(notes),
       drillIds: [...drillIds.take(DrillPlaylist.maxDrills)],
       autoPlay: autoPlay,
       breakSeconds: breakSeconds.clamp(0, DrillPlaylist.maxBreakSeconds),
@@ -77,10 +81,24 @@ class DrillPlaylistsNotifier extends Notifier<List<DrillPlaylist>> {
     await _update(id, (p) => p.copyWith(name: normalized));
   }
 
+  /// Stores [notes] as the playlist's notes ([DrillPlaylist.normalizeNotes]);
+  /// empty ones take the notes away (issue #108).
+  Future<void> setNotes(int id, String notes) => _update(
+        id,
+        (p) => p.copyWith(notes: DrillPlaylist.normalizeNotes(notes)),
+      );
+
   Future<void> delete(int id) => _persist([
         for (final p in state)
           if (p.id != id) p
       ]);
+
+  /// Moves the playlist at [from] to [to], the position it has afterwards
+  /// (issue #108). Nothing is written when that changes nothing.
+  Future<void> move(int from, int to) async {
+    final next = moved(state, from, to);
+    if (!identical(next, state)) await _persist(next);
+  }
 
   Future<void> setAutoPlay(int id, bool autoPlay) =>
       _update(id, (p) => p.copyWith(autoPlay: autoPlay));
@@ -107,12 +125,8 @@ class DrillPlaylistsNotifier extends Notifier<List<DrillPlaylist>> {
       });
 
   /// Moves the entry at [from] to [to], the position it has afterwards.
-  Future<void> moveDrill(int id, int from, int to) => _update(id, (p) {
-        final ids = [...p.drillIds];
-        if (from < 0 || from >= ids.length) return p;
-        ids.insert(to.clamp(0, ids.length - 1), ids.removeAt(from));
-        return p.copyWith(drillIds: ids);
-      });
+  Future<void> moveDrill(int id, int from, int to) =>
+      _update(id, (p) => p.copyWith(drillIds: moved(p.drillIds, from, to)));
 
   /// Takes a deleted drill out of every playlist. Nothing is written when
   /// no playlist had it.

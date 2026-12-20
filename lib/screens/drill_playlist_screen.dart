@@ -13,6 +13,8 @@ import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../utils/own_page.dart';
 import '../utils/slider_units.dart';
+import '../widgets/collapsible_text.dart';
+import '../widgets/hold_to_move_list.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/settings_slider.dart';
 import '../widgets/settings_widgets.dart';
@@ -23,8 +25,10 @@ enum _PlaylistAction { rename, share, delete }
 
 const _breakUnit = ScaledIntUnit(suffix: 's');
 
-/// One playlist (issue #89): how it moves from drill to drill, its drills in
-/// order, and PLAY. Every change is saved as it is made, like a setting.
+/// One playlist (issue #89): what its user wrote about it (issue #108), how
+/// it moves from drill to drill, its drills in order, and PLAY. Every
+/// change is saved as it is made, like a setting; only the notes are
+/// written on a page of their own that has a Save.
 class DrillPlaylistScreen extends ConsumerWidget {
   const DrillPlaylistScreen({super.key, required this.playlistId});
 
@@ -81,13 +85,14 @@ class DrillPlaylistScreen extends ConsumerWidget {
         child: Column(
           children: [
             Expanded(
-              child: ReorderableListView.builder(
-                // Dragged by its handle only, so the row can scroll the
-                // list and its remove button stays a plain tap.
-                buildDefaultDragHandles: false,
+              child: HoldToMoveList(
                 header: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _NotesSection(
+                      notes: playlist.notes,
+                      onEdit: () => editPlaylistNotes(context, ref, playlist),
+                    ),
                     SwitchListTile(
                       title: Text(context.tr('playlists.autoPlay')),
                       subtitle: Text(context.tr(
@@ -158,15 +163,7 @@ class DrillPlaylistScreen extends ConsumerWidget {
                   drill: byId[ids[index]],
                   onRemove: () => notifier.removeDrillAt(playlistId, index),
                 ),
-                // Flutter counts the target with the dragged row still in
-                // the list.
-                onReorder: (from, to) => notifier.moveDrill(
-                  playlistId,
-                  from,
-                  to > from ? to - 1 : to,
-                ),
-                // Room to drag a drill below the last one.
-                footer: const SizedBox(height: 16),
+                onMove: (from, to) => notifier.moveDrill(playlistId, from, to),
               ),
             ),
             Padding(
@@ -186,8 +183,68 @@ class DrillPlaylistScreen extends ConsumerWidget {
   }
 }
 
+/// The playlist's notes at the top of its page: the text under its
+/// heading, with the button that opens it for writing, or one quiet button
+/// that adds some while there are none. Long notes show their first lines
+/// and open in place, so the drills stay on the first screen.
+///
+/// The text is shown, not a field: a tap on it brings up no keyboard, and
+/// a link in it is only text.
+class _NotesSection extends StatelessWidget {
+  const _NotesSection({required this.notes, required this.onEdit});
+
+  final String notes;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    if (notes.isEmpty) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, top: 4),
+          child: TextButton.icon(
+            icon: const Icon(Icons.add),
+            label: Text(context.tr('playlists.addNotes')),
+            onPressed: onEdit,
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Laid out as the Drills heading with its button further down.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: SettingsSection(context.tr('playlists.notes'))),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: TextButton.icon(
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(context.tr('common.edit')),
+                onPressed: onEdit,
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: CollapsibleText(
+            text: notes,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// One drill of the playlist: its place, name and summary, a button that
-/// takes it out and the handle that moves it.
+/// takes it out and the handle that moves it. Holding the row moves it as
+/// well (issue #108); the handle does so without the wait, and shows that
+/// the drills can be moved.
 class _EntryRow extends StatelessWidget {
   const _EntryRow({
     super.key,
@@ -206,55 +263,41 @@ class _EntryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final drill = this.drill;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ListTile(
-          contentPadding: const EdgeInsetsDirectional.only(start: 16),
-          leading: SizedBox(
-            width: 24,
-            child: Text(
-              '${index + 1}',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+    return HoldToMoveRow(
+      index: index,
+      handle: true,
+      child: ListTile(
+        contentPadding: const EdgeInsetsDirectional.only(start: 16),
+        leading: SizedBox(
+          width: 24,
+          child: Text(
+            '${index + 1}',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          title: Text(
-            drill?.name ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: drill == null
-              ? null
-              : Text(
-                  drill.config.hasLastBeep
-                      ? drill.config.summary(context)
-                      : context.tr('playlists.skipped'),
-                ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: context.tr('playlists.removeDrill'),
-                icon: const Icon(Icons.remove_circle_outline),
-                onPressed: onRemove,
-              ),
-              ReorderableDragStartListener(
-                index: index,
-                child: const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Icon(Icons.drag_handle),
-                ),
-              ),
-            ],
-          ),
         ),
-        const Divider(height: 1),
-      ],
+        title: Text(
+          drill?.name ?? '',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: drill == null
+            ? null
+            : Text(
+                drill.config.hasLastBeep
+                    ? drill.config.summary(context)
+                    : context.tr('playlists.skipped'),
+              ),
+        trailing: IconButton(
+          tooltip: context.tr('playlists.removeDrill'),
+          icon: const Icon(Icons.remove_circle_outline),
+          onPressed: onRemove,
+        ),
+      ),
     );
   }
 }
