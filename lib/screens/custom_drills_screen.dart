@@ -17,7 +17,7 @@ import 'drill_playlist_flows.dart';
 import 'drill_playlists_view.dart';
 import 'drill_share_flows.dart';
 
-enum _DrillAction { apply, rename, overwrite, share, delete }
+enum _DrillAction { apply, edit, share, delete }
 
 /// The two sides of the Drills tab.
 enum DrillsSection { drills, playlists }
@@ -56,9 +56,9 @@ class CustomDrillsScreen extends ConsumerWidget {
               ),
               if (onDrills)
                 IconButton(
-                  tooltip: context.tr('drills.saveCurrent'),
-                  icon: const Icon(Icons.bookmark_add_outlined),
-                  onPressed: () => saveCurrentDrill(context, ref),
+                  tooltip: context.tr('drills.new'),
+                  icon: const Icon(Icons.add),
+                  onPressed: () => createDrill(context, ref),
                 )
               else
                 IconButton(
@@ -109,9 +109,8 @@ class CustomDrillsScreen extends ConsumerWidget {
   }
 }
 
-/// Tap a saved drill to apply it; rename, overwrite with the current
-/// settings, share or delete it from its menu; hold it to move it to
-/// another place in the list (issue #108).
+/// Tap a saved drill to apply it; edit, share or delete it from its menu;
+/// hold it to move it to another place in the list (issue #108).
 class _DrillsList extends ConsumerWidget {
   const _DrillsList();
 
@@ -123,9 +122,9 @@ class _DrillsList extends ConsumerWidget {
       return EmptyState(
         icon: Icons.bookmarks_outlined,
         message: context.tr('drills.empty'),
-        actionIcon: Icons.bookmark_add_outlined,
-        actionLabel: context.tr('drills.saveCurrent'),
-        onAction: () => saveCurrentDrill(context, ref),
+        actionIcon: Icons.add,
+        actionLabel: context.tr('drills.new'),
+        onAction: () => createDrill(context, ref),
       );
     }
     return HoldToMoveList(
@@ -159,8 +158,7 @@ Future<void> _run(
 ) =>
     switch (action) {
       _DrillAction.apply => applyDrill(context, ref, drill),
-      _DrillAction.rename => renameDrill(context, ref, drill),
-      _DrillAction.overwrite => overwriteDrill(context, ref, drill),
+      _DrillAction.edit => editDrill(context, ref, drill),
       _DrillAction.share => shareDrill(context, ref, drill),
       _DrillAction.delete => deleteDrill(context, ref, drill),
     };
@@ -171,12 +169,8 @@ List<PopupMenuEntry<_DrillAction>> _menuItems(BuildContext context) => [
         child: Text(context.tr('common.apply')),
       ),
       PopupMenuItem(
-        value: _DrillAction.rename,
-        child: Text(context.tr('common.rename')),
-      ),
-      PopupMenuItem(
-        value: _DrillAction.overwrite,
-        child: Text(context.tr('drills.overwriteCurrent')),
+        value: _DrillAction.edit,
+        child: Text(context.tr('common.edit')),
       ),
       PopupMenuItem(
         value: _DrillAction.share,

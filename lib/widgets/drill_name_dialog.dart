@@ -8,16 +8,18 @@ import 'package:flutter/services.dart';
 import '../i18n/app_localizations.dart';
 import '../models/custom_drill.dart';
 
-/// Prompts for the name of a drill, or of a playlist of drills: both follow
-/// the same rules. Resolves to the normalized name, or null when cancelled.
-/// [fieldLabel] names the text field and defaults to "Drill name".
-/// [validate] receives the normalized candidate and returns an error to
-/// show inline (which also disables confirm), or null if it's fine.
+/// Prompts for a name that follows the rules of a drill's name
+/// ([CustomDrill.normalizeName], [CustomDrill.maxNameLength]): the name of a
+/// playlist of drills. A drill itself is named in the drill editor (issue
+/// #107). Resolves to the normalized name, or null when cancelled.
+/// [fieldLabel] names the text field. [validate] receives the normalized
+/// candidate and returns an error to show inline (which also disables
+/// confirm), or null if it's fine.
 Future<String?> showDrillNameDialog(
   BuildContext context, {
   required String title,
   required String confirmLabel,
-  String? fieldLabel,
+  required String fieldLabel,
   String initial = '',
   String? Function(String normalized)? validate,
 }) =>
@@ -46,7 +48,7 @@ class _DrillNameDialog extends StatefulWidget {
 
   final String title;
   final String confirmLabel;
-  final String? fieldLabel;
+  final String fieldLabel;
   final String initial;
   final String? Function(String normalized)? validate;
 
@@ -100,7 +102,7 @@ class _DrillNameDialogState extends State<_DrillNameDialog> {
           LengthLimitingTextInputFormatter(CustomDrill.maxNameLength),
         ],
         decoration: InputDecoration(
-          labelText: widget.fieldLabel ?? context.tr('drills.nameLabel'),
+          labelText: widget.fieldLabel,
           errorText: _error,
         ),
         onSubmitted: (_) => _confirm(),

@@ -27,7 +27,8 @@ class SettingsSection extends StatelessWidget {
 }
 
 /// One control style for every "pick one of a few" setting: a row of choice
-/// chips. [labelOf] names each value; [current] is the selected one.
+/// chips. [labelOf] names each value; [current] is the selected one. A value
+/// that [isEnabled] turns down is shown greyed out and can't be picked.
 class EnumChoice<T> extends StatelessWidget {
   const EnumChoice({
     super.key,
@@ -35,12 +36,16 @@ class EnumChoice<T> extends StatelessWidget {
     required this.current,
     required this.labelOf,
     required this.onChanged,
+    this.isEnabled,
   });
 
   final List<T> values;
   final T current;
   final String Function(T) labelOf;
   final ValueChanged<T> onChanged;
+
+  /// Null where every value can be picked.
+  final bool Function(T)? isEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +59,8 @@ class EnumChoice<T> extends StatelessWidget {
             ChoiceChip(
               label: Text(labelOf(v)),
               selected: v == current,
-              onSelected: (_) => onChanged(v),
+              onSelected:
+                  (isEnabled?.call(v) ?? true) ? (_) => onChanged(v) : null,
             ),
         ],
       ),

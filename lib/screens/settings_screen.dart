@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../i18n/app_localizations.dart';
 import '../models/app_settings.dart';
+import '../models/drill_config.dart';
 import '../models/enums.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
@@ -18,13 +19,11 @@ import '../providers/video_providers.dart';
 import '../services/export_service.dart';
 import '../utils/legal.dart';
 import '../utils/slider_units.dart';
+import '../widgets/drill_controls.dart';
 import '../widgets/settings_slider.dart';
 import '../widgets/settings_widgets.dart';
 import '../widgets/tab_header.dart';
 import 'detection_settings_screen.dart';
-
-/// Duration sliders magnetically settle on half-second multiples (issue #14).
-const _kDurationMagnetMs = 500;
 
 /// Subtitle of the "Shot detection" row, so the values that matter are
 /// visible without opening the page.
@@ -40,8 +39,9 @@ String _detectionSummary(BuildContext context, AppSettings s) =>
           });
 
 /// Range-day settings: what changes between drills and sessions. Calibration
-/// lives one level down in [DetectionSettingsScreen]; saved drills are
-/// reached from the Home app bar.
+/// lives one level down in [DetectionSettingsScreen]; saved drills have a
+/// tab of their own. The drill controls at the top are [DrillControls], the
+/// ones the drill editor shows too (issue #107).
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -60,119 +60,10 @@ class SettingsScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 8),
               children: [
-                SettingsSection(context.tr('settings.section.drillMode')),
-                EnumChoice<DrillMode>(
-                  values: DrillMode.values,
-                  current: s.drillMode,
-                  labelOf: (m) => m.labelFor(context),
-                  onChanged: (m) =>
-                      notifier.update((c) => c.copyWith(drillMode: m)),
+                DrillControls(
+                  config: DrillConfig.fromSettings(s),
+                  onChange: notifier.updateDrill,
                 ),
-                SettingsSection(context.tr('settings.section.startDelay')),
-                EnumChoice<DelayMode>(
-                  values: DelayMode.values,
-                  current: s.delayMode,
-                  labelOf: (m) => m.labelFor(context),
-                  onChanged: (m) =>
-                      notifier.update((c) => c.copyWith(delayMode: m)),
-                ),
-                if (s.delayMode == DelayMode.fixed)
-                  SettingsIntSlider(
-                    label: context.tr('settings.fixedDelay'),
-                    value: s.fixedDelayMs,
-                    min: 0,
-                    max: AppSettings.delayMaxMs,
-                    step: AppSettings.durationStepMs,
-                    unit: secondsFromMsUnit,
-                    magnet: _kDurationMagnetMs,
-                    onChanged: (v) =>
-                        notifier.update((c) => c.copyWith(fixedDelayMs: v)),
-                  ),
-                if (s.delayMode == DelayMode.random) ...[
-                  SettingsIntSlider(
-                    label: context.tr('settings.randomMin'),
-                    value: s.randomDelayMinMs,
-                    min: 0,
-                    max: AppSettings.delayMaxMs,
-                    step: AppSettings.durationStepMs,
-                    unit: secondsFromMsUnit,
-                    magnet: _kDurationMagnetMs,
-                    onChanged: (v) {
-                      final max =
-                          v > s.randomDelayMaxMs ? v : s.randomDelayMaxMs;
-                      notifier.update((c) => c.copyWith(
-                          randomDelayMinMs: v, randomDelayMaxMs: max));
-                    },
-                  ),
-                  SettingsIntSlider(
-                    label: context.tr('settings.randomMax'),
-                    value: s.randomDelayMaxMs,
-                    min: 0,
-                    max: AppSettings.delayMaxMs,
-                    step: AppSettings.durationStepMs,
-                    unit: secondsFromMsUnit,
-                    magnet: _kDurationMagnetMs,
-                    onChanged: (v) {
-                      final min =
-                          v < s.randomDelayMinMs ? v : s.randomDelayMinMs;
-                      notifier.update((c) => c.copyWith(
-                          randomDelayMaxMs: v, randomDelayMinMs: min));
-                    },
-                  ),
-                ],
-                if (s.drillMode == DrillMode.par) ...[
-                  SettingsSection(context.tr('settings.section.parTime')),
-                  SettingsIntSlider(
-                    label: context.tr('settings.parDuration'),
-                    value: s.parDurationMs,
-                    min: AppSettings.parDurationMinMs,
-                    max: AppSettings.parDurationMaxMs,
-                    step: AppSettings.durationStepMs,
-                    unit: secondsFromMsUnit,
-                    magnet: _kDurationMagnetMs,
-                    onChanged: (v) =>
-                        notifier.update((c) => c.copyWith(parDurationMs: v)),
-                  ),
-                  SettingsIntSlider(
-                    label: context.tr('settings.parRepeatCount'),
-                    value: s.parRepeatCount,
-                    min: AppSettings.parRepeatMin,
-                    max: AppSettings.parRepeatMax,
-                    step: 1,
-                    unit: countUnit,
-                    display: (v) => v == 1
-                        ? context.tr('settings.parBeepSingle')
-                        : context
-                            .tr('settings.parBeepMany', args: {'count': v}),
-                    onChanged: (v) =>
-                        notifier.update((c) => c.copyWith(parRepeatCount: v)),
-                  ),
-                  if (s.parRepeatCount > 1)
-                    SettingsIntSlider(
-                      label: context.tr('settings.parInterval'),
-                      value: s.parIntervalMs,
-                      min: 0,
-                      max: AppSettings.parIntervalMaxMs,
-                      step: AppSettings.durationStepMs,
-                      unit: secondsFromMsUnit,
-                      magnet: _kDurationMagnetMs,
-                      onChanged: (v) =>
-                          notifier.update((c) => c.copyWith(parIntervalMs: v)),
-                    ),
-                ],
-                if (s.drillMode == DrillMode.stage) ...[
-                  SettingsSection(context.tr('settings.section.stage')),
-                  SettingsIntSlider(
-                    label: context.tr('settings.stageDuration'),
-                    value: s.stageDurationMs,
-                    min: AppSettings.stageDurationMinMs,
-                    max: AppSettings.stageDurationMaxMs,
-                    step: AppSettings.stageDurationStepMs,
-                    unit: wholeSecondsFromMsUnit,
-                    onChanged: (v) =>
-                        notifier.update((c) => c.copyWith(stageDurationMs: v)),
-                  ),
-                ],
                 SettingsSection(context.tr('settings.section.beep')),
                 SettingsDoubleSlider(
                   label: context.tr('settings.volume'),

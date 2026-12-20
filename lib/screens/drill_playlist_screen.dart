@@ -327,14 +327,49 @@ Future<void> _showAddDrills(BuildContext context, int playlistId) =>
 
 /// The saved drills, each tap adding one to the end of the playlist. The
 /// sheet stays open, so several drills, or the same one twice, go in one
-/// visit.
-class _AddDrillsSheet extends ConsumerWidget {
+/// visit. Above them is the row that makes a new drill and adds it (issue
+/// #107), for a drill that is not saved yet.
+class _AddDrillsSheet extends ConsumerStatefulWidget {
   const _AddDrillsSheet({required this.playlistId});
 
   final int playlistId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AddDrillsSheet> createState() => _AddDrillsSheetState();
+}
+
+class _AddDrillsSheetState extends ConsumerState<_AddDrillsSheet> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// The New drill row. A drill made there is saved at the end of the
+  /// drills, which is out of sight in a list of any length, so the list
+  /// goes there: the row with its count is what says the drill was added.
+  Future<void> _newDrill() async {
+    final drill = await createDrillInPlaylist(context, ref, widget.playlistId);
+    if (drill == null) return;
+    // A list knows its full length only once its last rows are laid out.
+    // Until then it goes by an estimate, and a move to the end can stop
+    // short of it: look again after each one.
+    for (var moves = 0; moves < 4; moves++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_scroll.hasClients) return;
+      final end = _scroll.position.maxScrollExtent;
+      if (_scroll.position.pixels >= end) return;
+      // Not animated: the sheet is just coming back into view from under
+      // the editor, and shows the place it is at.
+      _scroll.jumpTo(end);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final playlistId = widget.playlistId;
     final playlist = ref.watch(drillPlaylistProvider(playlistId));
     if (playlist == null) return const SizedBox.shrink();
     final drills = ref.watch(customDrillsProvider);
@@ -367,8 +402,18 @@ class _AddDrillsSheet extends ConsumerWidget {
               ),
             Flexible(
               child: ListView(
+                controller: _scroll,
                 shrinkWrap: true,
                 children: [
+                  ListTile(
+                    enabled: !playlist.isFull,
+                    leading: const Icon(Icons.add),
+                    title: Text(
+                      context.tr('drills.new'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    onTap: _newDrill,
+                  ),
                   for (final d in drills)
                     _AddDrillTile(
                       drill: d,

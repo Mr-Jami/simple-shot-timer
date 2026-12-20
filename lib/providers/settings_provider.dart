@@ -25,6 +25,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
   /// (issue #24).
   Future<void> applyDrill(DrillConfig config) => update(config.applyTo);
 
+  /// What a drill control of the Settings tab does: [change] gets the drill
+  /// as the settings have it now, and its answer is stored. Every other
+  /// setting keeps its value.
+  Future<void> updateDrill(DrillConfigChange change) =>
+      update((s) => change(DrillConfig.fromSettings(s)).applyTo(s));
+
   /// "Reset settings only": defaults again, custom drills kept.
   Future<void> reset() async {
     await ref.read(settingsServiceProvider).reset();

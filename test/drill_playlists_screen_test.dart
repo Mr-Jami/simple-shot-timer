@@ -396,12 +396,12 @@ void main() {
       Offset(0, row * 1.2),
     );
     expect(names(), ['Free fire', 'Long stage', 'Bill Drill', 'Dot drill']);
-    expect(find.text('Rename'), findsNothing);
+    expect(find.text('Edit'), findsNothing);
     expect(find.text('Show menu'), findsNothing);
     // A tap on it still opens the menu.
     await tester.tap(find.byTooltip('Show menu').first);
     await tester.pumpAndSettle();
-    expect(find.text('Rename'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
   });
 
   testWidgets(

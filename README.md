@@ -16,10 +16,14 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   by distinct start/end beeps), and Stage (long single-window timer up
   to 200s for scenario practice).
 - **Start delay** — Instant, fixed, or random within a min/max range.
-- **Saved drills** — Save the current drill (mode, start delay, par/stage
-  timing and the detection sensitivity) under a name. On the Drills tab,
-  tap a drill to apply it; its menu renames, overwrites, shares or deletes
-  it. Hold a drill and move it to put the list in your own order.
+- **Saved drills** — Make a drill on the Drills tab: **New drill** opens
+  an editor for its name, mode, start delay, par/stage timing and
+  detection sensitivity. It starts from the current settings and leaves
+  them as they are, so the timer runs what it ran before. Tap a drill to
+  apply it; its menu edits, shares or deletes it. The editor of a saved
+  drill can take over the current settings, which is how a sensitivity
+  found by Auto-configure gets into a drill. Hold a drill and move it to
+  put the list in your own order.
 - **Playlists** — Line up saved Par and Stage drills and run them one
   after another. With auto-play a drill ends after its last beep and the
   next one starts after a break you set (0 to 120 s, with a countdown);
@@ -28,6 +32,8 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   shows the playlist and the place in it. A playlist can carry notes (up
   to 500 characters) on what to set up and what to shoot. Playlists, and
   the drills inside one, are put in order by holding a row and moving it.
+  A drill that is not saved yet can be made right where drills are added
+  to a playlist.
 - **Sharing drills and playlists** — A drill or a playlist goes to another
   phone as a link or a QR code. The link is the drill: its name and times,
   and a playlist's notes, are written into it, so no server and no account

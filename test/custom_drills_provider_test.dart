@@ -64,8 +64,12 @@ void main() {
     });
 
     test('add appends at the end with increasing ids and persists', () async {
-      await notifier().add('Par', _par);
-      await notifier().add('Stage', _stage);
+      // It answers with the drill as stored: a playlist needs its id.
+      final first = await notifier().add('Par', _par);
+      final second = await notifier().add(' Stage ', _stage);
+      expect(first, isNotNull);
+      expect(identical(first, drills().first), isTrue);
+      expect((second!.id, second.name, second.config), (2, 'Stage', _stage));
       expect(drills().map((d) => d.id), [1, 2]);
       expect(drills().map((d) => d.name), ['Par', 'Stage']);
       expect(persisted().map((d) => d.id), [1, 2]);
@@ -73,7 +77,7 @@ void main() {
     });
 
     test('add normalizes the name and ignores a blank one', () async {
-      await notifier().add('   ', _par);
+      expect(await notifier().add('   ', _par), isNull);
       expect(drills(), isEmpty);
       await notifier().add('  Bill   Drill ', _par);
       expect(drills().single.name, 'Bill Drill');
@@ -131,30 +135,44 @@ void main() {
       expect(notifier().findByName('Other'), isNull);
     });
 
-    test('rename normalizes, keeps the config and persists', () async {
-      await notifier().add('Old', _par);
-      await notifier().rename(drills().single.id, '  New  Name ');
-      expect(drills().single.name, 'New Name');
-      expect(drills().single.config, _par);
-      expect(persisted().single.name, 'New Name');
-    });
-
-    test('rename ignores a blank name', () async {
-      await notifier().add('Keep', _par);
-      await notifier().rename(drills().single.id, ' ');
-      expect(drills().single.name, 'Keep');
-    });
-
-    test('overwrite replaces the config, keeping id, name and position',
-        () async {
+    test(
+        'edit stores name and configuration in one write, keeping id and '
+        'position (#107)', () async {
       await notifier().add('First', _par);
       await notifier().add('Second', _stage);
       final first = drills().first;
-      await notifier().overwrite(first.id, _stage);
-      expect(drills().first.id, first.id);
-      expect(drills().first.name, 'First');
+      var writes = 0;
+      final sub = container.listen(customDrillsProvider, (_, __) => writes++);
+      addTearDown(sub.close);
+
+      await notifier().edit(first.id, name: '  New  Name ', config: _stage);
+      expect(writes, 1);
+      expect(drills().map((d) => d.id), [first.id, 2]);
+      expect(drills().first.name, 'New Name');
       expect(drills().first.config, _stage);
+      expect(persisted().first.name, 'New Name');
       expect(persisted().first.config, _stage);
+      // The other drill is as it was.
+      expect((drills().last.name, drills().last.config), ('Second', _stage));
+    });
+
+    test('edit takes a new name alone, or a new configuration alone',
+        () async {
+      await notifier().add('Old', _par);
+      final id = drills().single.id;
+      await notifier().edit(id, name: 'New', config: _par);
+      expect((drills().single.name, drills().single.config), ('New', _par));
+      await notifier().edit(id, name: 'New', config: _quiet);
+      expect((persisted().single.name, persisted().single.config),
+          ('New', _quiet));
+    });
+
+    test('edit ignores a blank name and a drill that is not there', () async {
+      await notifier().add('Keep', _par);
+      await notifier().edit(drills().single.id, name: ' ', config: _stage);
+      await notifier().edit(99, name: 'Other', config: _stage);
+      expect((drills().single.name, drills().single.config), ('Keep', _par));
+      expect(persisted().single.config, _par);
     });
 
     test('delete drops the drill and persists', () async {
@@ -189,6 +207,37 @@ void main() {
 
       expect(container.read(settingsProvider).sensitivityPercent, 40);
       expect(SettingsService(prefs).load().sensitivityPercent, 40);
+    });
+  });
+
+  group('SettingsNotifier.updateDrill (#107)', () {
+    test('changes the drill by what it is told and persists it', () async {
+      await settings().update((s) => s.copyWith(beepVolume: 0.2));
+      await settings().applyDrill(_par);
+      await settings().updateDrill((c) => c.copyWith(parRepeatCount: 5));
+
+      final s = container.read(settingsProvider);
+      expect(DrillConfig.fromSettings(s), _par.copyWith(parRepeatCount: 5));
+      expect(s.beepVolume, 0.2);
+      final reloaded = SettingsService(prefs).load();
+      expect(reloaded.parRepeatCount, 5);
+      expect(reloaded.beepVolume, 0.2);
+    });
+
+    test('a change made late is applied to the drill as it is by then',
+        () async {
+      await settings().applyDrill(_par);
+      // A control that was built over the Par drill, such as the dialog a
+      // number is typed into, reports its change after the drill has moved
+      // on.
+      DrillConfig typed(DrillConfig c) => c.copyWith(parDurationMs: 4000);
+      await settings().applyDrill(_quiet);
+      await settings().update((s) => s.copyWith(echoFilterMs: 150));
+      await settings().updateDrill(typed);
+
+      final s = container.read(settingsProvider);
+      expect(DrillConfig.fromSettings(s), _quiet.copyWith(parDurationMs: 4000));
+      expect(s.echoFilterMs, 150);
     });
   });
 
@@ -292,14 +341,28 @@ void main() {
       expect(container.read(activeDrillProvider)?.name, 'Two');
     });
 
-    test('follows renames and deletes', () async {
+    test('follows a new name and a delete', () async {
       await notifier().add('Par', _par);
       await settings().applyDrill(_par);
       final id = drills().single.id;
-      await notifier().rename(id, 'Renamed');
+      await notifier().edit(id, name: 'Renamed', config: _par);
       expect(container.read(activeDrillProvider)?.name, 'Renamed');
       await notifier().delete(id);
       expect(container.read(activeDrillProvider), isNull);
+    });
+
+    test(
+        'a drill edited into another drill is no longer the active one, and '
+        'the settings stay (#107)', () async {
+      await notifier().add('Par', _par);
+      await settings().applyDrill(_par);
+      final before = container.read(settingsProvider);
+      await notifier().edit(drills().single.id, name: 'Par', config: _stage);
+      expect(container.read(activeDrillProvider), isNull);
+      expect(identical(container.read(settingsProvider), before), isTrue);
+      // Applied again, it is the active one once more.
+      await settings().applyDrill(_stage);
+      expect(container.read(activeDrillProvider)?.name, 'Par');
     });
   });
 }

@@ -29,7 +29,8 @@ class CustomDrillsNotifier extends Notifier<List<CustomDrill>> {
   int get _nextId => state.fold(0, (max, d) => math.max(max, d.id)) + 1;
 
   /// First drill named [name] (trimmed, case-insensitive), or null.
-  /// [excludeId] lets a rename ignore the drill being renamed.
+  /// [excludeId] leaves out the drill that is being edited, which may keep
+  /// its name.
   CustomDrill? findByName(String name, {int? excludeId}) {
     for (final d in state) {
       if (d.id != excludeId && CustomDrill.sameName(d.name, name)) return d;
@@ -37,15 +38,16 @@ class CustomDrillsNotifier extends Notifier<List<CustomDrill>> {
     return null;
   }
 
-  /// Appends a new drill under the normalized [name]; a blank name is
-  /// ignored rather than stored (the decoder would drop it anyway).
-  Future<void> add(String name, DrillConfig config) async {
+  /// Appends a new drill under the normalized [name] and returns it with
+  /// its id, which is what a playlist refers to it by. A blank name is
+  /// ignored rather than stored (the decoder would drop it anyway), and the
+  /// answer is null.
+  Future<CustomDrill?> add(String name, DrillConfig config) async {
     final normalized = CustomDrill.normalizeName(name);
-    if (normalized.isEmpty) return;
-    await _persist([
-      ...state,
-      CustomDrill(id: _nextId, name: normalized, config: config),
-    ]);
+    if (normalized.isEmpty) return null;
+    final drill = CustomDrill(id: _nextId, name: normalized, config: config);
+    await _persist([...state, drill]);
+    return drill;
   }
 
   /// Appends several drills in one write and returns them with their ids,
@@ -65,18 +67,22 @@ class CustomDrillsNotifier extends Notifier<List<CustomDrill>> {
     return added;
   }
 
-  Future<void> rename(int id, String name) async {
+  /// Stores what the drill editor hands back for a saved drill (issue
+  /// #107): its name and its configuration, in one write. Id and position
+  /// stay, so the playlists that run the drill keep it. A blank name changes
+  /// nothing.
+  Future<void> edit(
+    int id, {
+    required String name,
+    required DrillConfig config,
+  }) async {
     final normalized = CustomDrill.normalizeName(name);
     if (normalized.isEmpty) return;
     await _persist([
-      for (final d in state) d.id == id ? d.copyWith(name: normalized) : d,
+      for (final d in state)
+        d.id == id ? d.copyWith(name: normalized, config: config) : d,
     ]);
   }
-
-  /// Replaces the drill's configuration, keeping id, name and position.
-  Future<void> overwrite(int id, DrillConfig config) => _persist([
-        for (final d in state) d.id == id ? d.copyWith(config: config) : d,
-      ]);
 
   /// Moves the drill at [from] to [to], the position it has afterwards
   /// (issue #108). Playlists refer to drills by id, so none of them
