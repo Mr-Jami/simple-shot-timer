@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.7.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v2.6.0...v2.7.0) (2026-12-20)
+
+
+### Features
+
+* **drills:** create and edit a drill on the Drills tab, without changing your settings ([#111](https://github.com/Mr-Jami/simple-shot-timer/issues/111)) ([e1a08c1](https://github.com/Mr-Jami/simple-shot-timer/commit/e1a08c104861096ef9b705df9ebde0cf71d90820))
+* **drills:** notes on playlists, and hold a drill or a playlist to move it ([#109](https://github.com/Mr-Jami/simple-shot-timer/issues/109)) ([9c0cea8](https://github.com/Mr-Jami/simple-shot-timer/commit/9c0cea8f3481ee852372ed43863b91e0788812dc))
+
 ## [2.6.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v2.5.0...v2.6.0) (2026-12-18)
 
 
