@@ -3740,7 +3740,7 @@
     "semantic_hash": ""
   },
   "lib/models/drill_playlist.dart": {
-    "mtime": 1797718364.5679314,
+    "mtime": 1797760210.2648952,
     "ast_hash": "c4b4a15a2ff0f1cd402a3014c04d4e83",
     "semantic_hash": ""
   },
@@ -3800,13 +3800,13 @@
     "semantic_hash": ""
   },
   "test/drill_playlists_provider_test.dart": {
-    "mtime": 1797720721.8126218,
-    "ast_hash": "6c56069adfc3c87734974a0f7adc350b",
+    "mtime": 1797760075.7271867,
+    "ast_hash": "8fa2ab4b021816c9153250c2cf0ba57c",
     "semantic_hash": ""
   },
   "test/drill_playlists_screen_test.dart": {
-    "mtime": 1797755039.5679624,
-    "ast_hash": "7d87bfeeb98cc357d2a52383c0a873b8",
+    "mtime": 1797760075.7261355,
+    "ast_hash": "d44d40f5ebadab523f3ad7e1a605ea96",
     "semantic_hash": ""
   },
   "test/home_playlist_test.dart": {
@@ -4030,8 +4030,8 @@
     "semantic_hash": ""
   },
   "lib/screens/playlist_notes_screen.dart": {
-    "mtime": 1797718602.7567701,
-    "ast_hash": "1698e7b792d7118688bba2afc7e6bedb",
+    "mtime": 1797760205.762725,
+    "ast_hash": "b59054589c6e60d317f365e90815b8f1",
     "semantic_hash": ""
   },
   "lib/utils/reorder.dart": {
@@ -4062,6 +4062,16 @@
   "lib/widgets/collapsible_text.dart": {
     "mtime": 1797754895.6487114,
     "ast_hash": "c45857637fb505a944874d56c0504c68",
+    "semantic_hash": ""
+  },
+  "lib/utils/insert_limit_formatter.dart": {
+    "mtime": 1797760218.1730812,
+    "ast_hash": "ae192923cea8ee2dbd7e7cc28f3bf0f3",
+    "semantic_hash": ""
+  },
+  "test/insert_limit_formatter_test.dart": {
+    "mtime": 1797760074.9859443,
+    "ast_hash": "14041920992e6307a6f736dc56d56bfe",
     "semantic_hash": ""
   }
 }
