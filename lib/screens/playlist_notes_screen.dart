@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n/app_localizations.dart';
 import '../models/drill_playlist.dart';
+import '../utils/insert_limit_formatter.dart';
 import '../utils/own_page.dart';
 import '../widgets/confirm_dialog.dart';
 
@@ -96,9 +97,14 @@ class _PlaylistNotesScreenState extends State<PlaylistNotesScreen> {
               textAlignVertical: TextAlignVertical.top,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              // Counts as a reader does and stops at the limit; the count
-              // under the field is its own.
+              // The field's own limit counts as a reader does and shows
+              // the count under it. Left alone it would make room for new
+              // text by deleting the end of the notes, so the formatter
+              // before it shortens the new text.
               maxLength: DrillPlaylist.maxNotesLength,
+              inputFormatters: const [
+                InsertLimitFormatter(DrillPlaylist.maxNotesLength),
+              ],
               decoration: InputDecoration(
                 hintText: context.tr('playlists.notesHint'),
                 hintMaxLines: 3,

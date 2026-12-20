@@ -623,6 +623,54 @@ void main() {
   });
 
   testWidgets(
+      'text put into nearly full notes is cut to fit, and the end of the '
+      'notes stays (#108)', (tester) async {
+    // 490 characters on three lines: room for ten more.
+    final stored = '${'A' * 240}\n${'B' * 234}\nThe end stays.';
+    final container = await pumpDrillsTab(tester, playlists: [
+      DrillPlaylist(id: 1, name: 'Warm-up', notes: stored, drillIds: [1, 2]),
+    ]);
+    String text() =>
+        tester.widget<TextField>(find.byType(TextField)).controller!.text;
+
+    await tester.tap(find.text('Playlists'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warm-up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byType(TextField));
+    expect(text(), stored);
+    expect(find.text('490/500'), findsOneWidget);
+
+    // Fifteen characters pasted at the start of the second line.
+    const pasted = 'fifteen letters';
+    tester.testTextInput.updateEditingValue(TextEditingValue(
+      text: stored.replaceRange(241, 241, pasted),
+      selection: const TextSelection.collapsed(offset: 241 + 15),
+    ));
+    await tester.pump();
+
+    final fitted = stored.replaceRange(241, 241, 'fifteen le');
+    expect(text(), fitted);
+    expect(find.text('500/500'), findsOneWidget);
+
+    // A word replaced by a longer one, in the first line of the full notes.
+    tester.testTextInput.updateEditingValue(TextEditingValue(
+      text: fitted.replaceRange(0, 4, 'Longer'),
+      selection: const TextSelection.collapsed(offset: 6),
+    ));
+    await tester.pump();
+    expect(text(), fitted.replaceRange(0, 4, 'Long'));
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final saved = container.read(drillPlaylistsProvider).single.notes;
+    expect(saved, fitted.replaceRange(0, 4, 'Long'));
+    expect(saved, endsWith('\nThe end stays.'));
+  });
+
+  testWidgets(
       'long notes show their first six lines and open in place, so the '
       'drills stay on the first screen (#108)', (tester) async {
     // Twelve lines, each short enough to stay one line.

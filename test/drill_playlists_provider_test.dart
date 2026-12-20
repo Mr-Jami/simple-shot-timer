@@ -187,6 +187,54 @@ void main() {
       expect(persisted().map((p) => p.name), ['D', 'B', 'C', 'A', 'E']);
     });
 
+    test('the notes stay through every other change to the playlist (#108)',
+        () async {
+      await saveDrills(3);
+      final other = await notifier().add('Other');
+      final p = await notifier().add('A');
+      const notes = 'Two targets at 7 m.\nDraw, two each.';
+      await notifier().setNotes(other!.id, 'Bring 60 rounds.');
+      await notifier().setNotes(p!.id, notes);
+
+      final changes = <String, Future<void> Function()>{
+        'rename': () => notifier().rename(p.id, 'B'),
+        'auto-play': () => notifier().setAutoPlay(p.id, false),
+        'break': () => notifier().setBreakSeconds(p.id, 45),
+        'add drill 1': () => notifier().addDrill(p.id, 1),
+        'add drill 2': () => notifier().addDrill(p.id, 2),
+        'add drill 3': () => notifier().addDrill(p.id, 3),
+        'add to the other one': () => notifier().addDrill(other.id, 2),
+        'move a drill': () => notifier().moveDrill(p.id, 0, 2),
+        'remove a drill': () => notifier().removeDrillAt(p.id, 0),
+        'move the playlist': () => notifier().move(1, 0),
+        // Rewrites every playlist that has the drill.
+        'delete a saved drill': () => drills().delete(1),
+      };
+      for (final MapEntry(key: change, value: make) in changes.entries) {
+        await make();
+        for (final list in [playlists(), persisted()]) {
+          expect(
+            list.firstWhere((x) => x.id == p.id).notes,
+            notes,
+            reason: change,
+          );
+          expect(
+            list.firstWhere((x) => x.id == other.id).notes,
+            'Bring 60 rounds.',
+            reason: change,
+          );
+        }
+      }
+
+      // And the changes were made.
+      final stored = persisted();
+      expect(stored.map((x) => x.name), ['B', 'Other']);
+      expect(stored.first.autoPlay, isFalse);
+      expect(stored.first.breakSeconds, 45);
+      expect(stored.first.drillIds, [3]);
+      expect(stored.last.drillIds, [2]);
+    });
+
     test('a move that changes nothing writes nothing', () async {
       await notifier().add('A');
       await notifier().add('B');
