@@ -8,12 +8,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
+import '../utils/reorder.dart';
 import 'drill_playlists_provider.dart';
 import 'providers.dart';
 import 'settings_provider.dart';
 
-/// Saved custom drills in creation order (issue #24). State is updated
-/// before the prefs write completes, mirroring [SettingsNotifier.update].
+/// Saved custom drills (issue #24), in the order the user has put them in:
+/// a new one goes to the end, and [move] takes one elsewhere (issue #108).
+/// State is updated before the prefs write completes, mirroring
+/// [SettingsNotifier.update].
 class CustomDrillsNotifier extends Notifier<List<CustomDrill>> {
   @override
   List<CustomDrill> build() => ref.read(settingsServiceProvider).loadDrills();
@@ -75,6 +78,14 @@ class CustomDrillsNotifier extends Notifier<List<CustomDrill>> {
         for (final d in state) d.id == id ? d.copyWith(config: config) : d,
       ]);
 
+  /// Moves the drill at [from] to [to], the position it has afterwards
+  /// (issue #108). Playlists refer to drills by id, so none of them
+  /// changes. Nothing is written when the move changes nothing.
+  Future<void> move(int from, int to) async {
+    final next = moved(state, from, to);
+    if (!identical(next, state)) await _persist(next);
+  }
+
   /// Deletes the drill and takes it out of every playlist. Ids are handed
   /// out again once the highest one is gone, so a playlist that kept the id
   /// would play whichever drill gets it next. The playlists are written
@@ -93,8 +104,8 @@ final customDrillsProvider =
 
 /// The saved drill whose configuration equals the current settings, or null
 /// once the user tweaks any drill value (or has saved nothing). Derived, not
-/// stored, so it can never go stale. First match in creation order wins when
-/// two drills share a configuration.
+/// stored, so it can never go stale. When two drills share a configuration,
+/// the upper one in the list is the active one.
 final activeDrillProvider = Provider<CustomDrill?>((ref) {
   final current = ref.watch(settingsProvider.select(DrillConfig.fromSettings));
   for (final d in ref.watch(customDrillsProvider)) {

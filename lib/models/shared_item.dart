@@ -7,6 +7,7 @@ import 'drill_config.dart';
 import 'drill_playlist.dart';
 import 'enums.dart';
 import 'shared_name.dart';
+import 'shared_notes.dart';
 
 // What people pass on to each other (issue #92): a drill or a playlist with
 // nothing in it that belongs to one phone. `DrillCode` writes these as text
@@ -41,13 +42,16 @@ final class SharedPlaylist extends SharedItem {
     required this.autoPlay,
     required this.breakSeconds,
     required this.drills,
+    this.notes = '',
   });
 
   /// [playlist] as it leaves this phone: the drills it would run now, in
-  /// order ([DrillPlaylist.playableFrom]).
+  /// order ([DrillPlaylist.playableFrom]), and its notes made fit to travel
+  /// ([SharedNotes.clean]).
   SharedPlaylist.of(DrillPlaylist playlist, List<CustomDrill> saved)
       : this(
           name: SharedName.clean(playlist.name),
+          notes: SharedNotes.clean(playlist.notes),
           autoPlay: playlist.autoPlay,
           breakSeconds: playlist.breakSeconds,
           drills: [
@@ -59,6 +63,11 @@ final class SharedPlaylist extends SharedItem {
   final bool autoPlay;
   final int breakSeconds;
   final List<SharedDrill> drills;
+
+  /// What its sender wrote about it (issue #108), or empty for nothing.
+  /// To the phone that receives it these are a stranger's words, like the
+  /// name.
+  final String notes;
 
   /// About how long one play-through takes: every drill with its start
   /// delay (the middle of a random one) up to its last beep, and under

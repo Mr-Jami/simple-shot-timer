@@ -12,6 +12,7 @@ import '../providers/playlist_player_provider.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/drill_name_dialog.dart';
 import 'drill_playlist_screen.dart';
+import 'playlist_notes_screen.dart';
 
 // User flows around playlists (issue #89), under the rules of
 // custom_drill_flows.dart: each flow reads its notifiers before the first
@@ -66,6 +67,27 @@ Future<void> renamePlaylist(
   );
   if (name == null) return;
   await playlists.rename(playlist.id, name);
+}
+
+/// Opens the playlist's notes for writing (issue #108) and stores what
+/// Save hands back; saving an empty page takes the notes away. Closing the
+/// page any other way changes nothing.
+Future<void> editPlaylistNotes(
+  BuildContext context,
+  WidgetRef ref,
+  DrillPlaylist playlist,
+) async {
+  final playlists = ref.read(drillPlaylistsProvider.notifier);
+  final notes = await Navigator.of(context).push(
+    MaterialPageRoute<String>(
+      // A page to finish or to close, not one step deeper into the
+      // playlist: it gets a close button where Back would be.
+      fullscreenDialog: true,
+      builder: (_) => PlaylistNotesScreen(initial: playlist.notes),
+    ),
+  );
+  if (notes == null) return;
+  await playlists.setNotes(playlist.id, notes);
 }
 
 /// Deletes the playlist after confirmation; its drills stay saved. True

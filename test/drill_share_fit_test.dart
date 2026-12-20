@@ -47,6 +47,13 @@ final _stage = DrillConfig.fromSettings(const AppSettings(
 /// As long as a name gets, in wide letters.
 const _longName = 'WWWWWWWWWW MMMMMMMMMM WWWWWWWWWW MMMMMMM';
 
+/// As long as notes get (issue #108): twenty lines, 500 characters.
+final _longNotes = [
+  for (var i = 1; i <= 20; i++)
+    'Station ${i.toString().padLeft(2, '0')}: two targets',
+  'x' * 20,
+].join('\n');
+
 void main() {
   setUpAll(loadRoboto);
   // AppLocalizations caches its JSON per test; see nav_label_fit_test.
@@ -69,10 +76,11 @@ void main() {
       CustomDrill(id: 2, name: 'Stage', config: _stage),
     ]);
     await service.savePlaylists([
-      const DrillPlaylist(
+      DrillPlaylist(
         id: 1,
         name: _longName,
-        drillIds: [1, 2, 1, 2, 1, 2, 1, 2, 1, 2],
+        notes: _longNotes,
+        drillIds: const [1, 2, 1, 2, 1, 2, 1, 2, 1, 2],
         breakSeconds: 120,
       ),
     ]);
@@ -131,9 +139,10 @@ void main() {
     );
   }
 
-  String t(WidgetTester tester, String key) =>
-      AppLocalizations.of(tester.element(find.byType(CustomDrillsScreen)))
-          .t(key);
+  // The tab is there, if out of sight, while a page lies over it.
+  String t(WidgetTester tester, String key) => AppLocalizations.of(
+        tester.element(find.byType(CustomDrillsScreen, skipOffstage: false)),
+      ).t(key);
 
   for (final locale in kSupportedAppLocales) {
     final code = locale.code;
@@ -173,11 +182,43 @@ void main() {
       await tester.tap(find.text(t(tester, 'common.cancel')));
       await tester.pumpAndSettle();
 
+      // The same with notes as long as they get: they scroll with the
+      // list, and the button stays.
+      expect(_longNotes.length, DrillPlaylist.maxNotesLength);
+      inbox.receiveCode(DrillCode.encodePlaylist(SharedPlaylist(
+        name: _longName,
+        notes: _longNotes,
+        autoPlay: true,
+        breakSeconds: 120,
+        drills: [
+          for (var i = 0; i < DrillPlaylist.maxDrills; i++)
+            SharedDrill(name: 'Station ${i + 1} of the day', config: _par),
+        ],
+      ))!);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: '$code: playlist with notes');
+      expect(find.text(_longNotes), findsOneWidget);
+      // Cut to their first lines; opened, they scroll with the drills. On
+      // a screen this small the button that opens them is a scroll away.
+      await tester.ensureVisible(find.text(t(tester, 'common.showMore')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t(tester, 'common.showMore')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: '$code: playlist with its notes opened');
+      expectOnScreen(tester, find.text(t(tester, 'import.addPlaylist')),
+          '$code: Add to my playlists (notes)');
+      expectOnScreen(tester, find.text(t(tester, 'common.cancel')),
+          '$code: Cancel (notes)');
+      await tester.tap(find.text(t(tester, 'common.cancel')));
+      await tester.pumpAndSettle();
+
       // Already there, no room for more, not a drill, a newer app's.
       for (final code_ in [
         DrillCode.encodeDrill(SharedDrill(name: _longName, config: _par))!,
         '1.S.I.Cut_of',
-        '2.S.I.Later',
+        '3.S.I.Later',
       ]) {
         inbox.receiveCode(code_);
         await tester.pumpAndSettle();
@@ -207,6 +248,58 @@ void main() {
       expect(find.text(t(tester, 'share.copied')), findsOneWidget);
       expect(tester.takeException(), isNull, reason: '$code: copied');
       Navigator.of(tester.element(find.text(t(tester, 'share.copied')))).pop();
+      await tester.pumpAndSettle();
+
+      // A playlist with notes as long as they get (issue #108): its page,
+      // the page they are written on, and its share sheet.
+      await tester.tap(find.text(t(tester, 'playlists.title')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_longName));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$code: playlist page');
+      expect(find.text(_longNotes), findsOneWidget);
+      await tester.tap(find.text(t(tester, 'common.showMore')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$code: notes opened');
+      expect(find.text(t(tester, 'common.showLess')), findsOneWidget);
+
+      await tester.tap(find.text(t(tester, 'common.edit')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$code: notes page');
+      expectOnScreen(
+          tester, find.text(t(tester, 'common.save')), '$code: Save');
+      expect(find.text('500/500'), findsOneWidget);
+      // Changed, then closed: the question and its two answers fit.
+      await tester.enterText(find.byType(TextField), 'x');
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$code: discard');
+      expectOnScreen(tester, find.text(t(tester, 'common.keepEditing')),
+          '$code: Keep editing');
+      expectOnScreen(
+          tester, find.text(t(tester, 'common.discard')), '$code: Discard');
+      await tester.tap(find.text(t(tester, 'common.discard')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t(tester, 'share.action')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: '$code: share sheet with notes');
+      expect(find.text(t(tester, 'share.playlistTitle')), findsOneWidget);
+      expect(find.text(t(tester, 'share.noteWithNotes')), findsOneWidget);
+      await tester.ensureVisible(find.text(t(tester, 'share.copyLink')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$code: its buttons');
+      Navigator.of(tester.element(find.text(t(tester, 'share.copyLink'))))
+          .pop();
+      await tester.pumpAndSettle();
+      // By its type: the button's tooltip is in the language under test.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t(tester, 'nav.drills')).last);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.add_link));

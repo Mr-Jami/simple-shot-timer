@@ -516,8 +516,8 @@ void main() {
     });
 
     test('a code from a newer version asks for an update, unread', () {
-      expect(_decode(_checked('2.S.I.A')), isA<DrillCodeNewer>());
-      expect(_decode('2.whatever~this.is'), isA<DrillCodeNewer>());
+      expect(_decode(_checked('3.S.I.A')), isA<DrillCodeNewer>());
+      expect(_decode('3.whatever~this.is'), isA<DrillCodeNewer>());
       expect(_decode('17.Q9'), isA<DrillCodeNewer>());
       expect(_decode('999.'), isA<DrillCodeNewer>());
       // No version at all, or none this app could be older than.
@@ -527,7 +527,7 @@ void main() {
       _refused('.S.I.A');
       _refused('v2.S.I.A');
       // A newer version's characters are still a link's characters.
-      _refused('2.S I');
+      _refused('3.S I');
     });
 
     test('changing any one character leaves no valid code', () {
@@ -539,6 +539,7 @@ void main() {
           config: _config(mode: DrillMode.stage, delay: DelayMode.fixed),
         ))!,
         _checked('1.L.A30.Morning_routine~P2000.I.Draw~T60000.F2000.El_Prez'),
+        _checked('2.L.A30.Morning_routine.U3RlZWwgYXQgN20~P2000.I.Draw'),
       ];
       for (final code in codes) {
         _valid(code);
@@ -813,6 +814,192 @@ void main() {
     });
   });
 
+  group('notes (#108)', () {
+    final draw = SharedDrill(
+      name: 'Draw',
+      config: _config(mode: DrillMode.par, par: 2000),
+    );
+
+    SharedPlaylist routine({String notes = '', List<SharedDrill>? drills}) =>
+        SharedPlaylist(
+          name: 'Morning routine',
+          notes: notes,
+          autoPlay: true,
+          breakSeconds: 30,
+          drills: drills ?? [draw],
+        );
+
+    /// A notes field, worked out here a second time like [_checked].
+    String field(String notes) =>
+        base64Url.encode(utf8.encode(notes)).replaceAll('=', '');
+
+    /// The code of the routine with [field] where its notes go, written
+    /// by hand.
+    String withField(String field, {int version = 2}) =>
+        _checked('$version.L.A30.Morning_routine.$field~P2000.I.Draw');
+
+    String c(int rune) => String.fromCharCode(rune);
+
+    test('a playlist with notes is version 2, the notes behind its name', () {
+      final code = DrillCode.encodePlaylist(routine(notes: 'Steel at 7m'))!;
+      expect(code, withField('U3RlZWwgYXQgN20'));
+      // Pinned, like the version 1 codes: links people have sent have to
+      // keep working.
+      expect(code, '2.L.A30.Morning_routine.U3RlZWwgYXQgN20~P2000.I.Draw.T5DH');
+      expect((_valid(code) as SharedPlaylist).notes, 'Steel at 7m');
+    });
+
+    test('everything else stays version 1, which the app before notes reads',
+        () {
+      final code = DrillCode.encodePlaylist(routine())!;
+      expect(code, _checked('1.L.A30.Morning_routine~P2000.I.Draw'));
+      expect((_valid(code) as SharedPlaylist).notes, isEmpty);
+      for (final config in _everyKind()) {
+        expect(
+          DrillCode.encodeDrill(SharedDrill(name: 'A', config: config)),
+          startsWith('1.'),
+        );
+      }
+    });
+
+    test('notes come back as they were sent', () {
+      for (final notes in [
+        'A',
+        'Two targets at 7 m.\nDraw, two each, reload, two each.',
+        'Setup\n\nThree targets, 1 m apart. Par 2.0s (dry) & more: 50%!',
+        'Fire ${c(0x1F3AF)} then move',
+        'a' * DrillPlaylist.maxNotesLength,
+      ]) {
+        final code = DrillCode.encodePlaylist(routine(notes: notes))!;
+        expect(code, startsWith('2.L.'));
+        expect(code.split('').every(_alphabet.contains), isTrue, reason: code);
+        expect(code, matches(RegExp(r'[0-9A-Z]$')));
+        final read = _valid(code) as SharedPlaylist;
+        expect(read.notes, notes);
+        expect(read.name, 'Morning routine');
+        expect(read.autoPlay, isTrue);
+        expect(read.breakSeconds, 30);
+        expect(read.drills.single.name, 'Draw');
+        expect(DrillCode.encode(read), code);
+      }
+    });
+
+    test('a code has one version and one spelling', () {
+      // Version 2 is a playlist with notes, and nothing else.
+      _refused(_checked('2.S.I.A'));
+      _refused(_checked('2.P2000.I.Draw'));
+      _refused(_checked('2.L.A30.Morning_routine~P2000.I.Draw'));
+      _refused(withField(''));
+      // Version 1 has no notes field.
+      _valid(withField(field('Steel at 7m')));
+      _refused(withField(field('Steel at 7m'), version: 1));
+      // The field is the base64url text and nothing else: not a name's
+      // two forms, no padding.
+      _refused(withField('-${field('Steel at 7m')}'));
+      _refused(withField('Steel_at_7m'));
+      _refused(withField('${field('Steel at 7m')}='));
+      // "QQ" is the letter A; "QR" is the same with a bit left over.
+      _valid(withField('QQ'));
+      _refused(withField('QR'));
+      // One field, behind the name.
+      _refused(_checked('2.L.A30.Morning_routine.QQ.QQ~P2000.I.Draw'));
+      _refused(_checked('2.L.A30.Morning_routine~P2000.I.Draw.QQ'));
+      _refused(_checked('2.L.A30.QQ.Morning_routine~P2000.I.Draw.QQ'));
+    });
+
+    test('notes that are not fit to travel have no code', () {
+      for (final notes in [
+        ' A',
+        'A ',
+        'A  B',
+        'A\n',
+        '\nA',
+        'A\n\n\nB',
+        'A\r\nB',
+        'A\tB',
+        'A${c(0x202E)}B',
+        'A${c(0x200B)}B',
+        'A${c(0x2028)}B',
+        'A${c(0xA0)}B',
+        'A\n${c(0xFE0F)}\nB',
+        'a' * (DrillPlaylist.maxNotesLength + 1),
+      ]) {
+        final runes = notes.runes.take(12).toList();
+        expect(DrillCode.encodePlaylist(routine(notes: notes)), isNull,
+            reason: 'not written: $runes');
+        _refused(withField(field(notes)), reason: 'not read: $runes');
+      }
+      // Bytes that are no text: 0xFF, and a long form of the letter A.
+      _refused(withField('_w'));
+      _refused(withField('wYE'));
+    });
+
+    test('what leaves the phone is made fit first', () {
+      final shared = SharedPlaylist.of(
+        const DrillPlaylist(
+          id: 1,
+          name: 'Routine',
+          notes: '  Setup:   two targets \r\n\n\n\tDraw,  fire',
+          drillIds: [1],
+        ),
+        [
+          CustomDrill(id: 1, name: 'Draw', config: _config(mode: DrillMode.par))
+        ],
+      );
+      expect(shared.notes, 'Setup: two targets\n\nDraw, fire');
+      expect(
+        (_valid(DrillCode.encodePlaylist(shared)!) as SharedPlaylist).notes,
+        shared.notes,
+      );
+    });
+
+    test('the fullest playlist with full notes still gets a link', () {
+      final notes = ('Steel at 7 m, two each. ' * 30)
+          .substring(0, DrillPlaylist.maxNotesLength)
+          .trim();
+      final full = routine(
+        notes: notes,
+        drills: [
+          for (var i = 0; i < DrillPlaylist.maxDrills; i++)
+            SharedDrill(
+              // The longest: forty characters.
+              name: 'ABCDEFGHIJ KLMNOPQRST UVWXYZ 0123456789a',
+              config: _config(
+                mode: DrillMode.par,
+                par: 30000,
+                repeats: 20,
+                rest: 30000,
+                delay: DelayMode.random,
+                randomMin: 10000,
+                randomMax: 10000,
+              ),
+            ),
+        ],
+      );
+      final code = DrillCode.encodePlaylist(full)!;
+      // More than a code could be before notes: why the limit moved.
+      expect(code.length, greaterThan(2000));
+      expect(code.length, lessThanOrEqualTo(DrillCode.maxLength));
+      final read = _valid(code) as SharedPlaylist;
+      expect(read.notes, notes);
+      expect(read.drills, hasLength(DrillPlaylist.maxDrills));
+    });
+
+    test('more than a link holds is not written', () {
+      final code = DrillCode.encodePlaylist(routine(
+        notes: List.filled(DrillPlaylist.maxNotesLength, c(0x0436)).join(),
+        drills: [
+          for (var i = 0; i < DrillPlaylist.maxDrills; i++)
+            SharedDrill(
+              name: '${List.filled(30, c(0x0436)).join()} $i',
+              config: _config(mode: DrillMode.par),
+            ),
+        ],
+      ));
+      expect(code, isNull);
+    });
+  });
+
   group('fuzz', () {
     test('no text makes the decoder throw, and what it takes is one spelling',
         () {
@@ -822,6 +1009,7 @@ void main() {
         _checked('1.P2000x4i4000.R1000-4000.Bill_Drill'),
         _checked('1.T60000.F2000.-w5xidW5nIDE'),
         _checked('1.L.A30.Morning_routine~P2000.I.Draw~T60000.F2000.El_Prez'),
+        _checked('2.L.A30.Morning_routine.U3RlZWwgYXQgN20~P2000.I.Draw'),
       ];
       String randomText(String from, int length) => String.fromCharCodes([
             for (var i = 0; i < length; i++)

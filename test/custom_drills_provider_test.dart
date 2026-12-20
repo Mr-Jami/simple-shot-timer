@@ -10,6 +10,7 @@ import 'package:simple_shot_timer/models/custom_drill.dart';
 import 'package:simple_shot_timer/models/drill_config.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/providers/custom_drills_provider.dart';
+import 'package:simple_shot_timer/providers/drill_playlists_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
@@ -62,8 +63,7 @@ void main() {
       expect(drills().single.name, 'Earlier');
     });
 
-    test('add appends in creation order with increasing ids and persists',
-        () async {
+    test('add appends at the end with increasing ids and persists', () async {
       await notifier().add('Par', _par);
       await notifier().add('Stage', _stage);
       expect(drills().map((d) => d.id), [1, 2]);
@@ -85,6 +85,41 @@ void main() {
       await notifier().delete(1);
       await notifier().add('C', _par);
       expect(drills().map((d) => d.id), [2, 3]);
+    });
+
+    test(
+        'move puts a drill where it is told to and changes no playlist '
+        '(#108)', () async {
+      for (final name in ['A', 'B', 'C']) {
+        await notifier().add(name, _par);
+      }
+      final playlists = container.read(drillPlaylistsProvider.notifier);
+      final list = await playlists.add('List');
+      await playlists.addDrill(list!.id, 3);
+      await playlists.addDrill(list.id, 1);
+
+      await notifier().move(2, 0);
+      expect(drills().map((d) => d.name), ['C', 'A', 'B']);
+      expect(persisted().map((d) => d.id), [3, 1, 2]);
+      await notifier().move(0, 1);
+      expect(persisted().map((d) => d.name), ['A', 'C', 'B']);
+      // A playlist goes by ids, so it runs what it ran.
+      expect(container.read(drillPlaylistsProvider).single.drillIds, [3, 1]);
+
+      // A drill saved now still goes to the end, under the next id.
+      await notifier().add('D', _stage);
+      expect(persisted().map((d) => d.name), ['A', 'C', 'B', 'D']);
+      expect(persisted().last.id, 4);
+    });
+
+    test('a move that changes nothing writes nothing', () async {
+      await notifier().add('A', _par);
+      await notifier().add('B', _stage);
+      final before = drills();
+      await notifier().move(1, 1);
+      await notifier().move(9, 0);
+      await notifier().move(-1, 1);
+      expect(identical(drills(), before), isTrue);
     });
 
     test('findByName ignores case and whitespace and honours excludeId',
@@ -245,6 +280,16 @@ void main() {
       await notifier().add('Two', _stage);
       await settings().applyDrill(_stage);
       expect(container.read(activeDrillProvider)?.name, 'One');
+    });
+
+    test(
+        'of two identical drills the upper one is active, wherever it was '
+        'saved (#108)', () async {
+      await notifier().add('One', _stage);
+      await notifier().add('Two', _stage);
+      await settings().applyDrill(_stage);
+      await notifier().move(1, 0);
+      expect(container.read(activeDrillProvider)?.name, 'Two');
     });
 
     test('follows renames and deletes', () async {

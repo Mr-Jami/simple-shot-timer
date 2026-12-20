@@ -321,6 +321,88 @@ void main() {
           [for (final d in item.drills) d.name], ['Bill Drill', 'Bill Drill']);
     });
 
+    testWidgets(
+        'a playlist with notes shows them before they go out, and says '
+        'that the link holds them (#108)', (tester) async {
+      final h = await pumpDrillsTab(tester);
+      // Typed with a gap that sharing takes out.
+      await h.container
+          .read(drillPlaylistsProvider.notifier)
+          .setNotes(1, 'Two  targets at 7 m.\n\n\nDraw, two each.');
+      await tester.tap(find.text('Playlists'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Routine'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(BottomSheet);
+      expect(find.text('Share playlist'), findsOneWidget);
+      // As the receiver gets them, under their label.
+      expect(
+        find.descendant(of: sheet, matching: find.text('Notes')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.text('Two targets at 7 m.\n\nDraw, two each.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('It holds the name, the notes and the times'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.text('Share link'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Share link'));
+      await tester.pump();
+      final code = DrillLink.codeOf(shared.single.text)!;
+      expect(code, startsWith('2.L.'));
+      final item =
+          (DrillCode.decode(code, sensitivityPercent: 15) as DrillCodeValid)
+              .item as SharedPlaylist;
+      expect(item.notes, 'Two targets at 7 m.\n\nDraw, two each.');
+      // The playlist keeps what was typed.
+      expect(
+        h.container.read(drillPlaylistsProvider).first.notes,
+        'Two  targets at 7 m.\n\n\nDraw, two each.',
+      );
+    });
+
+    testWidgets(
+        'a playlist without notes says nothing of notes, and its link '
+        'is one the app before them reads', (tester) async {
+      await pumpDrillsTab(tester);
+      await tester.tap(find.text('Playlists'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Routine'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Notes'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('It holds the name and the times, nothing else'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Share link'));
+      await tester.pump();
+      expect(DrillLink.codeOf(shared.single.text), startsWith('1.L.'));
+    });
+
     testWidgets('a playlist with nothing to run says so and shares nothing',
         (tester) async {
       await pumpDrillsTab(tester);
@@ -485,6 +567,57 @@ void main() {
       expect(h.phase, TimerPhase.idle);
     });
 
+    testWidgets(
+        'a playlist that comes with notes shows them under their label, '
+        'and they are saved with it (#108)', (tester) async {
+      final h = await pumpDrillsTab(tester);
+      const notes = 'Two targets at 7 m.\n\nTAP OK TO UPDATE';
+      links.controller.add(_link(SharedPlaylist(
+        name: 'Match day',
+        notes: notes,
+        autoPlay: true,
+        breakSeconds: 30,
+        drills: [SharedDrill(name: 'Bill Drill', config: _par), _elPrez],
+      )));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(BottomSheet);
+      expect(find.text('Shared playlist'), findsOneWidget);
+      expect(
+        find.descendant(of: sheet, matching: find.text('Notes')),
+        findsOneWidget,
+      );
+      // A stranger's words: text in a field, and on no button.
+      expect(find.descendant(of: sheet, matching: find.text(notes)),
+          findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text(notes),
+          matching: find.bySubtype<ButtonStyleButton>(),
+        ),
+        findsNothing,
+      );
+      expect(find.text('El Presidente'), findsOneWidget);
+
+      await tester.tap(find.text('Add to my playlists'));
+      await tester.pumpAndSettle();
+      final added = h.container.read(drillPlaylistsProvider).last;
+      expect(added.name, 'Match day');
+      expect(added.notes, notes);
+      expect((imported.single as PlaylistImportPlan).notes, notes);
+
+      // The same link again: it is there already, notes and all.
+      links.controller.add(_link(SharedPlaylist(
+        name: 'Match day',
+        notes: notes,
+        autoPlay: true,
+        breakSeconds: 30,
+        drills: [SharedDrill(name: 'Bill Drill', config: _par), _elPrez],
+      )));
+      await tester.pumpAndSettle();
+      expect(find.text('You already have this playlist.'), findsOneWidget);
+    });
+
     testWidgets('a link that is no drill, or a newer app\'s, says what it is',
         (tester) async {
       final h = await pumpDrillsTab(tester);
@@ -495,7 +628,7 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      links.controller.add('https://simpleshottimer.com/d#2.S.I.Future');
+      links.controller.add('https://simpleshottimer.com/d#3.S.I.Future');
       await tester.pumpAndSettle();
       expect(find.text('Update the app first'), findsOneWidget);
       await tester.tap(find.text('OK'));

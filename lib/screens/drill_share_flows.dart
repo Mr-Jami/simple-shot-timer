@@ -38,8 +38,8 @@ Future<void> shareDrill(
   );
 }
 
-/// Shows [playlist] with the drills it runs as a QR code and a link to
-/// send. A playlist with nothing to run has nothing to share.
+/// Shows [playlist] with its notes and the drills it runs as a QR code and
+/// a link to send. A playlist with nothing to run has nothing to share.
 Future<void> sharePlaylist(
   BuildContext context,
   WidgetRef ref,
@@ -76,6 +76,10 @@ Future<void> _share(
     title: title,
     name: item.name,
     summary: item.summary(context),
+    notes: switch (item) {
+      SharedPlaylist(:final notes) => notes,
+      SharedDrill() => '',
+    },
     link: link,
     // The link alone: nothing in front of it that a chat app could glue to
     // it, and a subject for the apps that have one (mail).

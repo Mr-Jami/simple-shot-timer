@@ -47,6 +47,7 @@ class DrillImporter {
         };
         await playlists.addFilled(
           name: plan.name,
+          notes: plan.notes,
           drillIds: [for (final d in plan.drills) d.existingId ?? ids[d]!],
           autoPlay: plan.autoPlay,
           breakSeconds: plan.breakSeconds,

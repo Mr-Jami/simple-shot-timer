@@ -140,6 +140,79 @@ void main() {
       expect(persisted().single.drillIds, [4, 2, 3, 1]);
     });
 
+    test('moveDrill takes a place past the end for the end', () async {
+      await saveDrills(2);
+      final p = await notifier().add('A');
+      await notifier().addDrill(p!.id, 1);
+      await notifier().addDrill(p.id, 2);
+      await notifier().moveDrill(p.id, 0, 9);
+      expect(playlists().single.drillIds, [2, 1]);
+    });
+
+    test('notes are stored trimmed, and empty ones take them away (#108)',
+        () async {
+      final p = await notifier().add('A');
+      await notifier().setNotes(p!.id, '  Two targets.\r\nDraw, two each. \n');
+      expect(playlists().single.notes, 'Two targets.\nDraw, two each.');
+      expect(persisted().single.notes, 'Two targets.\nDraw, two each.');
+      // Nothing else of the playlist changes with them.
+      expect(persisted().single.name, 'A');
+      expect(persisted().single.autoPlay, isTrue);
+
+      await notifier().setNotes(p.id, 'a' * 700);
+      expect(persisted().single.notes, hasLength(DrillPlaylist.maxNotesLength));
+
+      await notifier().setNotes(p.id, '  \n ');
+      expect(playlists().single.notes, isEmpty);
+      expect(persisted().single.notes, isEmpty);
+      expect(prefs.getString('drill_playlists'), isNot(contains('notes')));
+    });
+
+    test(
+        'move puts a playlist where it is told to, and a new one still goes '
+        'to the end (#108)', () async {
+      for (final name in ['A', 'B', 'C', 'D']) {
+        await notifier().add(name);
+      }
+      await notifier().move(0, 2);
+      expect(playlists().map((p) => p.name), ['B', 'C', 'A', 'D']);
+      await notifier().move(3, 0);
+      expect(playlists().map((p) => p.name), ['D', 'B', 'C', 'A']);
+      expect(persisted().map((p) => p.name), ['D', 'B', 'C', 'A']);
+      // Each keeps its id, which is what a page and the player go by.
+      expect(persisted().map((p) => p.id), [4, 2, 3, 1]);
+
+      final e = await notifier().add('E');
+      expect(e!.id, 5);
+      expect(persisted().map((p) => p.name), ['D', 'B', 'C', 'A', 'E']);
+    });
+
+    test('a move that changes nothing writes nothing', () async {
+      await notifier().add('A');
+      await notifier().add('B');
+      final before = playlists();
+      await notifier().move(1, 1);
+      await notifier().move(7, 0);
+      await notifier().move(-1, 0);
+      expect(identical(playlists(), before), isTrue);
+    });
+
+    test('an imported playlist is added whole, its notes with it', () async {
+      await saveDrills(2);
+      final added = await notifier().addFilled(
+        name: 'Match day',
+        notes: 'Bring 60 rounds.',
+        drillIds: [2, 1],
+        autoPlay: false,
+        breakSeconds: 30,
+      );
+      expect(added.notes, 'Bring 60 rounds.');
+      final stored = persisted().single;
+      expect(stored.notes, 'Bring 60 rounds.');
+      expect(stored.drillIds, [2, 1]);
+      expect(stored.autoPlay, isFalse);
+    });
+
     test('delete removes only that playlist', () async {
       final a = await notifier().add('A');
       await notifier().add('B');

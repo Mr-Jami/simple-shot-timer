@@ -40,9 +40,11 @@ SharedPlaylist _playlist(
   List<SharedDrill> drills, {
   bool autoPlay = true,
   int breakSeconds = 10,
+  String notes = '',
 }) =>
     SharedPlaylist(
       name: name,
+      notes: notes,
       autoPlay: autoPlay,
       breakSeconds: breakSeconds,
       drills: drills,
@@ -327,6 +329,65 @@ void main() {
       }
     });
 
+    test(
+        'comes with its notes, and is the same playlist only with the same '
+        'notes (#108)', () async {
+      final c = await open();
+      final drills = [_drill('Bill Drill', _par(2000))];
+      final shared = _playlist(
+        'Match day',
+        drills,
+        notes: 'Two targets at 7 m.\n\nBring 60 rounds.',
+      );
+
+      final first = plan(c, shared) as PlaylistImportPlan;
+      expect(first.notes, shared.notes);
+      await c.read(drillImporterProvider).save(shared);
+      final saved = c.read(drillPlaylistsProvider).single;
+      expect(saved.notes, 'Two targets at 7 m.\n\nBring 60 rounds.');
+      expect(
+        c.read(settingsServiceProvider).loadPlaylists().single.notes,
+        saved.notes,
+      );
+
+      // The same link again finds it.
+      expect(plan(c, shared).alreadySaved, isTrue);
+      // Without the notes, or with others, it is another playlist. An
+      // import only ever adds: nothing is written over.
+      for (final other in [
+        _playlist('Match day', drills),
+        _playlist('Match day', drills, notes: 'Bring 80 rounds.'),
+      ]) {
+        final p = plan(c, other);
+        expect(p.alreadySaved, isFalse);
+        expect(p.name, 'Match day (2)');
+      }
+    });
+
+    test('notes are compared as they would travel', () async {
+      // Typed with spaces and empty lines that sharing takes out.
+      final c = await open(
+        drills: [CustomDrill(id: 1, name: 'Bill Drill', config: _par(2000))],
+        playlists: [
+          const DrillPlaylist(
+            id: 1,
+            name: 'Match day',
+            notes: 'Two  targets at 7 m. \n\n\n  Bring 60 rounds.',
+            drillIds: [1],
+          ),
+        ],
+      );
+      final own = SharedPlaylist.of(
+        c.read(drillPlaylistsProvider).single,
+        c.read(customDrillsProvider),
+      );
+      expect(own.notes, 'Two targets at 7 m.\n\nBring 60 rounds.');
+      // The user's own link, opened on the phone it came from.
+      expect(plan(c, own).alreadySaved, isTrue);
+      expect(c.read(drillPlaylistsProvider).single.notes,
+          'Two  targets at 7 m. \n\n\n  Bring 60 rounds.');
+    });
+
     test('opened a second time, the link finds the playlist it was saved as',
         () async {
       final c = await open(
@@ -396,6 +457,24 @@ void main() {
       // The sensitivity in use here, not the sender's.
       expect([for (final d in drills) d.config.sensitivityPercent], [33, 33]);
       expect(c.read(drillPlaylistsProvider).single.drillIds, [1, 2]);
+    });
+
+    test('what a code with notes holds is what gets saved (#108)', () async {
+      final c = await open();
+      final code = DrillCode.encodePlaylist(_playlist(
+        'Routine',
+        [_drill('El Prez', _stage)],
+        notes: 'Three targets, 1 m apart.\nTurn, draw, two each.',
+      ))!;
+      expect(code, startsWith('2.'));
+      final item =
+          (DrillCode.decode(code, sensitivityPercent: 33) as DrillCodeValid)
+              .item;
+      await c.read(drillImporterProvider).save(item);
+      expect(
+        c.read(drillPlaylistsProvider).single.notes,
+        'Three targets, 1 m apart.\nTurn, draw, two each.',
+      );
     });
   });
 }

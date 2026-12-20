@@ -10,6 +10,7 @@ import 'drill_code.dart';
 import 'drill_config.dart';
 import 'drill_playlist.dart';
 import 'shared_item.dart';
+import 'shared_notes.dart';
 
 /// One drill of an import, and what saving does with it.
 class PlannedDrill {
@@ -92,6 +93,7 @@ sealed class ImportPlan {
           sharedName: item.name,
           name: same?.name ??
               _freeName(item.name, {for (final p in playlists) _key(p.name)}),
+          notes: item.notes,
           autoPlay: item.autoPlay,
           breakSeconds: item.breakSeconds,
           drills: planned,
@@ -103,8 +105,8 @@ sealed class ImportPlan {
     }
   }
 
-  /// The saved playlist that is [shared]: same name, same way of moving on
-  /// and the same drills in the same order.
+  /// The saved playlist that is [shared]: same name, same notes, same way
+  /// of moving on and the same drills in the same order.
   static DrillPlaylist? _savedAs(
     SharedPlaylist shared,
     List<PlannedDrill> planned,
@@ -115,6 +117,8 @@ sealed class ImportPlan {
     final ids = [for (final d in planned) d.existingId!];
     for (final p in playlists) {
       if (_savedUnder(p.name, shared.name) &&
+          // As they would travel: a shared playlist carries just that.
+          SharedNotes.clean(p.notes) == shared.notes &&
           p.autoPlay == shared.autoPlay &&
           p.breakSeconds == shared.breakSeconds &&
           // What it would run, as a shared playlist carries just that.
@@ -142,11 +146,14 @@ final class PlaylistImportPlan extends ImportPlan {
     required super.name,
     required super.alreadySaved,
     required super.noRoom,
+    required this.notes,
     required this.autoPlay,
     required this.breakSeconds,
     required this.drills,
   });
 
+  /// The notes it was shared with, or empty for none.
+  final String notes;
   final bool autoPlay;
   final int breakSeconds;
 

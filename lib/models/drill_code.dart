@@ -10,6 +10,7 @@ import 'drill_playlist.dart';
 import 'enums.dart';
 import 'shared_item.dart';
 import 'shared_name.dart';
+import 'shared_notes.dart';
 
 /// What [DrillCode.decode] made of a text.
 sealed class DrillCodeResult {
@@ -49,11 +50,20 @@ final class DrillCodeNewer extends DrillCodeResult {
 ///
 /// 1.L.A30.Morning_routine~P2000.I.Draw~T60000.F2000.El_Prez.9XD4
 ///     A30 auto-play with a 30 s break | M30 move on by hand
+///
+/// 2.L.A30.Morning_routine.U3RlZWwgYXQgN20~P2000.I.Draw.T5DH
+///                         the playlist's notes (issue #108)
 /// ```
 ///
 /// All times are milliseconds, the break is seconds. A name of letters,
 /// digits and single spaces is written as it is with `_` for the space; any
-/// other name is the base64url text of its UTF-8 bytes behind a `-`.
+/// other name is the base64url text of its UTF-8 bytes behind a `-`. Notes
+/// are always that base64url text, with nothing in front.
+///
+/// Version 2 is version 1 with the notes field, and is written only for a
+/// playlist that has notes. Every drill, and a playlist without notes, is
+/// written as version 1, which the first app that could share (2.6.0) reads
+/// too.
 ///
 /// The rules that keep the format safe to take from a stranger:
 ///
@@ -74,11 +84,21 @@ final class DrillCodeNewer extends DrillCodeResult {
 /// A change to the format gets a new version number. A newer code is then
 /// refused by this version with [DrillCodeNewer], never half understood.
 abstract final class DrillCode {
-  static const int version = 1;
+  static const int _firstVersion = 1;
+  static const int _notesVersion = 2;
+
+  /// The newest format this app reads. It writes the oldest one that can
+  /// say what is shared: [_notesVersion] for a playlist with notes,
+  /// [_firstVersion] for everything else.
+  static const int version = _notesVersion;
 
   /// Longer texts are refused unread. A playlist of twenty drills with
-  /// plain names stays well below it.
-  static const int maxLength = 2000;
+  /// plain names and full notes in Latin letters stays below it, and a link
+  /// of this length still fits a QR code.
+  ///
+  /// It was 2000 before notes (issue #108). The app of that time (2.6.0)
+  /// takes a longer code for a damaged one, whatever its version.
+  static const int maxLength = 2900;
 
   static const DrillCodeResult _invalid = DrillCodeInvalid();
 
@@ -86,13 +106,17 @@ abstract final class DrillCode {
   /// nothing left to show, or a value the settings could not have made.
   static String? encodeDrill(SharedDrill drill) {
     final body = _drillBody(drill);
-    return body == null ? null : _finish('$version.$body');
+    return body == null ? null : _finish('$_firstVersion.$body');
   }
 
   /// The code of [playlist], or null when it cannot be shared: no drill to
-  /// run, a drill that itself cannot be shared, or too long a text.
+  /// run, a drill that itself cannot be shared, notes that are not fit to
+  /// travel, or too long a text.
   static String? encodePlaylist(SharedPlaylist playlist) {
     final name = _nameField(playlist.name);
+    // Null for a playlist without notes, which has no such field.
+    final notes = playlist.notes.isEmpty ? null : _notesField(playlist.notes);
+    if (playlist.notes.isNotEmpty && notes == null) return null;
     final drills = playlist.drills;
     if (name == null ||
         drills.isEmpty ||
@@ -101,10 +125,12 @@ abstract final class DrillCode {
         playlist.breakSeconds > DrillPlaylist.maxBreakSeconds) {
       return null;
     }
-    final text = StringBuffer('$version.L.')
-      ..write(playlist.autoPlay ? 'A' : 'M')
-      ..write(playlist.breakSeconds)
-      ..write('.$name');
+    final text =
+        StringBuffer('${notes == null ? _firstVersion : _notesVersion}.L.')
+          ..write(playlist.autoPlay ? 'A' : 'M')
+          ..write(playlist.breakSeconds)
+          ..write('.$name');
+    if (notes != null) text.write('.$notes');
     for (final drill in drills) {
       // What the playlist page offers to add: a drill with a last beep.
       final body = drill.config.hasLastBeep ? _drillBody(drill) : null;
@@ -155,11 +181,17 @@ abstract final class DrillCode {
 
     final body = _Reader(payload, reader.position);
     final item = body.at('L')
-        ? _readPlaylist(body, sensitivityPercent)
+        ? _readPlaylist(
+            body,
+            sensitivityPercent,
+            withNotes: written >= _notesVersion,
+          )
         : _readDrill(body, sensitivityPercent);
     if (item == null || !body.atEnd) return _invalid;
     // One spelling per drill. This is also what holds every number to its
     // range: a value the settings could not have made has no code at all.
+    // And it holds every code to its version: a drill, or a playlist
+    // without notes, that calls itself version 2 is not written that way.
     if (encode(item) != code) return _invalid;
     return DrillCodeValid(item);
   }
@@ -236,8 +268,19 @@ abstract final class DrillCode {
   static String? _nameField(String name) {
     if (!SharedName.isValid(name)) return null;
     if (_isPlain(name)) return name.replaceAll(' ', '_');
-    return '-${base64Url.encode(utf8.encode(name)).replaceAll('=', '')}';
+    return '-${_packed(name)}';
   }
+
+  /// The field for [notes], or null if they may not travel as they are.
+  /// Notes have spaces, line breaks and punctuation, so there is no plain
+  /// form to choose: always the base64url text.
+  static String? _notesField(String notes) =>
+      SharedNotes.isValid(notes) ? _packed(notes) : null;
+
+  /// The base64url text of the UTF-8 bytes of [text], without the "=" that
+  /// would fill it up: a link carries it as it is.
+  static String _packed(String text) =>
+      base64Url.encode(utf8.encode(text)).replaceAll('=', '');
 
   /// Letters and digits with single spaces between them (the name is valid,
   /// so its spaces are single and inside).
@@ -326,7 +369,13 @@ abstract final class DrillCode {
     );
   }
 
-  static SharedPlaylist? _readPlaylist(_Reader r, int sensitivity) {
+  /// A playlist, [withNotes] for the version that has the notes field
+  /// behind the name. There it has to be there and hold notes.
+  static SharedPlaylist? _readPlaylist(
+    _Reader r,
+    int sensitivity, {
+    required bool withNotes,
+  }) {
     if (!r.take('L.')) return null;
     final bool autoPlay;
     if (r.take('A')) {
@@ -340,6 +389,9 @@ abstract final class DrillCode {
     if (breakSeconds == null || !r.take('.')) return null;
     final name = _readName(r.field());
     if (name == null) return null;
+    final notes = withNotes && r.take('.') ? _readNotes(r.field()) : '';
+    // No field where there has to be one, or one that holds no notes.
+    if (notes == null || (withNotes && notes.isEmpty)) return null;
     final drills = <SharedDrill>[];
     while (r.take('~')) {
       if (drills.length == DrillPlaylist.maxDrills) return null;
@@ -349,6 +401,7 @@ abstract final class DrillCode {
     }
     return SharedPlaylist(
       name: name,
+      notes: notes,
       autoPlay: autoPlay,
       breakSeconds: breakSeconds,
       drills: drills,
@@ -360,8 +413,7 @@ abstract final class DrillCode {
     if (field.isEmpty) return null;
     final String? name;
     if (field.startsWith('-')) {
-      final bytes = _fromBase64Url(field.substring(1));
-      name = bytes == null ? null : _fromUtf8(bytes);
+      name = _unpacked(field.substring(1));
     } else {
       for (var i = 0; i < field.length; i++) {
         if (field[i] != '_' && !_isLetterOrDigit(field[i])) return null;
@@ -369,6 +421,19 @@ abstract final class DrillCode {
       name = field.replaceAll('_', ' ');
     }
     return name != null && SharedName.isValid(name) ? name : null;
+  }
+
+  /// The notes a notes [field] spells, or null if it spells none.
+  static String? _readNotes(String field) {
+    final notes = _unpacked(field);
+    return notes != null && SharedNotes.isValid(notes) ? notes : null;
+  }
+
+  /// The text that [packed] is the base64url form of, or null if it is not
+  /// the one way to write a text ([_fromBase64Url], [_fromUtf8]).
+  static String? _unpacked(String packed) {
+    final bytes = _fromBase64Url(packed);
+    return bytes == null ? null : _fromUtf8(bytes);
   }
 
   /// The bytes that [text] is the base64url form of, or null if it is not
@@ -522,7 +587,8 @@ class _Reader {
     return value;
   }
 
-  /// Everything up to the next "." or "~", or to the end: a name's field.
+  /// Everything up to the next "." or "~", or to the end: the field of a
+  /// name or of notes.
   String field() {
     final start = position;
     while (!atEnd && !at('.') && !at('~')) {
