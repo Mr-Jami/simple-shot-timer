@@ -231,9 +231,10 @@ void main() {
       fakeAsync((async) {
         final h = _Player(prefs)..seed(async, autoPlay: false);
         // Drill A with a start delay, so there is a countdown to stop in.
-        h.container.read(customDrillsProvider.notifier).overwrite(
+        h.container.read(customDrillsProvider.notifier).edit(
               1,
-              _config(const AppSettings(
+              name: 'A',
+              config: _config(const AppSettings(
                 delayMode: DelayMode.fixed,
                 fixedDelayMs: 3000,
                 drillMode: DrillMode.par,
@@ -786,8 +787,9 @@ void main() {
           h.container.read(drillPlaylistsProvider.notifier).moveDrill(1, 1, 2),
       'one of its drills is deleted': (h) =>
           h.container.read(customDrillsProvider.notifier).delete(3),
-      'one of its drills is overwritten': (h) =>
-          h.container.read(customDrillsProvider.notifier).overwrite(2, _c),
+      'one of its drills is edited into another drill': (h) => h.container
+          .read(customDrillsProvider.notifier)
+          .edit(2, name: 'B', config: _c),
       'it is deleted': (h) =>
           h.container.read(drillPlaylistsProvider.notifier).delete(1),
     };
@@ -806,7 +808,9 @@ void main() {
       fakeAsync((async) {
         final h = playing(async);
         final playlists = h.container.read(drillPlaylistsProvider.notifier);
-        h.container.read(customDrillsProvider.notifier).rename(2, 'Bravo');
+        h.container
+            .read(customDrillsProvider.notifier)
+            .edit(2, name: 'Bravo', config: _b);
         async.flushMicrotasks();
         expect(h.session!.steps[1].name, 'Bravo');
 

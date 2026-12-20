@@ -9,6 +9,7 @@ import '../i18n/app_localizations.dart';
 import '../models/app_settings.dart';
 import '../providers/settings_provider.dart';
 import '../utils/slider_units.dart';
+import '../widgets/drill_controls.dart';
 import '../widgets/settings_slider.dart';
 import 'auto_configure_screen.dart';
 import 'mic_test_screen.dart';
@@ -48,13 +49,8 @@ class DetectionSettingsScreen extends ConsumerWidget {
               ),
             ),
             const Divider(height: 24),
-            SettingsIntSlider(
-              label: context.tr('settings.sensitivity'),
+            SensitivitySlider(
               value: s.sensitivityPercent,
-              min: 0,
-              max: 100,
-              step: 1,
-              unit: percentUnit,
               onChanged: (v) =>
                   notifier.update((c) => c.copyWith(sensitivityPercent: v)),
             ),

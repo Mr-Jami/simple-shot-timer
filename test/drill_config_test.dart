@@ -114,6 +114,77 @@ void main() {
     });
   });
 
+  group('DrillConfig.copyWith (#107)', () {
+    final base = DrillConfig.fromSettings(_drill);
+
+    /// The same edits as [_singleFieldEdits], made on the drill itself.
+    final edits = <String, DrillConfig Function(DrillConfig)>{
+      'drillMode': (c) => c.copyWith(drillMode: DrillMode.stage),
+      'delayMode': (c) => c.copyWith(delayMode: DelayMode.instant),
+      'fixedDelayMs': (c) => c.copyWith(fixedDelayMs: c.fixedDelayMs + 100),
+      'randomDelayMinMs': (c) =>
+          c.copyWith(randomDelayMinMs: c.randomDelayMinMs + 100),
+      'randomDelayMaxMs': (c) =>
+          c.copyWith(randomDelayMaxMs: c.randomDelayMaxMs + 100),
+      'parDurationMs': (c) => c.copyWith(parDurationMs: c.parDurationMs + 100),
+      'parRepeatCount': (c) =>
+          c.copyWith(parRepeatCount: c.parRepeatCount + 1),
+      'parIntervalMs': (c) => c.copyWith(parIntervalMs: c.parIntervalMs + 100),
+      'stageDurationMs': (c) =>
+          c.copyWith(stageDurationMs: c.stageDurationMs + 1000),
+      'sensitivityPercent': (c) =>
+          c.copyWith(sensitivityPercent: c.sensitivityPercent + 1),
+    };
+
+    test('with nothing named it is the same drill', () {
+      expect(base.copyWith(), base);
+    });
+
+    test('changes the one field it names, for every field', () {
+      expect(edits.keys, _singleFieldEdits.keys);
+      for (final entry in edits.entries) {
+        expect(
+          entry.value(base),
+          DrillConfig.fromSettings(_singleFieldEdits[entry.key]!(_drill)),
+          reason: '${entry.key} was not copied alone',
+        );
+      }
+    });
+  });
+
+  group('the random delay as a range (#107)', () {
+    final base = DrillConfig.fromSettings(_drill);
+    (int, int) range(DrillConfig c) => (c.randomDelayMinMs, c.randomDelayMaxMs);
+
+    test('the shortest moves alone up to the longest', () {
+      expect(range(base), (700, 5200));
+      expect(range(base.withRandomDelayMin(0)), (0, 5200));
+      expect(range(base.withRandomDelayMin(5200)), (5200, 5200));
+    });
+
+    test('past the longest it takes the longest along', () {
+      expect(range(base.withRandomDelayMin(5300)), (5300, 5300));
+      expect(range(base.withRandomDelayMin(10000)), (10000, 10000));
+    });
+
+    test('the longest moves alone down to the shortest', () {
+      expect(range(base.withRandomDelayMax(10000)), (700, 10000));
+      expect(range(base.withRandomDelayMax(700)), (700, 700));
+    });
+
+    test('below the shortest it takes the shortest along', () {
+      expect(range(base.withRandomDelayMax(600)), (600, 600));
+      expect(range(base.withRandomDelayMax(0)), (0, 0));
+    });
+
+    test('nothing else of the drill changes', () {
+      expect(
+        base.withRandomDelayMin(9000).withRandomDelayMax(100),
+        base.copyWith(randomDelayMinMs: 100, randomDelayMaxMs: 100),
+      );
+    });
+  });
+
   group('DrillConfig equality', () {
     test('ignores non-drill settings', () {
       final a = DrillConfig.fromSettings(_drill);

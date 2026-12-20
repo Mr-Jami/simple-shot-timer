@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
+import '../models/custom_drill.dart';
 import '../models/drill_playlist.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../providers/playlist_player_provider.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/drill_name_dialog.dart';
+import 'custom_drill_flows.dart';
 import 'drill_playlist_screen.dart';
 import 'playlist_notes_screen.dart';
 
@@ -88,6 +90,21 @@ Future<void> editPlaylistNotes(
   );
   if (notes == null) return;
   await playlists.setNotes(playlist.id, notes);
+}
+
+/// The New drill row of a playlist's Add drill sheet (issue #107): makes a
+/// drill in the drill editor and puts it at the end of the playlist. The
+/// sheet is still open underneath and shows the drill as added. Answers
+/// with the drill, or null if the editor was closed without saving.
+Future<CustomDrill?> createDrillInPlaylist(
+  BuildContext context,
+  WidgetRef ref,
+  int playlistId,
+) async {
+  final playlists = ref.read(drillPlaylistsProvider.notifier);
+  final drill = await createDrill(context, ref, forPlaylist: true);
+  if (drill != null) await playlists.addDrill(playlistId, drill.id);
+  return drill;
 }
 
 /// Deletes the playlist after confirmation; its drills stay saved. True

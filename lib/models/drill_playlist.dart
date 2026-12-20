@@ -12,8 +12,8 @@ import 'drill_config.dart';
 
 /// A named list of saved drills that run one after another (issue #89).
 ///
-/// A playlist holds the ids of its drills, not copies: renaming or
-/// overwriting a saved drill shows in every playlist it is part of. Names
+/// A playlist holds the ids of its drills, not copies: a new name or new
+/// values of a saved drill show in every playlist it is part of. Names
 /// follow the rules of drill names ([CustomDrill.normalizeName],
 /// [CustomDrill.maxNameLength]).
 class DrillPlaylist {
@@ -119,7 +119,7 @@ class DrillPlaylist {
       );
 
   /// The drills a play-through runs, in order: the saved drill behind each
-  /// entry, if it has a last beep to end on. A drill overwritten into a
+  /// entry, if it has a last beep to end on. A drill edited into a
   /// Standard drill stays in the list and is skipped, as is an entry whose
   /// drill is not in [drills].
   List<CustomDrill> playableFrom(List<CustomDrill> drills) {

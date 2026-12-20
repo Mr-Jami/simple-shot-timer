@@ -36,11 +36,13 @@ class CustomDrill {
     );
   }
 
-  /// Longest name the entry dialog accepts; keeps the home chip readable.
+  /// Longest name the drill editor and the name dialog accept; keeps the
+  /// home chip readable.
   static const int maxNameLength = 40;
 
-  /// Stable identity used to target rename/overwrite/delete. Assigned by the
-  /// notifier as max(existing ids) + 1 and never shown to the user.
+  /// Stable identity used to target an edit or a delete, and what a playlist
+  /// refers to the drill by. Assigned by the notifier as max(existing ids)
+  /// + 1 and never shown to the user.
   final int id;
   final String name;
   final DrillConfig config;

@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../i18n/app_localizations.dart';
@@ -17,8 +19,8 @@ import 'par_schedule.dart';
 ///
 /// This is the one definition of "drill configuration" in the app (issue
 /// #24). Any new AppSettings field that shapes a drill must be added here,
-/// to [fromSettings], [applyTo], [toMap]/[fromMap] and the equality members,
-/// or saved drills would silently drop it.
+/// to [fromSettings], [applyTo], [copyWith], [toMap]/[fromMap] and the
+/// equality members, or saved drills would silently drop it.
 class DrillConfig {
   const DrillConfig({
     required this.drillMode,
@@ -133,6 +135,47 @@ class DrillConfig {
         sensitivityPercent: sensitivityPercent,
       );
 
+  /// This drill with the values named here in place of its own.
+  DrillConfig copyWith({
+    DrillMode? drillMode,
+    DelayMode? delayMode,
+    int? fixedDelayMs,
+    int? randomDelayMinMs,
+    int? randomDelayMaxMs,
+    int? parDurationMs,
+    int? parRepeatCount,
+    int? parIntervalMs,
+    int? stageDurationMs,
+    int? sensitivityPercent,
+  }) =>
+      DrillConfig(
+        drillMode: drillMode ?? this.drillMode,
+        delayMode: delayMode ?? this.delayMode,
+        fixedDelayMs: fixedDelayMs ?? this.fixedDelayMs,
+        randomDelayMinMs: randomDelayMinMs ?? this.randomDelayMinMs,
+        randomDelayMaxMs: randomDelayMaxMs ?? this.randomDelayMaxMs,
+        parDurationMs: parDurationMs ?? this.parDurationMs,
+        parRepeatCount: parRepeatCount ?? this.parRepeatCount,
+        parIntervalMs: parIntervalMs ?? this.parIntervalMs,
+        stageDurationMs: stageDurationMs ?? this.stageDurationMs,
+        sensitivityPercent: sensitivityPercent ?? this.sensitivityPercent,
+      );
+
+  /// With the shortest random delay set to [ms]. Set above the longest, it
+  /// takes the longest up with it: the two are a range, and its controls
+  /// never leave it upside down.
+  DrillConfig withRandomDelayMin(int ms) => copyWith(
+        randomDelayMinMs: ms,
+        randomDelayMaxMs: math.max(ms, randomDelayMaxMs),
+      );
+
+  /// With the longest random delay set to [ms]. Set below the shortest, it
+  /// takes the shortest down with it; see [withRandomDelayMin].
+  DrillConfig withRandomDelayMax(int ms) => copyWith(
+        randomDelayMaxMs: ms,
+        randomDelayMinMs: math.min(ms, randomDelayMinMs),
+      );
+
   /// Keys match the SharedPreferences keys in `SettingsService` so the two
   /// serialisations of the same fields read alike.
   Map<String, Object?> toMap() => {
@@ -180,6 +223,15 @@ class DrillConfig {
   @override
   String toString() => 'DrillConfig(${toMap()})';
 }
+
+/// What a drill control does to a drill: it gets the configuration as it is
+/// when the change is made, and answers with the changed one. A control
+/// hands this out, not a configuration it has worked out itself, so that
+/// whoever holds the drill applies it to what the drill is by then: the
+/// settings, for the Settings tab, or the draft of the drill editor (issue
+/// #107). The number someone types into a slider's dialog is such a change
+/// made late, long after the control was built.
+typedef DrillConfigChange = DrillConfig Function(DrillConfig config);
 
 /// Localized descriptions of a [DrillConfig], in the style of the `labelFor`
 /// extensions in `enums.dart`.

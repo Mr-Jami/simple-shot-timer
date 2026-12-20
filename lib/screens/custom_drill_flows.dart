@@ -8,44 +8,112 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../i18n/app_localizations.dart';
 import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
+import '../models/enums.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/confirm_dialog.dart';
-import '../widgets/drill_name_dialog.dart';
+import 'drill_editor_screen.dart';
 
 // User flows around custom drills (issue #24), kept apart from the Drills
 // tab so any future entry point behaves identically. Each flow reads its
 // notifiers before the first await,
 // and a flow that uses the context after a dialog checks `mounted` first.
 
-/// Prompts for a name and saves the current drill configuration under it.
-/// A name that is already taken asks whether to overwrite that drill.
-Future<void> saveCurrentDrill(BuildContext context, WidgetRef ref) async {
+/// Opens the drill editor on a new drill (issue #107) and stores what its
+/// Save hands back at the end of the list. Answers with the drill, or null
+/// if the editor was closed without saving.
+///
+/// The new drill starts from the current settings, which stay as they are:
+/// the timer runs what it ran before.
+///
+/// [forPlaylist] is for a drill made from a playlist's Add drill sheet.
+/// Only a drill with a last beep can go into a playlist, so Standard can't
+/// be picked there, and settings that hold a Standard drill start the new
+/// one as a Par drill. The sheet shows the drill once it is added, so
+/// nothing is said in a snack bar, which would come up behind the sheet.
+Future<CustomDrill?> createDrill(
+  BuildContext context,
+  WidgetRef ref, {
+  bool forPlaylist = false,
+}) async {
   final drills = ref.read(customDrillsProvider.notifier);
-  final config = DrillConfig.fromSettings(ref.read(settingsProvider));
-  final name = await showDrillNameDialog(
+  final settings = DrillConfig.fromSettings(ref.read(settingsProvider));
+  final draft = await _openEditor(
     context,
-    title: context.tr('drills.saveTitle'),
-    confirmLabel: context.tr('common.save'),
+    DrillEditorScreen(
+      title: context.tr('drills.new'),
+      initialConfig: forPlaylist && settings.drillMode == DrillMode.standard
+          ? settings.copyWith(drillMode: DrillMode.par)
+          : settings,
+      nameTaken: (name) => drills.findByName(name) != null,
+      standardAllowed: !forPlaylist,
+    ),
   );
-  if (name == null || !context.mounted) return;
-
-  final existing = drills.findByName(name);
-  if (existing != null) {
-    await _confirmAndOverwrite(
+  if (draft == null) return null;
+  final drill = await drills.add(draft.name, draft.config);
+  if (drill != null && !forPlaylist && context.mounted) {
+    showSnack(
       context,
-      ref,
-      existing,
-      config,
-      body: context.tr('drills.overwriteBody', args: {'name': existing.name}),
+      context.tr('drills.savedSnack', args: {'name': drill.name}),
     );
+  }
+  return drill;
+}
+
+/// Opens [drill] in the drill editor (issue #107) and stores what its Save
+/// hands back: the name, the configuration or both. The drill keeps its
+/// place in the list and in its playlists.
+///
+/// The settings are not changed, also not when [drill] is the one they
+/// hold: it then stops being the active drill until it is applied again.
+/// The editor offers the other direction, taking over what the settings
+/// hold, which is how a sensitivity found by Auto-configure gets into a
+/// saved drill.
+Future<void> editDrill(
+  BuildContext context,
+  WidgetRef ref,
+  CustomDrill drill,
+) async {
+  final drills = ref.read(customDrillsProvider.notifier);
+  final draft = await _openEditor(
+    context,
+    DrillEditorScreen(
+      title: context.tr('drills.editTitle'),
+      initialName: drill.name,
+      initialConfig: drill.config,
+      nameTaken: (name) => drills.findByName(name, excludeId: drill.id) != null,
+      // As they are now. Nothing changes them while the editor is open: it
+      // covers the tabs and every control that writes a setting.
+      currentSettings: DrillConfig.fromSettings(ref.read(settingsProvider)),
+    ),
+  );
+  // Saved as it was: nothing to store, and nothing was updated.
+  if (draft == null ||
+      (draft.name == drill.name && draft.config == drill.config)) {
     return;
   }
-  await drills.add(name, config);
+  await drills.edit(drill.id, name: draft.name, config: draft.config);
   if (!context.mounted) return;
-  showSnack(context, context.tr('drills.savedSnack', args: {'name': name}));
+  showSnack(
+    context,
+    context.tr('drills.updatedSnack', args: {'name': draft.name}),
+  );
 }
+
+/// Pushes [editor] and answers with what its Save handed back.
+Future<DrillDraft?> _openEditor(
+  BuildContext context,
+  DrillEditorScreen editor,
+) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<DrillDraft>(
+        // A page to finish or to close, not one step deeper into the tab:
+        // it gets a close button where Back would be.
+        fullscreenDialog: true,
+        builder: (_) => editor,
+      ),
+    );
 
 /// Loads [drill] into the settings and says so. Only the drill fields
 /// change, the sensitivity among them; the timer picks them up at the next
@@ -62,43 +130,6 @@ Future<void> applyDrill(
     context.tr('drills.appliedSnack', args: {'name': drill.name}),
   );
 }
-
-/// Prompts for a new name; a name another drill already uses is rejected
-/// inline (a different spelling of the drill's own name is fine).
-Future<void> renameDrill(
-  BuildContext context,
-  WidgetRef ref,
-  CustomDrill drill,
-) async {
-  final drills = ref.read(customDrillsProvider.notifier);
-  final taken = context.tr('drills.nameExists');
-  final name = await showDrillNameDialog(
-    context,
-    title: context.tr('drills.renameTitle'),
-    confirmLabel: context.tr('common.rename'),
-    initial: drill.name,
-    validate: (candidate) =>
-        drills.findByName(candidate, excludeId: drill.id) == null
-            ? null
-            : taken,
-  );
-  if (name == null) return;
-  await drills.rename(drill.id, name);
-}
-
-/// Replaces [drill]'s configuration with the current settings, after asking.
-Future<void> overwriteDrill(
-  BuildContext context,
-  WidgetRef ref,
-  CustomDrill drill,
-) =>
-    _confirmAndOverwrite(
-      context,
-      ref,
-      drill,
-      DrillConfig.fromSettings(ref.read(settingsProvider)),
-      body: context.tr('drills.overwriteCurrentBody', args: {'name': drill.name}),
-    );
 
 /// Deletes [drill] after confirmation. Unlike history rows, drills are
 /// user-authored and worth a confirmation step. A drill that playlists run
@@ -123,29 +154,6 @@ Future<void> deleteDrill(
   );
   if (!confirmed) return;
   await drills.delete(drill.id);
-}
-
-Future<void> _confirmAndOverwrite(
-  BuildContext context,
-  WidgetRef ref,
-  CustomDrill drill,
-  DrillConfig config, {
-  required String body,
-}) async {
-  final drills = ref.read(customDrillsProvider.notifier);
-  final confirmed = await confirmDialog(
-    context,
-    title: context.tr('drills.overwriteTitle'),
-    body: body,
-    confirmLabel: context.tr('common.overwrite'),
-  );
-  if (!confirmed || !context.mounted) return;
-  await drills.overwrite(drill.id, config);
-  if (!context.mounted) return;
-  showSnack(
-    context,
-    context.tr('drills.overwrittenSnack', args: {'name': drill.name}),
-  );
 }
 
 /// Says [text] in a snack bar: what a flow has just done.
