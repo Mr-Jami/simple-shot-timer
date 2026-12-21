@@ -85,6 +85,7 @@
   "review.penalty": "Sakko: {seconds}s",
   "review.penaltyLess": "1 s vähemmän sakkoa",
   "review.penaltyMore": "1 s lisää sakkoa",
+  "review.saveFailed": "Muutoksia ei voitu tallentaa. Yritä uudelleen.",
   "review.shotsHeader": "Laukaukset ({count})",
   "review.noShots": "Ei kirjattuja laukauksia.",
   "review.splitFirst": "ensimmäinen",

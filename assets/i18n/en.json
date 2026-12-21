@@ -85,6 +85,7 @@
   "review.penalty": "Penalty: {seconds}s",
   "review.penaltyLess": "Remove 1 s of penalty",
   "review.penaltyMore": "Add 1 s of penalty",
+  "review.saveFailed": "Your changes couldn’t be saved. Please try again.",
   "review.shotsHeader": "Shots ({count})",
   "review.noShots": "No shots recorded.",
   "review.splitFirst": "first",

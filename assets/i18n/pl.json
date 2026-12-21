@@ -85,6 +85,7 @@
   "review.penalty": "Kara: {seconds}s",
   "review.penaltyLess": "Odejmij 1 s kary",
   "review.penaltyMore": "Dodaj 1 s kary",
+  "review.saveFailed": "Nie udało się zapisać zmian. Spróbuj ponownie.",
   "review.shotsHeader": "Strzały ({count})",
   "review.noShots": "Brak zarejestrowanych strzałów.",
   "review.splitFirst": "pierwszy",

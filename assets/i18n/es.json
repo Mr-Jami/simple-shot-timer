@@ -85,6 +85,7 @@
   "review.penalty": "Penalización: {seconds}s",
   "review.penaltyLess": "Quitar 1 s de penalización",
   "review.penaltyMore": "Añadir 1 s de penalización",
+  "review.saveFailed": "No se pudieron guardar los cambios. Inténtalo de nuevo.",
   "review.shotsHeader": "Disparos ({count})",
   "review.noShots": "Sin disparos registrados.",
   "review.splitFirst": "primero",
