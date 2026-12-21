@@ -85,6 +85,7 @@
   "review.penalty": "Strafzeit: {seconds}s",
   "review.penaltyLess": "1 s Strafzeit weniger",
   "review.penaltyMore": "1 s Strafzeit mehr",
+  "review.saveFailed": "Deine Änderungen konnten nicht gespeichert werden. Bitte versuche es erneut.",
   "review.shotsHeader": "Schüsse ({count})",
   "review.noShots": "Keine Schüsse erfasst.",
   "review.splitFirst": "erster",

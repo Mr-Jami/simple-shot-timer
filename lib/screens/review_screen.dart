@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -22,6 +24,10 @@ import 'video_flows.dart';
 class ReviewScreen extends ConsumerWidget {
   const ReviewScreen({super.key, required this.stringId});
   final int stringId;
+
+  /// How long after the last change to the label or the notes they are
+  /// saved.
+  static const autosaveDelay = Duration(milliseconds: 600);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,49 +86,169 @@ class ReviewScreen extends ConsumerWidget {
           if (s == null) {
             return Center(child: Text(context.tr('review.notFound')));
           }
-          return _ReviewBody(string: s);
+          return _ReviewBody(string: s, refreshing: stringAsync.isLoading);
         },
       ),
     );
   }
 }
 
+/// What Review changes on a saved string.
+typedef _Meta = ({String label, String notes, int penaltyMs});
+
+_Meta _metaOf(TimerString s) =>
+    (label: s.label ?? '', notes: s.notes ?? '', penaltyMs: s.penaltyMs);
+
 class _ReviewBody extends ConsumerStatefulWidget {
-  const _ReviewBody({required this.string});
+  const _ReviewBody({required this.string, required this.refreshing});
   final TimerString string;
+
+  /// [string] is being read again and may be older than the database.
+  final bool refreshing;
 
   @override
   ConsumerState<_ReviewBody> createState() => _ReviewBodyState();
 }
 
-class _ReviewBodyState extends ConsumerState<_ReviewBody> {
+/// The label and the notes are saved [ReviewScreen.autosaveDelay] after the
+/// last change to them, and at once when the page closes, when the app goes
+/// to the background and before "Choose video again" opens the editor. The
+/// penalty is saved with every tap. There is no Save button, and the
+/// keyboard of the notes has no Done key.
+class _ReviewBodyState extends ConsumerState<_ReviewBody>
+    with WidgetsBindingObserver {
   late final TextEditingController _labelCtrl =
       TextEditingController(text: widget.string.label ?? '');
   late final TextEditingController _notesCtrl =
       TextEditingController(text: widget.string.notes ?? '');
   late int _penaltyMs = widget.string.penaltyMs;
 
-  /// The string was saved elsewhere meanwhile (the editor, through "Choose
-  /// video again"): show what was saved, or the next edit here would write
-  /// the old label, notes and penalty back.
+  /// What the database holds: as read, or as this page last saved it.
+  late _Meta _saved;
+  Timer? _autosave;
+  Future<void> _saving = Future.value();
+
+  /// A failed save is told once, until one works again.
+  var _failureTold = false;
+
+  // The last save runs while the page closes, when `ref` and `context` can
+  // no longer be used.
+  late final int _id;
+  late final ProviderContainer _container;
+  late ScaffoldMessengerState _messenger;
+  late String _saveFailed;
+
+  /// The label, the notes and the penalty as the page shows them.
+  _Meta get _shown => (
+        label: _labelCtrl.text,
+        notes: _notesCtrl.text,
+        penaltyMs: _penaltyMs,
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    _id = widget.string.id!;
+    _saved = _metaOf(widget.string);
+    _container = ProviderScope.containerOf(context, listen: false);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
+    _saveFailed = context.tr('review.saveFailed');
+  }
+
+  /// The string was read again. After a save of this page it holds what
+  /// [_saved] does, and the fields keep what was typed since. Anything else
+  /// was saved elsewhere (the editor, through "Choose video again"): show
+  /// it, or the next save here would write the old label, notes and penalty
+  /// back.
+  ///
+  /// Not while a newer read is on its way: every save of this page starts
+  /// one, so a read that finished before that save is never taken for
+  /// something saved elsewhere.
   @override
   void didUpdateWidget(_ReviewBody old) {
     super.didUpdateWidget(old);
-    final s = widget.string;
-    if (s.label != old.string.label && _labelCtrl.text != (s.label ?? '')) {
-      _labelCtrl.text = s.label ?? '';
+    if (widget.refreshing) return;
+    final read = _metaOf(widget.string);
+    if (read == _saved) return;
+    if (read.label != _saved.label && _labelCtrl.text != read.label) {
+      _labelCtrl.text = read.label;
     }
-    if (s.notes != old.string.notes && _notesCtrl.text != (s.notes ?? '')) {
-      _notesCtrl.text = s.notes ?? '';
+    if (read.notes != _saved.notes && _notesCtrl.text != read.notes) {
+      _notesCtrl.text = read.notes;
     }
-    if (s.penaltyMs != old.string.penaltyMs) _penaltyMs = s.penaltyMs;
+    if (read.penaltyMs != _saved.penaltyMs) _penaltyMs = read.penaltyMs;
+    _saved = read;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // At the first sign of leaving the foreground: on Android "paused"
+    // comes some 0.3 s or more after Home, and the app may be gone by then.
+    if (state != AppLifecycleState.resumed) unawaited(_flush());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    // Back has saved already. This is for every other way the page goes.
+    unawaited(_flush());
     _labelCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
+  }
+
+  void _saveSoon() {
+    _autosave?.cancel();
+    _autosave = Timer(ReviewScreen.autosaveDelay, _flush);
+  }
+
+  /// Saves the label, the notes and the penalty as they are now, unless
+  /// they are saved already. One save at a time, in the order asked for.
+  Future<void> _flush() {
+    _autosave?.cancel();
+    final meta = _shown;
+    return _saving = _saving.then((_) => _save(meta));
+  }
+
+  Future<void> _save(_Meta meta) async {
+    if (meta == _saved) return;
+    try {
+      final db = _container.read(databaseProvider);
+      await db.updateStringMeta(
+        _id,
+        label: meta.label,
+        notes: meta.notes,
+        penaltyMs: meta.penaltyMs,
+      );
+    } catch (e, stack) {
+      // Everything is caught: a throw would break the chain in [_saving]
+      // and stop every later save. Only what is no Exception is reported,
+      // as in the video editor.
+      if (e is! Exception) {
+        FlutterError.reportError(FlutterErrorDetails(
+          exception: e,
+          stack: stack,
+          library: 'review',
+        ));
+      }
+      // The fields keep the text, and the next save tries again.
+      if (!_failureTold && _messenger.mounted) {
+        _failureTold = true;
+        _messenger.showSnackBar(SnackBar(content: Text(_saveFailed)));
+      }
+      return;
+    }
+    // Together, with nothing awaited in between: see [didUpdateWidget].
+    _saved = meta;
+    _failureTold = false;
+    _container.invalidate(stringByIdProvider(_id));
+    _container.invalidate(historyProvider);
   }
 
   List<Widget> _buildShotRows(
@@ -194,18 +320,6 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
       if (s.shots[j].cycleIndex == cycle) n++;
     }
     return n;
-  }
-
-  Future<void> _persistMeta() async {
-    final db = ref.read(databaseProvider);
-    await db.updateStringMeta(
-      widget.string.id!,
-      label: _labelCtrl.text,
-      notes: _notesCtrl.text,
-      penaltyMs: _penaltyMs,
-    );
-    ref.invalidate(stringByIdProvider(widget.string.id!));
-    ref.invalidate(historyProvider);
   }
 
   Future<void> _deleteShot(int index) async {
@@ -287,124 +401,141 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
     final s = widget.string;
     final theme = Theme.of(context);
     final dateFmt = DateFormat.yMMMd(context.dateLocale).add_jm();
-    return SafeArea(
-      top: false,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            dateFmt.format(s.createdAt.toLocal()),
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            s.isVideo
-                ? s.videoRecordedAt == null
-                    ? context.tr('review.videoLine')
-                    : context.tr('review.filmed', args: {
-                        'date': dateFmt.format(s.videoRecordedAt!.toLocal()),
-                      })
-                : context.tr('review.headerLine', args: {
-                    'drill': s.drillMode.labelFor(context),
-                    'delay': s.delayMode.labelFor(context),
-                    'seconds': (s.delayUsedMs / 1000).toStringAsFixed(2),
-                  }),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+    return PopScope<Object?>(
+      // Back, the arrow or the gesture: saved while the page slides away,
+      // so the list below shows the label at once.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) unawaited(_flush());
+      },
+      child: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              dateFmt.format(s.createdAt.toLocal()),
+              style: theme.textTheme.bodyMedium,
             ),
-          ),
-          const SizedBox(height: 12),
-          if (s.isVideo)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.video_library_outlined),
-                label: Text(context.tr('review.chooseVideoAgain')),
-                onPressed: () => chooseVideoAgain(context, s),
+            const SizedBox(height: 4),
+            Text(
+              s.isVideo
+                  ? s.videoRecordedAt == null
+                      ? context.tr('review.videoLine')
+                      : context.tr('review.filmed', args: {
+                          'date': dateFmt.format(s.videoRecordedAt!.toLocal()),
+                        })
+                  : context.tr('review.headerLine', args: {
+                      'drill': s.drillMode.labelFor(context),
+                      'delay': s.delayMode.labelFor(context),
+                      'seconds': (s.delayUsedMs / 1000).toStringAsFixed(2),
+                    }),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-            )
-          else
-            _DrillConfigChips(string: s),
-          const SizedBox(height: 16),
-          if (s.cyclesWithShots.length > 1)
-            _PerCycleSummary(string: s)
-          else
-            StringSummaryGrid(string: s),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _labelCtrl,
-            decoration: InputDecoration(
-              labelText: context.tr('review.label'),
-              border: const OutlineInputBorder(),
             ),
-            onEditingComplete: _persistMeta,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _notesCtrl,
-            minLines: 2,
-            maxLines: 4,
-            decoration: InputDecoration(
-              labelText: context.tr('review.notes'),
-              border: const OutlineInputBorder(),
-            ),
-            onEditingComplete: _persistMeta,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.tr('review.penalty', args: {
-                    'seconds': (_penaltyMs / 1000).toStringAsFixed(2),
-                  }),
+            const SizedBox(height: 12),
+            if (s.isVideo)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.video_library_outlined),
+                  label: Text(context.tr('review.chooseVideoAgain')),
+                  onPressed: () async {
+                    // The editor opens with what was typed here a moment
+                    // ago, not with the string as it was last read.
+                    await _flush();
+                    final saved =
+                        await _container.read(stringByIdProvider(_id).future);
+                    if (saved == null || !context.mounted) return;
+                    await chooseVideoAgain(context, saved);
+                  },
                 ),
+              )
+            else
+              _DrillConfigChips(string: s),
+            const SizedBox(height: 16),
+            if (s.cyclesWithShots.length > 1)
+              _PerCycleSummary(string: s)
+            else
+              StringSummaryGrid(string: s),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _labelCtrl,
+              decoration: InputDecoration(
+                labelText: context.tr('review.label'),
+                border: const OutlineInputBorder(),
               ),
-              IconButton(
-                onPressed: () {
-                  setState(() {
-                    _penaltyMs = (_penaltyMs - 1000).clamp(0, 1 << 30);
-                  });
-                  _persistMeta();
-                },
-                tooltip: context.tr('review.penaltyLess'),
-                icon: const Icon(Icons.remove),
+              onChanged: (_) => _saveSoon(),
+              // Done closes the keyboard: no reason to wait for the delay.
+              onSubmitted: (_) => unawaited(_flush()),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _notesCtrl,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: context.tr('review.notes'),
+                border: const OutlineInputBorder(),
               ),
-              IconButton(
-                onPressed: () {
-                  setState(() => _penaltyMs += 1000);
-                  _persistMeta();
-                },
-                tooltip: context.tr('review.penaltyMore'),
-                icon: const Icon(Icons.add),
-              ),
-            ],
-          ),
-          const Divider(height: 32),
-          Row(
-            children: [
-              Text(
-                context
-                    .tr('review.shotsHeader', args: {'count': s.shots.length}),
-                style: theme.textTheme.titleMedium,
-              ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: _addShot,
-                icon: const Icon(Icons.add),
-                label: Text(context.tr('common.add')),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (s.shots.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: Text(context.tr('review.noShots'))),
-            )
-          else
-            ..._buildShotRows(context, theme, s),
-        ],
+              onChanged: (_) => _saveSoon(),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.tr('review.penalty', args: {
+                      'seconds': (_penaltyMs / 1000).toStringAsFixed(2),
+                    }),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () {
+                    setState(() {
+                      _penaltyMs = (_penaltyMs - 1000).clamp(0, 1 << 30);
+                    });
+                    unawaited(_flush());
+                  },
+                  tooltip: context.tr('review.penaltyLess'),
+                  icon: const Icon(Icons.remove),
+                ),
+                IconButton(
+                  onPressed: () {
+                    setState(() => _penaltyMs += 1000);
+                    unawaited(_flush());
+                  },
+                  tooltip: context.tr('review.penaltyMore'),
+                  icon: const Icon(Icons.add),
+                ),
+              ],
+            ),
+            const Divider(height: 32),
+            Row(
+              children: [
+                Text(
+                  context.tr('review.shotsHeader',
+                      args: {'count': s.shots.length}),
+                  style: theme.textTheme.titleMedium,
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: _addShot,
+                  icon: const Icon(Icons.add),
+                  label: Text(context.tr('common.add')),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (s.shots.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: Text(context.tr('review.noShots'))),
+              )
+            else
+              ..._buildShotRows(context, theme, s),
+          ],
+        ),
       ),
     );
   }
