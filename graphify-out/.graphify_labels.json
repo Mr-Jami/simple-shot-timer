@@ -276,5 +276,8 @@
   "274": "screen_wake_provider.dart",
   "275": "ShotSource",
   "276": "package:flutter/widgets.dart",
+  "277": "mic_level_meter.dart",
+  "278": "VideoStringStore",
+  "279": "TimelineController",
   "280": "BuildContext"
 }
