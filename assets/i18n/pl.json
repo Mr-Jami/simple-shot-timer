@@ -92,6 +92,7 @@
   "review.splitOther": "split {seconds}s",
   "review.addShotTitle": "Dodaj strzał",
   "review.timeSecondsLabel": "Czas (sekundy)",
+  "review.changeTime": "Zmień czas",
   "review.cycleHeader": "CYKL {cycle}",
   "review.config.parDuration": "Par {value}",
   "review.config.stageDuration": "Stage {value}",

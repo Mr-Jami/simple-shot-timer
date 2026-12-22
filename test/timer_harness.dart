@@ -3,6 +3,7 @@
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,10 @@ class FakeShotSource implements ShotSource {
   /// How long the mic takes to come up; zero completes at once.
   Duration startDelay = Duration.zero;
   bool failStart = false;
+
+  /// How long letting go of the mic takes. In real time: the clock of a run
+  /// is a real stopwatch, which fake time does not move.
+  Duration stopTakes = Duration.zero;
   final _events = StreamController<int>.broadcast();
   final _onsets = StreamController<int>.broadcast();
 
@@ -73,6 +78,7 @@ class FakeShotSource implements ShotSource {
   @override
   Future<void> stop() async {
     stopCalls++;
+    if (stopTakes > Duration.zero) sleep(stopTakes);
   }
 
   @override

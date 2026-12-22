@@ -92,6 +92,7 @@
   "review.splitOther": "split {seconds}s",
   "review.addShotTitle": "Lisää laukaus",
   "review.timeSecondsLabel": "Aika (sekuntia)",
+  "review.changeTime": "Muuta aikaa",
   "review.cycleHeader": "TOISTO {cycle}",
   "review.config.parDuration": "Par {value}",
   "review.config.stageDuration": "Stage {value}",

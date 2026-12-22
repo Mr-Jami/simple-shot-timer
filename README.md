@@ -73,8 +73,8 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   analysed a part at a time.
 - **CSV export** — Per-string or full-history export via the native share
   sheet.
-- **Manual shots** — Add shots after the fact on the Timer tab; add or
-  delete them in review.
+- **Manual shots** — After a run, add a shot on the Timer tab at a time
+  you type in; add or delete shots and change a shot's time in review.
 - **Muted-phone notice** — While a string runs, a one-line notice appears
   if the media volume is muted or at zero. On Android, tapping it opens the
   volume panel.

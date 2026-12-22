@@ -2,11 +2,14 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:io';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/enums.dart';
+import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
 
@@ -39,15 +42,19 @@ void main() {
         expect(h.store.strings, isEmpty);
 
         h.store.insertDelay = const Duration(milliseconds: 50);
-        h.timer.addManualShot();
-        h.timer.addManualShot(); // second tap while the first save is in flight
+        h.timer.addShotAfterRun(1500);
+        // A second shot, an earlier one, while the first save is in flight.
+        h.timer.addShotAfterRun(900);
         async.elapse(const Duration(milliseconds: 200));
 
         expect(h.store.strings, hasLength(1));
-        expect(h.store.strings.single.shots, hasLength(2));
+        final saved = h.store.strings.single;
+        expect([for (final s in saved.shots) s.timeMs], [900, 1500]);
+        expect([for (final s in saved.shots) s.index], [0, 1]);
+        expect([for (final s in saved.shots) s.stringId], [saved.id, saved.id]);
         final state = h.state;
-        expect(state.savedStringId, h.store.strings.single.id);
-        expect(state.shots, hasLength(2));
+        expect(state.savedStringId, saved.id);
+        expect([for (final s in state.shots) s.timeMs], [900, 1500]);
         expect(state.error, isNull);
       });
     });
@@ -60,16 +67,192 @@ void main() {
         h.stopRun(async);
 
         h.store.failInserts = true;
-        h.timer.addManualShot();
+        h.timer.addShotAfterRun(1500);
         async.elapse(const Duration(milliseconds: 10));
         expect(h.state.error, 'errors.saveFailed');
         expect(h.state.savedStringId, isNull);
 
         h.store.failInserts = false;
-        h.timer.addManualShot();
+        h.timer.addShotAfterRun(700);
         async.elapse(const Duration(milliseconds: 10));
         expect(h.store.strings, hasLength(1));
-        expect(h.store.strings.single.shots, hasLength(2));
+        expect(
+          [for (final s in h.store.strings.single.shots) s.timeMs],
+          [700, 1500],
+        );
+      });
+    });
+  });
+
+  // Issue #118: once the run is over, a shot is added at the time the
+  // shooter gives, and the app makes none up.
+  group('a shot added after the run', () {
+    AppSettings instant(AppSettings s) =>
+        s.copyWith(delayMode: DelayMode.instant);
+
+    // The clock of a run is a real stopwatch: fake time does not move it.
+    // What is read off it is held against wide ranges: a wait can end a
+    // millisecond early, and a busy machine adds time of its own.
+    void wait(int ms) => sleep(Duration(milliseconds: ms));
+
+    List<int> times(Iterable<Shot> shots) => [for (final s in shots) s.timeMs];
+
+    test('the time of STOP is the tap, not the moment the mic was let go', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.startRun(async);
+        wait(60);
+        h.source.stopTakes = const Duration(milliseconds: 600);
+        h.stopRun(async);
+
+        expect(h.phase, TimerPhase.finished);
+        // The 60 ms and what the test itself took, without the 600 ms.
+        expect(h.timer.stopTimeMs, inInclusiveRange(50, 500));
+      });
+    });
+
+    test('the one tap of a running string adds nothing once the run is over',
+        () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.startRun(async);
+        h.stopRun(async);
+        expect(h.state.nothingRecorded, isTrue);
+
+        // It took the time of the tap. After the run that is no shot's time.
+        h.press(h.timer.addManualShot, async);
+        expect(h.state.shots, isEmpty);
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.store.strings, isEmpty);
+      });
+    });
+
+    test('a run that detected nothing is saved with exactly the typed time',
+        () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.startRun(async);
+        h.stopRun(async);
+        expect(h.store.strings, isEmpty);
+
+        h.press(() => h.timer.addShotAfterRun(2370), async);
+
+        final saved = h.store.strings.single;
+        expect(times(saved.shots), [2370]);
+        expect(saved.shots.single.manual, isTrue);
+        expect(times(h.state.shots), [2370]);
+        expect(h.state.savedStringId, saved.id);
+        expect(h.state.nothingRecorded, isFalse);
+      });
+    });
+
+    test('a typed time goes to its place among the detected shots', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+        h.startRun(async);
+        h.source.fire(1000);
+        h.source.fire(3000);
+        async.flushMicrotasks();
+        h.stopRun(async);
+        // Within a few ms of 1000 and 3000: the run began a moment after
+        // the clock did.
+        final detected = times(h.state.shots);
+        expect(detected, hasLength(2));
+        final id = h.store.strings.single.id;
+
+        // Before the last shot, then after it.
+        h.press(() => h.timer.addShotAfterRun(2000), async);
+        h.press(() => h.timer.addShotAfterRun(3500), async);
+
+        final expected = [detected[0], 2000, detected[1], 3500];
+        for (final shots in [h.state.shots, h.store.strings.single.shots]) {
+          expect(times(shots), expected);
+          expect([for (final s in shots) s.manual], [false, true, false, true]);
+          expect([for (final s in shots) s.index], [0, 1, 2, 3]);
+        }
+        // The same string, not a second one.
+        expect(h.store.strings.single.id, id);
+        expect(h.state.lastShot!.timeMs, 3500);
+      });
+    });
+
+    test(
+        'with par repeats the time of STOP counts within its cycle, and the '
+        'shot goes into that cycle', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(
+          (s) => s.copyWith(
+            delayMode: DelayMode.instant,
+            drillMode: DrillMode.par,
+            parDurationMs: 2000,
+            parRepeatCount: 2,
+            parIntervalMs: 1000,
+          ),
+          async,
+        );
+        h.startRun(async);
+        h.source.fire(500);
+        wait(700);
+        // Past the start beep of the second cycle, 3 s into the run.
+        async.elapse(const Duration(milliseconds: 3200));
+        wait(40);
+        h.stopRun(async);
+
+        // The 40 ms of the second cycle, not the 740 ms of the whole run.
+        expect(h.timer.stopTimeMs, inInclusiveRange(30, 600));
+
+        h.press(() => h.timer.addShotAfterRun(1200), async);
+        final shots = h.store.strings.single.shots;
+        expect([for (final s in shots) s.cycleIndex], [1, 2]);
+        expect(shots.last.timeMs, 1200);
+        expect(shots.last.manual, isTrue);
+      });
+    });
+
+    test('the end of a run that ends by itself is read off the clock too', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(
+          (s) => s.copyWith(
+            delayMode: DelayMode.instant,
+            drillMode: DrillMode.par,
+            parDurationMs: 2000,
+          ),
+          async,
+        );
+        h.press(() => h.timer.start(endsByItself: true), async);
+        wait(60);
+        async.elapse(const Duration(
+          milliseconds: 2000 + TimerNotifier.endTailMs + 50,
+        ));
+
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.endedByItself, isTrue);
+        // What the real clock had run for: fake time brought the end about.
+        expect(h.timer.stopTimeMs, greaterThanOrEqualTo(50));
+      });
+    });
+
+    test('nothing is added before a run or while one is under way', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant, async);
+
+        h.press(() => h.timer.addShotAfterRun(1000), async);
+        expect(h.state.shots, isEmpty);
+
+        h.startRun(async);
+        h.press(() => h.timer.addShotAfterRun(1000), async);
+        expect(h.state.shots, isEmpty);
+
+        h.stopRun(async);
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.store.strings, isEmpty);
       });
     });
   });
@@ -457,7 +640,7 @@ void main() {
         expect(h.env.foreground, isFalse);
 
         // The run that detected nothing can still be saved with a shot.
-        h.press(h.timer.addManualShot, async);
+        h.press(() => h.timer.addShotAfterRun(1000), async);
         expect(h.store.strings.single.shots, hasLength(1));
 
         // And the next START is taken as usual.
@@ -557,7 +740,7 @@ void main() {
         expect(h.env.foreground, isFalse);
 
         // The run that detected nothing can still be saved with a shot.
-        h.press(h.timer.addManualShot, async);
+        h.press(() => h.timer.addShotAfterRun(1000), async);
         expect(h.store.strings.single.shots, hasLength(1));
       });
     });

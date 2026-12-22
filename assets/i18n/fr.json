@@ -92,6 +92,7 @@
   "review.splitOther": "split {seconds}s",
   "review.addShotTitle": "Ajouter un tir",
   "review.timeSecondsLabel": "Temps (secondes)",
+  "review.changeTime": "Modifier le temps",
   "review.cycleHeader": "CYCLE {cycle}",
   "review.config.parDuration": "Par {value}",
   "review.config.stageDuration": "Stage {value}",

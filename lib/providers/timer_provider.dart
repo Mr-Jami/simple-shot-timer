@@ -70,6 +70,13 @@ class TimerNotifier extends Notifier<TimerState> {
   /// written to history; it is saved only if the user adds a shot by hand.
   TimerString? _pendingDraft;
 
+  /// Where the last run stopped: the cycle it was in and the time within
+  /// that cycle, as a shot at that moment would have got them. After the
+  /// run "Add shot" starts from this time, and its shot goes into this
+  /// cycle.
+  int _stopCycle = 1;
+  int _stopMs = 0;
+
   /// [start] and [stop] each await platform work before the phase settles,
   /// so a second tap of the same action in that window is a no-op rather
   /// than a second run or a second history row. STOP during a start is not
@@ -315,6 +322,10 @@ class TimerNotifier extends Notifier<TimerState> {
         state.phase != TimerPhase.running) {
       return;
     }
+    // Read before the mic is let go: that takes a moment, and the clock
+    // runs on until it is done.
+    _stopCycle = _currentCycle;
+    _stopMs = math.max(0, _clock.elapsedMilliseconds - _cycleStartClockMs);
     await _teardownRun(keepAlive: byItself);
 
     final shots = List<Shot>.from(state.shots);
@@ -401,33 +412,43 @@ class TimerNotifier extends Notifier<TimerState> {
   TimerState _idleKeepingCounter() =>
       TimerState.idle().copyWith(flashTick: state.flashTick);
 
+  /// The time at which the last run stopped, in ms: on STOP, or where a run
+  /// that ends by itself ended. Counted within its cycle, as a shot's time
+  /// is.
+  int get stopTimeMs => _stopMs;
+
+  /// Adds a shot at the time of the call, for one the microphone did not
+  /// hear. Only while a string runs: the shot is saved with the string on
+  /// STOP. Once the run is over a shot needs a time from the shooter, see
+  /// [addShotAfterRun].
   Future<void> addManualShot() async {
-    if (state.phase != TimerPhase.running &&
-        state.phase != TimerPhase.finished) {
-      return;
-    }
-    final elapsed = state.phase == TimerPhase.running
-        ? _clock.elapsedMilliseconds - _cycleStartClockMs
-        : (state.shots.isEmpty
-            ? 0
-            : state.shots.last.timeMs +
-                _snapshot.echoFilterMs.clamp(20, 1000));
-    // Inherit the last shot's cycle for post-run additions (so a manual
-    // add after the run still groups under the same cycle); use the live
-    // cycle counter during a run.
-    final cycle = state.phase == TimerPhase.running
-        ? _currentCycle
-        : (state.shots.isEmpty ? 1 : state.shots.last.cycleIndex);
+    if (state.phase != TimerPhase.running) return;
     final shot = Shot(
-      stringId: state.savedStringId,
       index: state.shots.length,
-      timeMs: math.max(0, elapsed),
+      timeMs: math.max(0, _clock.elapsedMilliseconds - _cycleStartClockMs),
       manual: true,
-      cycleIndex: cycle,
+      cycleIndex: _currentCycle,
     );
-    final updated = [...state.shots, shot];
-    state = state.copyWith(shots: updated);
+    state = state.copyWith(shots: [...state.shots, shot]);
+  }
+
+  /// Adds a shot at [timeMs] to the run that has ended, and saves it. The
+  /// time is the shooter's: the app has none to give once the run is over
+  /// (issue #118). The shot goes into the cycle the run stopped in, which
+  /// is the cycle [stopTimeMs] counts in, and into its place by time.
+  Future<void> addShotAfterRun(int timeMs) async {
     if (state.phase != TimerPhase.finished) return;
+    final updated = orderedShots([
+      ...state.shots,
+      Shot(
+        stringId: state.savedStringId,
+        index: state.shots.length,
+        timeMs: timeMs,
+        manual: true,
+        cycleIndex: _stopCycle,
+      ),
+    ]);
+    state = state.copyWith(shots: updated);
     final store = ref.read(stringStoreProvider);
     final id = state.savedStringId;
     if (id != null) {

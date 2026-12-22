@@ -92,6 +92,7 @@
   "review.splitOther": "сплит {seconds}с",
   "review.addShotTitle": "Добавить выстрел",
   "review.timeSecondsLabel": "Время (секунды)",
+  "review.changeTime": "Изменить время",
   "review.cycleHeader": "ЦИКЛ {cycle}",
   "review.config.parDuration": "Par {value}",
   "review.config.stageDuration": "Stage {value}",
