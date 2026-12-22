@@ -253,9 +253,16 @@ class SettingsService {
   /// "Reset settings only": wipes every preference except the custom drills
   /// (with their format version) and the playlists, which are user-authored
   /// content like saved strings and survive a reset.
-  Future<void> reset() async {
+  ///
+  /// With [keepHistoryCap], "Keep most recent" survives too: for a history
+  /// that holds more strings than the default keeps. The next new string
+  /// would cut it down to the default, and saved strings survive a reset
+  /// (issue #123).
+  Future<void> reset({bool keepHistoryCap = false}) async {
     for (final key in _prefs.getKeys().toList()) {
-      if (!_keptOnReset.contains(key)) await _prefs.remove(key);
+      if (_keptOnReset.contains(key)) continue;
+      if (keepHistoryCap && key == _kHistoryCap) continue;
+      await _prefs.remove(key);
     }
   }
 

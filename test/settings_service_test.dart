@@ -400,6 +400,30 @@ void main() {
       await SettingsService(prefs).reset();
       expect(prefs.getKeys(), isEmpty);
     });
+
+    test('can leave "Keep most recent" as it is (issue #123)', () async {
+      final service = SettingsService(prefs);
+      await service.save(const AppSettings(
+        sensitivityPercent: 5,
+        themeMode: AppThemeMode.dark,
+        historyCap: 2000,
+      ));
+      await service.saveDrills(_drills);
+
+      await service.reset(keepHistoryCap: true);
+
+      // Nothing else is left of the settings.
+      expect(prefs.getKeys(), {'custom_drills', 'history_cap'});
+      final loaded = service.load();
+      expect(loaded.historyCap, 2000);
+      expect(loaded.sensitivityPercent, const AppSettings().sensitivityPercent);
+      expect(loaded.themeMode, const AppSettings().themeMode);
+
+      // Asked for again without it, the value goes like every other.
+      await service.reset();
+      expect(prefs.getKeys(), {'custom_drills'});
+      expect(service.load().historyCap, const AppSettings().historyCap);
+    });
   });
 
   group('SettingsService.clear', () {

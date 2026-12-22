@@ -24,6 +24,7 @@ class SettingsIntSlider extends StatelessWidget {
     this.magnet,
     this.contentPadding,
     required this.onChanged,
+    this.onChangeEnd,
   });
 
   final String label;
@@ -42,9 +43,23 @@ class SettingsIntSlider extends StatelessWidget {
   final EdgeInsetsGeometry? contentPadding;
   final ValueChanged<int> onChanged;
 
+  /// Called with the value a change has ended on: when the slider is let
+  /// go after a drag, a tap or a screen reader's step, and when a typed
+  /// value is confirmed. [onChanged] comes first, for every value on the
+  /// way; a change that ends where it began is told here only.
+  final ValueChanged<int>? onChangeEnd;
+
+  int _snap(double v) {
+    final m = magnet;
+    return m == null
+        ? clampToStep(v, min: min, max: max, step: step)
+        : softSnap(v, min: min, max: max, step: step, magnet: m);
+  }
+
   @override
   Widget build(BuildContext context) {
     final divisions = ((max - min) / step).round();
+    final onChangeEnd = this.onChangeEnd;
     return _SliderRow(
       label: label,
       valueText: (display ?? unit.format)(value),
@@ -55,12 +70,9 @@ class SettingsIntSlider extends StatelessWidget {
         min: min.toDouble(),
         max: max.toDouble(),
         divisions: divisions <= 0 ? null : divisions,
-        onChanged: (v) {
-          final m = magnet;
-          onChanged(m == null
-              ? clampToStep(v, min: min, max: max, step: step)
-              : softSnap(v, min: min, max: max, step: step, magnet: m));
-        },
+        onChanged: (v) => onChanged(_snap(v)),
+        onChangeEnd:
+            onChangeEnd == null ? null : (v) => onChangeEnd(_snap(v)),
       ),
     );
   }
@@ -74,7 +86,10 @@ class SettingsIntSlider extends StatelessWidget {
         unit: unit,
         clampAndSnap: (raw) =>
             clampToStep(raw, min: min, max: max, step: step),
-        onChanged: onChanged,
+        onChanged: (v) {
+          onChanged(v);
+          onChangeEnd?.call(v);
+        },
       );
 }
 

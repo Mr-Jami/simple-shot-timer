@@ -31,7 +31,7 @@ class _Db implements DatabaseService {
   /// it answers.
   Completer<void>? answer;
 
-  /// The next delete, or the next write of a string, throws this.
+  /// The next delete, prune or write of a string throws this.
   Object? failure;
 
   /// While set, a read that has its strings waits here before it answers.
@@ -87,6 +87,20 @@ class _Db implements DatabaseService {
   }
 
   @override
+  Future<int> countStrings() async => strings.length;
+
+  @override
+  Future<void> pruneToCap(int historyCap) async {
+    final failure = this.failure;
+    if (failure != null) {
+      this.failure = null;
+      throw failure;
+    }
+    log.add('prune $historyCap');
+    strings = [...strings.take(historyCap)];
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -120,6 +134,17 @@ void main() {
 
   /// Whatever History has been told, as its page would see it.
   late List<AsyncValue<List<TimerString>>> told;
+
+  /// What the page made of each of them: the list, or a spinner in its
+  /// place.
+  List<String> pageShowed() => [
+        for (final s in told)
+          s.when(
+            data: (_) => 'list',
+            error: (_, __) => 'error',
+            loading: () => 'spinner',
+          ),
+      ];
 
   setUp(() async {
     db = _Db([run(3), run(2), run(1)]);
@@ -335,5 +360,70 @@ void main() {
     expect(writes(), ['take 2']);
     await container.read(historyProvider.future);
     expect(shown(), [3, 1]);
+  });
+
+  // Issue #123: "Keep most recent" set below the number of saved strings.
+  test('the strings above a number to keep are counted in the database',
+      () async {
+    // Three are saved, and History reaches the newest two of them.
+    db.reach = 2;
+    container.invalidate(historyProvider);
+    await container.read(historyProvider.future);
+    expect(shown(), [3, 2]);
+
+    expect(await history().countAbove(1), 2);
+    expect(await history().countAbove(2), 1);
+    expect(await history().countAbove(3), 0);
+    expect(await history().countAbove(50), 0);
+    expect(writes(), isEmpty);
+  });
+
+  test('a prune leaves the newest strings, and the list never goes away',
+      () async {
+    await history().prune(2);
+
+    await container.read(historyProvider.future);
+    expect(writes(), ['prune 2']);
+    expect(shown(), [3, 2]);
+    // Read again without a spinner in between.
+    expect(pageShowed(), isNotEmpty);
+    expect(pageShowed(), everyElement('list'));
+  });
+
+  test('after a prune no Undo brings a string back', () async {
+    // The oldest string, deleted by hand a moment before.
+    await history().delete(1);
+    await history().prune(1);
+
+    await history().restore(1);
+
+    expect(writes(), ['take 1', 'prune 1']);
+    await container.read(historyProvider.future);
+    expect(shown(), [3]);
+  });
+
+  test('a prune while an Undo waits for its delete wins too', () async {
+    db.answer = Completer();
+    final deleted = history().delete(1);
+    final restored = history().restore(1);
+    final pruned = history().prune(1);
+
+    db.answer!.complete();
+    await deleted;
+    await pruned;
+    await restored;
+
+    expect(writes(), ['take 1', 'prune 1']);
+    expect(db.strings.map((s) => s.id), [3]);
+  });
+
+  test('a prune that fails throws, and every string stays', () async {
+    db.failure = Exception('disk full');
+
+    await expectLater(history().prune(1), throwsException);
+
+    await container.read(historyProvider.future);
+    expect(shown(), [3, 2, 1]);
+    expect(writes(), isEmpty);
   });
 }
