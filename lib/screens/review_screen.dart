@@ -16,8 +16,10 @@ import '../providers/history_provider.dart';
 import '../providers/providers.dart';
 import '../providers/string_provider.dart';
 import '../services/export_service.dart';
+import '../utils/shot_time.dart';
 import '../utils/time_format.dart';
 import '../widgets/shot_badge.dart';
+import '../widgets/shot_time_dialog.dart';
 import '../widgets/string_summary_grid.dart';
 import 'video_flows.dart';
 
@@ -339,35 +341,15 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
   Future<void> _addShot() async {
     final lastMs =
         widget.string.shots.isEmpty ? 0 : widget.string.shots.last.timeMs;
-    final controller = TextEditingController(
-      text: ((lastMs + 200) / 1000).toStringAsFixed(2),
+    final newMs = await showShotTimeDialog(
+      context,
+      title: context.tr('review.addShotTitle'),
+      confirmLabel: context.tr('common.add'),
+      // A little after the last shot. Held in the range first: a string the
+      // old dialog broke ends at the largest integer, which takes no more.
+      initialMs: lastMs.clamp(0, maxShotTimeMs) + 200,
     );
-    final result = await showDialog<double>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(context.tr('review.addShotTitle')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration:
-              InputDecoration(labelText: context.tr('review.timeSecondsLabel')),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(context.tr('common.cancel')),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(ctx, double.tryParse(controller.text)),
-            child: Text(context.tr('common.add')),
-          ),
-        ],
-      ),
-    );
-    if (result == null) return;
-    final newMs = (result * 1000).round();
+    if (newMs == null || !mounted) return;
     // Inherit the cycle of the existing tail so an "add shot" extends the
     // last captured cycle instead of silently dropping into a new one.
     final inheritedCycle = widget.string.shots.isEmpty

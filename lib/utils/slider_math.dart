@@ -4,8 +4,10 @@
 
 /// Rounds [raw] to the nearest multiple of [step], clamped to [min, max].
 int clampToStep(num raw, {required int min, required int max, required int step}) {
-  final snapped = (raw / step).round() * step;
-  return snapped.clamp(min, max);
+  // In doubles: a typed number of twenty digits arrives as the largest
+  // integer, and an integer product would wrap around to a negative one.
+  final snapped = (raw / step).roundToDouble() * step;
+  return snapped.clamp(min, max).toInt();
 }
 
 /// Double variant of [clampToStep] for fraction-valued sliders.

@@ -32,7 +32,8 @@ abstract class SliderUnit<T extends num> {
       t = t.substring(0, t.length - s.length).trim();
     }
     final number = double.tryParse(t.replaceAll(',', '.'));
-    return number == null ? null : fromNumber(number);
+    // "Infinity" and "NaN" are read as numbers, and no value comes of them.
+    return number == null || !number.isFinite ? null : fromNumber(number);
   }
 
   /// Valid range shown as dialog helper text, e.g. '0.1s – 30.0s'.
@@ -60,8 +61,13 @@ class ScaledIntUnit extends SliderUnit<int> {
   @override
   bool get isDecimal => decimals > 0;
 
+  // A number of 306 digits is finite and its product is not. Held at the
+  // largest double, it rounds to the largest integer, as 20 digits do, and
+  // stays a number far outside any range.
   @override
-  int fromNumber(double number) => (number * divisor).round();
+  int fromNumber(double number) => (number * divisor)
+      .clamp(-double.maxFinite, double.maxFinite)
+      .round();
 }
 
 /// Frequency in Hz; the row compacts to kHz above 1000, input is plain Hz.

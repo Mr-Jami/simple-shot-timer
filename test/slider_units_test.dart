@@ -30,6 +30,26 @@ void main() {
       expect(secondsFromMsUnit.parse('2..5'), isNull);
     });
 
+    test('rejects Infinity and NaN', () {
+      expect(secondsFromMsUnit.parse('Infinity'), isNull);
+      expect(secondsFromMsUnit.parse('-Infinity'), isNull);
+      expect(secondsFromMsUnit.parse('NaN'), isNull);
+      expect(fractionPercentUnit.parse('Infinity'), isNull);
+      expect(hertzUnit.parse('NaN'), isNull);
+    });
+
+    test('a number of any length is a number, for its range to judge', () {
+      // 306 digits are read as a finite number, and are none any more once
+      // multiplied into milliseconds.
+      for (final digits in [20, 100, 306, 308]) {
+        expect(secondsFromMsUnit.parse('9' * digits), greaterThan(30000));
+        expect(secondsFromMsUnit.parse('-${'9' * digits}'), lessThan(0));
+      }
+      expect(secondsFromMsUnit.parse('1e306'), greaterThan(30000));
+      expect(millisecondsUnit.parse('9' * 308), greaterThan(500));
+      expect(hertzUnit.parse('9' * 308), greaterThan(8000));
+    });
+
     test('range hint carries the unit', () {
       expect(secondsFromMsUnit.rangeHint(100, 30000), '0.1s – 30.0s');
     });
