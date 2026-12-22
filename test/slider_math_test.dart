@@ -20,6 +20,14 @@ void main() {
       // but the clamp must still hold it.
       expect(clampToStep(0, min: 100, max: 30000, step: 100), 100);
     });
+
+    test('a number far outside the range ends at the nearer end', () {
+      // What twenty typed digits arrive as: the largest integer.
+      const largest = 9223372036854775807;
+      expect(clampToStep(largest, min: 1000, max: 200000, step: 100), 200000);
+      expect(clampToStep(-largest, min: 1000, max: 200000, step: 100), 1000);
+      expect(clampToStep(largest, min: 1, max: 20, step: 1), 20);
+    });
   });
 
   group('clampToStepDouble', () {

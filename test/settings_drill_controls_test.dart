@@ -266,6 +266,20 @@ void main() {
     // Not a number: nothing changes.
     await type(tester, 'Duration', '200s', 'abc');
     expect(settings().stageDurationMs, AppSettings.stageDurationMaxMs);
+    await type(tester, 'Duration', '200s', 'Infinity');
+    expect(tester.takeException(), isNull);
+    expect(settings().stageDurationMs, AppSettings.stageDurationMaxMs);
+
+    // A number far past the range is the longest time, not the shortest.
+    await type(tester, 'Duration', '200s', '60');
+    await type(tester, 'Duration', '60s', '99999999999999999999');
+    expect(settings().stageDurationMs, AppSettings.stageDurationMaxMs);
+    await type(tester, 'Duration', '200s', '-99999999999999999999');
+    expect(settings().stageDurationMs, AppSettings.stageDurationMinMs);
+    // So is one that is too large for a number once it is in milliseconds.
+    await type(tester, 'Duration', '1s', '9' * 306);
+    expect(tester.takeException(), isNull);
+    expect(settings().stageDurationMs, AppSettings.stageDurationMaxMs);
   });
 
   testWidgets('the drill controls change no other setting', (tester) async {

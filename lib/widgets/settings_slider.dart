@@ -173,7 +173,7 @@ class _SliderRow extends StatelessWidget {
 
 /// Prefilled numeric entry dialog. Commits via [onChanged] only when the
 /// input parses and differs from [value]; cancel or unparsable input is a
-/// no-op (same convention as the review screen's add-shot dialog).
+/// no-op.
 Future<void> _showSliderEditDialog<T extends num>({
   required BuildContext context,
   required String label,

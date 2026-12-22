@@ -2454,7 +2454,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "dart_io",
-      "community": 183,
+      "community": 235,
       "norm_label": "dart:io"
     },
     {
@@ -2474,7 +2474,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_flutter_foundation_dart",
-      "community": 198,
+      "community": 268,
       "norm_label": "package:flutter/foundation.dart"
     },
     {
@@ -2594,7 +2594,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_providers_video_providers_dart",
-      "community": 236,
+      "community": 150,
       "norm_label": "package:simple_shot_timer/providers/video_providers.dart"
     },
     {
@@ -2654,7 +2654,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_video_video_work_dir_dart",
-      "community": 94,
+      "community": 242,
       "norm_label": "package:simple_shot_timer/services/video/video_work_dir.dart"
     },
     {
@@ -2802,7 +2802,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "branding_store_listing_render_store_shots_test_volume",
-      "community": 257,
+      "community": 281,
       "norm_label": "_volume"
     },
     {
@@ -2812,7 +2812,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "branding_store_listing_render_store_shots_test_db",
-      "community": 8,
+      "community": 245,
       "norm_label": "_db"
     },
     {
@@ -2962,7 +2962,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "double_get",
-      "community": 11,
+      "community": 222,
       "norm_label": "double get"
     },
     {
@@ -3312,7 +3312,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_app_dart",
-      "community": 236,
+      "community": 179,
       "norm_label": "package:simple_shot_timer/app.dart"
     },
     {
@@ -3322,7 +3322,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_models_custom_drill_dart",
-      "community": 235,
+      "community": 135,
       "norm_label": "package:simple_shot_timer/models/custom_drill.dart"
     },
     {
@@ -3332,7 +3332,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_models_drill_config_dart",
-      "community": 235,
+      "community": 135,
       "norm_label": "package:simple_shot_timer/models/drill_config.dart"
     },
     {
@@ -3402,7 +3402,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_settings_service_dart",
-      "community": 141,
+      "community": 25,
       "norm_label": "package:simple_shot_timer/services/settings_service.dart"
     },
     {
@@ -3482,7 +3482,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "integration_test_app_preview_storeatnow",
-      "community": 8,
+      "community": 245,
       "norm_label": "_storeatnow"
     },
     {
@@ -3502,7 +3502,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "integration_test_app_preview_audiblevolume",
-      "community": 257,
+      "community": 281,
       "norm_label": "_audiblevolume"
     },
     {
@@ -4342,7 +4342,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_models_app_settings_dart",
-      "community": 25,
+      "community": 135,
       "norm_label": "package:simple_shot_timer/models/app_settings.dart"
     },
     {
@@ -4352,7 +4352,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_providers_history_provider_dart",
-      "community": 236,
+      "community": 150,
       "norm_label": "package:simple_shot_timer/providers/history_provider.dart"
     },
     {
@@ -6056,7 +6056,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "ios_runner_generatedpluginregistrant_h_ios_runner_generatedpluginregistrant",
-      "community": 10,
+      "community": 263,
       "norm_label": "generatedpluginregistrant.h"
     },
     {
@@ -6066,7 +6066,7 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "ios_runner_generatedpluginregistrant_generatedpluginregistrant",
-      "community": 10,
+      "community": 263,
       "norm_label": "generatedpluginregistrant"
     },
     {
@@ -6076,7 +6076,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "ios_runner_generatedpluginregistrant_h_nsobject",
-      "community": 10,
+      "community": 263,
       "norm_label": "nsobject"
     },
     {
@@ -6086,7 +6086,7 @@
       "source_location": "L15",
       "_origin": "ast",
       "id": "ios_runner_generatedpluginregistrant_generatedpluginregistrant_registerwithregistry",
-      "community": 10,
+      "community": 263,
       "norm_label": "+registerwithregistry"
     },
     {
@@ -6096,7 +6096,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "ios_runner_generatedpluginregistrant_m_ios_runner_generatedpluginregistrant",
-      "community": 10,
+      "community": 263,
       "norm_label": "generatedpluginregistrant.m"
     },
     {
@@ -6106,7 +6106,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "ios_runner_nospace",
-      "community": 263,
+      "community": 10,
       "norm_label": "nospace.swift"
     },
     {
@@ -6117,7 +6117,7 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "foundation",
-      "community": 263,
+      "community": 10,
       "norm_label": "foundation"
     },
     {
@@ -6127,7 +6127,7 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "ios_runner_nospace_isnospace",
-      "community": 263,
+      "community": 10,
       "norm_label": "isnospace()"
     },
     {
@@ -6137,7 +6137,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "ios_runner_nospace_swift_error",
-      "community": 263,
+      "community": 10,
       "norm_label": "error"
     },
     {
@@ -6147,7 +6147,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "ios_runner_nospace_swift_bool",
-      "community": 263,
+      "community": 10,
       "norm_label": "bool"
     },
     {
@@ -6157,7 +6157,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "ios_runner_runner_bridging_header",
-      "community": 10,
+      "community": 263,
       "norm_label": "runner-bridging-header.h"
     },
     {
@@ -6197,7 +6197,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_app",
-      "community": 54,
+      "community": 88,
       "norm_label": "app.dart"
     },
     {
@@ -6207,7 +6207,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_app_simpleshottimerapp",
-      "community": 54,
+      "community": 204,
       "norm_label": "simpleshottimerapp"
     },
     {
@@ -6217,7 +6217,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "consumerwidget",
-      "community": 86,
+      "community": 54,
       "norm_label": "consumerwidget"
     },
     {
@@ -6227,7 +6227,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_app_build",
-      "community": 54,
+      "community": 204,
       "norm_label": "build"
     },
     {
@@ -6247,7 +6247,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "models_enums_dart",
-      "community": 54,
+      "community": 88,
       "norm_label": "../../models/enums.dart"
     },
     {
@@ -6257,7 +6257,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "providers_screen_wake_provider_dart",
-      "community": 54,
+      "community": 88,
       "norm_label": "providers/screen_wake_provider.dart"
     },
     {
@@ -6267,7 +6267,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "providers_settings_provider_dart",
-      "community": 54,
+      "community": 88,
       "norm_label": "../providers/settings_provider.dart"
     },
     {
@@ -6277,7 +6277,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "screens_main_shell_dart",
-      "community": 54,
+      "community": 88,
       "norm_label": "screens/main_shell.dart"
     },
     {
@@ -6287,7 +6287,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "theme_app_theme_dart",
-      "community": 54,
+      "community": 88,
       "norm_label": "theme/app_theme.dart"
     },
     {
@@ -6317,7 +6317,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_i18n_app_localizations_applocalizations",
-      "community": 4,
+      "community": 273,
       "norm_label": "applocalizations"
     },
     {
@@ -6327,7 +6327,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_i18n_app_localizations_applocalizationsdelegate",
-      "community": 4,
+      "community": 273,
       "norm_label": "_applocalizationsdelegate"
     },
     {
@@ -6337,7 +6337,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "localizationsdelegate",
-      "community": 4,
+      "community": 273,
       "norm_label": "localizationsdelegate"
     },
     {
@@ -6347,7 +6347,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_i18n_app_localizations_applocalizationsx",
-      "community": 4,
+      "community": 282,
       "norm_label": "applocalizationsx"
     },
     {
@@ -6357,7 +6357,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "buildcontext",
-      "community": 4,
+      "community": 282,
       "norm_label": "buildcontext"
     },
     {
@@ -6507,7 +6507,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_i18n_app_localizations_of",
-      "community": 4,
+      "community": 273,
       "norm_label": "of"
     },
     {
@@ -6727,7 +6727,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "services_incoming_links_dart",
-      "community": 268,
+      "community": 257,
       "norm_label": "../services/incoming_links.dart"
     },
     {
@@ -6777,7 +6777,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_app_settings_appsettings",
-      "community": 232,
+      "community": 103,
       "norm_label": "appsettings"
     },
     {
@@ -7497,7 +7497,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "drill_config_dart",
-      "community": 17,
+      "community": 196,
       "norm_label": "drill_config.dart"
     },
     {
@@ -8037,7 +8037,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "shared_item_dart",
-      "community": 173,
+      "community": 196,
       "norm_label": "shared_item.dart"
     },
     {
@@ -8077,7 +8077,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_drill_config_drillconfig",
-      "community": 17,
+      "community": 27,
       "norm_label": "drillconfig"
     },
     {
@@ -8087,7 +8087,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_drill_config_drillconfiglabels",
-      "community": 17,
+      "community": 27,
       "norm_label": "drillconfiglabels"
     },
     {
@@ -8257,7 +8257,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "int_get",
-      "community": 242,
+      "community": 103,
       "norm_label": "int get"
     },
     {
@@ -8807,7 +8807,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_characters_characters_dart",
-      "community": 245,
+      "community": 252,
       "norm_label": "package:characters/characters.dart"
     },
     {
@@ -9307,7 +9307,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config",
-      "community": 11,
+      "community": 222,
       "norm_label": "par_config.dart"
     },
     {
@@ -9317,7 +9317,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config_parconfig",
-      "community": 11,
+      "community": 222,
       "norm_label": "parconfig"
     },
     {
@@ -9327,7 +9327,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config_enabled",
-      "community": 11,
+      "community": 222,
       "norm_label": "enabled"
     },
     {
@@ -9337,7 +9337,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config_durationms",
-      "community": 11,
+      "community": 222,
       "norm_label": "durationms"
     },
     {
@@ -9347,7 +9347,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config_durationseconds",
-      "community": 11,
+      "community": 222,
       "norm_label": "durationseconds"
     },
     {
@@ -9357,7 +9357,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config_copywith",
-      "community": 11,
+      "community": 222,
       "norm_label": "copywith"
     },
     {
@@ -9367,7 +9367,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config_tomap",
-      "community": 11,
+      "community": 222,
       "norm_label": "tomap"
     },
     {
@@ -9377,7 +9377,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config_frommap",
-      "community": 11,
+      "community": 222,
       "norm_label": "frommap"
     },
     {
@@ -9387,7 +9387,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config_encodelist",
-      "community": 11,
+      "community": 222,
       "norm_label": "encodelist"
     },
     {
@@ -9397,7 +9397,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_par_config_decodelist",
-      "community": 11,
+      "community": 222,
       "norm_label": "decodelist"
     },
     {
@@ -9497,7 +9497,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_playlist_session_playlistsession",
-      "community": 86,
+      "community": 220,
       "norm_label": "playlistsession"
     },
     {
@@ -9807,7 +9807,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_shared_item_labels",
-      "community": 173,
+      "community": 196,
       "norm_label": "shared_item_labels.dart"
     },
     {
@@ -9847,7 +9847,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_shared_item_labels_summary",
-      "community": 173,
+      "community": 196,
       "norm_label": "summary"
     },
     {
@@ -9857,7 +9857,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_shared_item_labels_timing",
-      "community": 173,
+      "community": 196,
       "norm_label": "timing"
     },
     {
@@ -9867,7 +9867,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_shared_item_labels_overview",
-      "community": 173,
+      "community": 196,
       "norm_label": "overview"
     },
     {
@@ -10287,7 +10287,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_models_timer_state_timerstate",
-      "community": 221,
+      "community": 204,
       "norm_label": "timerstate"
     },
     {
@@ -10837,7 +10837,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_app_busy_provider",
-      "community": 217,
+      "community": 156,
       "norm_label": "app_busy_provider.dart"
     },
     {
@@ -10847,7 +10847,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_app_busy_provider_exportactivity",
-      "community": 217,
+      "community": 156,
       "norm_label": "exportactivity"
     },
     {
@@ -10867,7 +10867,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_app_busy_provider_exports",
-      "community": 217,
+      "community": 156,
       "norm_label": "_exports"
     },
     {
@@ -10877,7 +10877,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_app_busy_provider_running",
-      "community": 217,
+      "community": 156,
       "norm_label": "_running"
     },
     {
@@ -10887,7 +10887,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "valuelistenable",
-      "community": 217,
+      "community": 156,
       "norm_label": "valuelistenable"
     },
     {
@@ -10917,7 +10917,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_app_busy_provider_exporting",
-      "community": 217,
+      "community": 156,
       "norm_label": "exporting"
     },
     {
@@ -10927,7 +10927,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_app_busy_provider_began",
-      "community": 217,
+      "community": 156,
       "norm_label": "began"
     },
     {
@@ -10937,7 +10937,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_app_busy_provider_ended",
-      "community": 217,
+      "community": 156,
       "norm_label": "ended"
     },
     {
@@ -10947,7 +10947,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_app_busy_provider_changed",
-      "community": 217,
+      "community": 156,
       "norm_label": "changed"
     },
     {
@@ -10957,7 +10957,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "playlist_player_provider_dart",
-      "community": 217,
+      "community": 156,
       "norm_label": "playlist_player_provider.dart"
     },
     {
@@ -10967,7 +10967,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "timer_provider_dart",
-      "community": 217,
+      "community": 156,
       "norm_label": "timer_provider.dart"
     },
     {
@@ -11587,7 +11587,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "models_timer_string_dart",
-      "community": 237,
+      "community": 232,
       "norm_label": "../../models/timer_string.dart"
     },
     {
@@ -11637,7 +11637,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "settings_provider_dart",
-      "community": 242,
+      "community": 122,
       "norm_label": "settings_provider.dart"
     },
     {
@@ -11667,7 +11667,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider",
-      "community": 242,
+      "community": 103,
       "norm_label": "custom_drills_provider.dart"
     },
     {
@@ -11677,7 +11677,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_customdrillsnotifier",
-      "community": 232,
+      "community": 103,
       "norm_label": "customdrillsnotifier"
     },
     {
@@ -11687,7 +11687,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "notifier",
-      "community": 232,
+      "community": 103,
       "norm_label": "notifier"
     },
     {
@@ -11697,7 +11697,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_nextid",
-      "community": 242,
+      "community": 103,
       "norm_label": "_nextid"
     },
     {
@@ -11707,7 +11707,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_customdrillsprovider",
-      "community": 86,
+      "community": 157,
       "norm_label": "customdrillsprovider"
     },
     {
@@ -11717,7 +11717,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_activedrillprovider",
-      "community": 86,
+      "community": 54,
       "norm_label": "activedrillprovider"
     },
     {
@@ -11727,7 +11727,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_current",
-      "community": 242,
+      "community": 103,
       "norm_label": "current"
     },
     {
@@ -11737,7 +11737,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_null",
-      "community": 242,
+      "community": 103,
       "norm_label": "null"
     },
     {
@@ -11747,7 +11747,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "return",
-      "community": 29,
+      "community": 236,
       "norm_label": "return"
     },
     {
@@ -11757,7 +11757,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_build",
-      "community": 242,
+      "community": 103,
       "norm_label": "build"
     },
     {
@@ -11767,7 +11767,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_persist",
-      "community": 232,
+      "community": 103,
       "norm_label": "_persist"
     },
     {
@@ -11777,7 +11777,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_findbyname",
-      "community": 242,
+      "community": 103,
       "norm_label": "findbyname"
     },
     {
@@ -11787,7 +11787,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_add",
-      "community": 242,
+      "community": 103,
       "norm_label": "add"
     },
     {
@@ -11797,7 +11797,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_addall",
-      "community": 242,
+      "community": 103,
       "norm_label": "addall"
     },
     {
@@ -11807,7 +11807,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_edit",
-      "community": 242,
+      "community": 103,
       "norm_label": "edit"
     },
     {
@@ -11817,7 +11817,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_custom_drills_provider_move",
-      "community": 242,
+      "community": 103,
       "norm_label": "move"
     },
     {
@@ -11837,7 +11837,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "models_custom_drill_dart",
-      "community": 272,
+      "community": 103,
       "norm_label": "../models/custom_drill.dart"
     },
     {
@@ -11847,7 +11847,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "models_drill_config_dart",
-      "community": 232,
+      "community": 103,
       "norm_label": "../models/drill_config.dart"
     },
     {
@@ -11857,7 +11857,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "utils_reorder_dart",
-      "community": 242,
+      "community": 103,
       "norm_label": "../utils/reorder.dart"
     },
     {
@@ -11877,7 +11877,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "providers_dart",
-      "community": 213,
+      "community": 232,
       "norm_label": "providers.dart"
     },
     {
@@ -11977,7 +11977,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_inbox_provider",
-      "community": 268,
+      "community": 25,
       "norm_label": "drill_inbox_provider.dart"
     },
     {
@@ -11987,7 +11987,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_inbox_provider_drillinbox",
-      "community": 268,
+      "community": 25,
       "norm_label": "drillinbox"
     },
     {
@@ -11997,7 +11997,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_inbox_provider_incominglinksprovider",
-      "community": 268,
+      "community": 25,
       "norm_label": "incominglinksprovider"
     },
     {
@@ -12007,7 +12007,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_inbox_provider_drillinboxprovider",
-      "community": 156,
+      "community": 93,
       "norm_label": "drillinboxprovider"
     },
     {
@@ -12017,7 +12017,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_inbox_provider_build",
-      "community": 268,
+      "community": 25,
       "norm_label": "build"
     },
     {
@@ -12027,7 +12027,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_inbox_provider_receivelink",
-      "community": 268,
+      "community": 25,
       "norm_label": "receivelink"
     },
     {
@@ -12037,7 +12037,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_inbox_provider_receivecode",
-      "community": 268,
+      "community": 25,
       "norm_label": "receivecode"
     },
     {
@@ -12047,7 +12047,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_inbox_provider_done",
-      "community": 268,
+      "community": 25,
       "norm_label": "done"
     },
     {
@@ -12057,7 +12057,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "models_drill_link_dart",
-      "community": 268,
+      "community": 267,
       "norm_label": "../models/drill_link.dart"
     },
     {
@@ -12077,7 +12077,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_playlists_provider_drillplaylistsnotifier",
-      "community": 232,
+      "community": 103,
       "norm_label": "drillplaylistsnotifier"
     },
     {
@@ -12137,7 +12137,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_drill_playlists_provider_persist",
-      "community": 232,
+      "community": 103,
       "norm_label": "_persist"
     },
     {
@@ -12287,7 +12287,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "models_drill_playlist_dart",
-      "community": 273,
+      "community": 256,
       "norm_label": "../models/drill_playlist.dart"
     },
     {
@@ -12307,7 +12307,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_history_provider_historynotifier",
-      "community": 236,
+      "community": 213,
       "norm_label": "historynotifier"
     },
     {
@@ -12317,7 +12317,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "asyncnotifier",
-      "community": 236,
+      "community": 213,
       "norm_label": "asyncnotifier"
     },
     {
@@ -12327,7 +12327,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_history_provider_historyprovider",
-      "community": 86,
+      "community": 54,
       "norm_label": "historyprovider"
     },
     {
@@ -12387,7 +12387,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_playlist_player_provider_playlistplayer",
-      "community": 86,
+      "community": 220,
       "norm_label": "playlistplayer"
     },
     {
@@ -12467,7 +12467,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_playlist_player_provider_playlistplayerprovider",
-      "community": 86,
+      "community": 151,
       "norm_label": "playlistplayerprovider"
     },
     {
@@ -12477,7 +12477,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_playlist_player_provider_build",
-      "community": 86,
+      "community": 151,
       "norm_label": "build"
     },
     {
@@ -12707,7 +12707,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_providers_settingsserviceprovider",
-      "community": 232,
+      "community": 103,
       "norm_label": "settingsserviceprovider"
     },
     {
@@ -12717,7 +12717,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_providers_audioserviceprovider",
-      "community": 118,
+      "community": 266,
       "norm_label": "audioserviceprovider"
     },
     {
@@ -12727,7 +12727,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_providers_volumeserviceprovider",
-      "community": 86,
+      "community": 54,
       "norm_label": "volumeserviceprovider"
     },
     {
@@ -12797,7 +12797,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_providers_shotdetectorprovider",
-      "community": 118,
+      "community": 266,
       "norm_label": "shotdetectorprovider"
     },
     {
@@ -12897,7 +12897,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_screen_wake_provider_screenwakeprovider",
-      "community": 54,
+      "community": 204,
       "norm_label": "screenwakeprovider"
     },
     {
@@ -12937,7 +12937,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_settings_provider",
-      "community": 232,
+      "community": 103,
       "norm_label": "settings_provider.dart"
     },
     {
@@ -12947,7 +12947,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_settings_provider_settingsnotifier",
-      "community": 232,
+      "community": 103,
       "norm_label": "settingsnotifier"
     },
     {
@@ -12967,7 +12967,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_settings_provider_build",
-      "community": 232,
+      "community": 103,
       "norm_label": "build"
     },
     {
@@ -12977,7 +12977,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_settings_provider_update",
-      "community": 232,
+      "community": 103,
       "norm_label": "update"
     },
     {
@@ -12987,7 +12987,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_settings_provider_applydrill",
-      "community": 232,
+      "community": 103,
       "norm_label": "applydrill"
     },
     {
@@ -12997,7 +12997,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_settings_provider_updatedrill",
-      "community": 232,
+      "community": 103,
       "norm_label": "updatedrill"
     },
     {
@@ -13007,7 +13007,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_settings_provider_reset",
-      "community": 232,
+      "community": 103,
       "norm_label": "reset"
     },
     {
@@ -13017,7 +13017,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_settings_provider_deleteall",
-      "community": 232,
+      "community": 103,
       "norm_label": "deleteall"
     },
     {
@@ -13027,7 +13027,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "models_app_settings_dart",
-      "community": 232,
+      "community": 103,
       "norm_label": "../models/app_settings.dart"
     },
     {
@@ -13037,7 +13037,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_string_provider",
-      "community": 25,
+      "community": 232,
       "norm_label": "string_provider.dart"
     },
     {
@@ -13047,7 +13047,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_string_provider_stringbyidprovider",
-      "community": 3,
+      "community": 232,
       "norm_label": "stringbyidprovider"
     },
     {
@@ -13057,7 +13057,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_string_provider_read",
-      "community": 25,
+      "community": 232,
       "norm_label": "read"
     },
     {
@@ -13077,7 +13077,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_timer_provider_timernotifier",
-      "community": 221,
+      "community": 204,
       "norm_label": "timernotifier"
     },
     {
@@ -13367,7 +13367,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_timer_provider_timerprovider",
-      "community": 86,
+      "community": 151,
       "norm_label": "timerprovider"
     },
     {
@@ -13577,7 +13577,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_timer_provider_checkbeepaudible",
-      "community": 86,
+      "community": 54,
       "norm_label": "_checkbeepaudible"
     },
     {
@@ -13867,7 +13867,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_export_provider_videoexportcontroller",
-      "community": 122,
+      "community": 217,
       "norm_label": "videoexportcontroller"
     },
     {
@@ -13987,7 +13987,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "image",
-      "community": 192,
+      "community": 122,
       "norm_label": "image?"
     },
     {
@@ -14167,7 +14167,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_export_provider_deliver",
-      "community": 122,
+      "community": 217,
       "norm_label": "deliver"
     },
     {
@@ -14197,7 +14197,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_path_path_dart",
-      "community": 159,
+      "community": 94,
       "norm_label": "package:path/path.dart"
     },
     {
@@ -14237,7 +14237,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "services_video_hud_painter_dart",
-      "community": 192,
+      "community": 122,
       "norm_label": "../../services/video/hud_painter.dart"
     },
     {
@@ -14287,7 +14287,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_import_provider_importstate",
-      "community": 262,
+      "community": 149,
       "norm_label": "importstate"
     },
     {
@@ -14297,7 +14297,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_import_provider_importworking",
-      "community": 262,
+      "community": 149,
       "norm_label": "importworking"
     },
     {
@@ -14307,7 +14307,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_import_provider_importchoosepart",
-      "community": 262,
+      "community": 149,
       "norm_label": "importchoosepart"
     },
     {
@@ -14317,7 +14317,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_import_provider_importproblem",
-      "community": 262,
+      "community": 149,
       "norm_label": "importproblem"
     },
     {
@@ -14327,7 +14327,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_import_provider_importcancelled",
-      "community": 262,
+      "community": 149,
       "norm_label": "importcancelled"
     },
     {
@@ -14337,7 +14337,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_import_provider_importready",
-      "community": 262,
+      "community": 149,
       "norm_label": "importready"
     },
     {
@@ -14777,7 +14777,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "services_video_clip_audio_source_dart",
-      "community": 122,
+      "community": 151,
       "norm_label": "../services/video/clip_audio_source.dart"
     },
     {
@@ -14857,7 +14857,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_providers_videoworkdirprovider",
-      "community": 86,
+      "community": 54,
       "norm_label": "videoworkdirprovider"
     },
     {
@@ -14887,7 +14887,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_providers_video_providers_videogalleryprovider",
-      "community": 122,
+      "community": 217,
       "norm_label": "videogalleryprovider"
     },
     {
@@ -15187,7 +15187,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_auto_configure_screen_start",
-      "community": 118,
+      "community": 266,
       "norm_label": "_start"
     },
     {
@@ -15387,7 +15387,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_custom_drill_flows_editdrill",
-      "community": 86,
+      "community": 157,
       "norm_label": "editdrill"
     },
     {
@@ -15437,7 +15437,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_custom_drill_flows_deletedrill",
-      "community": 86,
+      "community": 157,
       "norm_label": "deletedrill"
     },
     {
@@ -15487,7 +15487,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "widgets_confirm_dialog_dart",
-      "community": 250,
+      "community": 95,
       "norm_label": "../widgets/confirm_dialog.dart"
     },
     {
@@ -15537,7 +15537,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_custom_drills_screen_customdrillsscreen",
-      "community": 151,
+      "community": 157,
       "norm_label": "customdrillsscreen"
     },
     {
@@ -15547,7 +15547,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_custom_drills_screen_drillslist",
-      "community": 86,
+      "community": 54,
       "norm_label": "_drillslist"
     },
     {
@@ -15557,7 +15557,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_custom_drills_screen_drillssectionprovider",
-      "community": 151,
+      "community": 157,
       "norm_label": "drillssectionprovider"
     },
     {
@@ -15567,7 +15567,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_custom_drills_screen_build",
-      "community": 86,
+      "community": 157,
       "norm_label": "build"
     },
     {
@@ -15677,7 +15677,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_detection_settings_screen",
-      "community": 54,
+      "community": 18,
       "norm_label": "detection_settings_screen.dart"
     },
     {
@@ -15687,7 +15687,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_detection_settings_screen_detectionsettingsscreen",
-      "community": 54,
+      "community": 18,
       "norm_label": "detectionsettingsscreen"
     },
     {
@@ -15697,7 +15697,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_detection_settings_screen_build",
-      "community": 54,
+      "community": 18,
       "norm_label": "build"
     },
     {
@@ -15707,7 +15707,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "utils_slider_units_dart",
-      "community": 255,
+      "community": 18,
       "norm_label": "../utils/slider_units.dart"
     },
     {
@@ -15717,7 +15717,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "widgets_drill_controls_dart",
-      "community": 54,
+      "community": 18,
       "norm_label": "../widgets/drill_controls.dart"
     },
     {
@@ -15727,7 +15727,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "widgets_settings_slider_dart",
-      "community": 54,
+      "community": 18,
       "norm_label": "../widgets/settings_slider.dart"
     },
     {
@@ -15737,7 +15737,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "auto_configure_screen_dart",
-      "community": 54,
+      "community": 18,
       "norm_label": "auto_configure_screen.dart"
     },
     {
@@ -15747,7 +15747,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "mic_test_screen_dart",
-      "community": 54,
+      "community": 18,
       "norm_label": "mic_test_screen.dart"
     },
     {
@@ -15767,7 +15767,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_editor_screen_drilleditorscreen",
-      "community": 95,
+      "community": 248,
       "norm_label": "drilleditorscreen"
     },
     {
@@ -15787,7 +15787,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_editor_screen_drilleditorscreenstate",
-      "community": 95,
+      "community": 248,
       "norm_label": "_drilleditorscreenstate"
     },
     {
@@ -16007,7 +16007,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "utils_insert_limit_formatter_dart",
-      "community": 250,
+      "community": 95,
       "norm_label": "../utils/insert_limit_formatter.dart"
     },
     {
@@ -16077,7 +16077,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "widget",
-      "community": 22,
+      "community": 259,
       "norm_label": "widget"
     },
     {
@@ -16197,7 +16197,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_import_sheet_preview",
-      "community": 86,
+      "community": 157,
       "norm_label": "_preview"
     },
     {
@@ -16377,7 +16377,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_import_sheet_build",
-      "community": 156,
+      "community": 93,
       "norm_label": "build"
     },
     {
@@ -16387,7 +16387,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "models_drill_code_dart",
-      "community": 222,
+      "community": 93,
       "norm_label": "../models/drill_code.dart"
     },
     {
@@ -16397,7 +16397,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "models_shared_item_labels_dart",
-      "community": 222,
+      "community": 93,
       "norm_label": "../models/shared_item_labels.dart"
     },
     {
@@ -16617,7 +16617,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_playlist_flows_playplaylist",
-      "community": 86,
+      "community": 151,
       "norm_label": "playplaylist"
     },
     {
@@ -16937,7 +16937,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_playlists_view_drillplaylistsview",
-      "community": 86,
+      "community": 151,
       "norm_label": "drillplaylistsview"
     },
     {
@@ -16947,7 +16947,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_playlists_view_build",
-      "community": 86,
+      "community": 151,
       "norm_label": "build"
     },
     {
@@ -16967,7 +16967,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows",
-      "community": 222,
+      "community": 93,
       "norm_label": "drill_share_flows.dart"
     },
     {
@@ -16977,7 +16977,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_shared",
-      "community": 222,
+      "community": 93,
       "norm_label": "shared"
     },
     {
@@ -16987,7 +16987,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_share",
-      "community": 222,
+      "community": 93,
       "norm_label": "share"
     },
     {
@@ -16997,7 +16997,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_code",
-      "community": 222,
+      "community": 93,
       "norm_label": "code"
     },
     {
@@ -17007,7 +17007,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_link",
-      "community": 222,
+      "community": 93,
       "norm_label": "link"
     },
     {
@@ -17017,7 +17017,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_inbox",
-      "community": 222,
+      "community": 93,
       "norm_label": "inbox"
     },
     {
@@ -17027,7 +17027,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_sensitivity",
-      "community": 222,
+      "community": 93,
       "norm_label": "sensitivity"
     },
     {
@@ -17037,7 +17037,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_invalid",
-      "community": 222,
+      "community": 93,
       "norm_label": "invalid"
     },
     {
@@ -17047,7 +17047,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_newer",
-      "community": 222,
+      "community": 93,
       "norm_label": "newer"
     },
     {
@@ -17057,7 +17057,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_text",
-      "community": 222,
+      "community": 93,
       "norm_label": "text"
     },
     {
@@ -17067,7 +17067,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_sharedrill",
-      "community": 222,
+      "community": 93,
       "norm_label": "sharedrill"
     },
     {
@@ -17077,7 +17077,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_shareplaylist",
-      "community": 86,
+      "community": 157,
       "norm_label": "shareplaylist"
     },
     {
@@ -17087,7 +17087,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_showsharecodesheet",
-      "community": 222,
+      "community": 93,
       "norm_label": "showsharecodesheet"
     },
     {
@@ -17097,7 +17097,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_importfromtext",
-      "community": 156,
+      "community": 93,
       "norm_label": "importfromtext"
     },
     {
@@ -17107,7 +17107,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_drill_share_flows_read",
-      "community": 222,
+      "community": 93,
       "norm_label": "read"
     },
     {
@@ -17117,7 +17117,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "widgets_import_code_dialog_dart",
-      "community": 222,
+      "community": 93,
       "norm_label": "../widgets/import_code_dialog.dart"
     },
     {
@@ -17127,7 +17127,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "widgets_share_code_sheet_dart",
-      "community": 222,
+      "community": 93,
       "norm_label": "../widgets/share_code_sheet.dart"
     },
     {
@@ -17147,7 +17147,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_history_screen_historyscreen",
-      "community": 86,
+      "community": 54,
       "norm_label": "historyscreen"
     },
     {
@@ -17157,7 +17157,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_history_screen_build",
-      "community": 109,
+      "community": 18,
       "norm_label": "build"
     },
     {
@@ -17207,7 +17207,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_home_screen_homescreen",
-      "community": 86,
+      "community": 151,
       "norm_label": "homescreen"
     },
     {
@@ -17217,7 +17217,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_home_screen_controls",
-      "community": 86,
+      "community": 151,
       "norm_label": "_controls"
     },
     {
@@ -17227,7 +17227,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_home_screen_timerarea",
-      "community": 86,
+      "community": 54,
       "norm_label": "_timerarea"
     },
     {
@@ -17267,7 +17267,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_home_screen_idleview",
-      "community": 86,
+      "community": 54,
       "norm_label": "_idleview"
     },
     {
@@ -17337,7 +17337,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_home_screen_inaudiblenotice",
-      "community": 86,
+      "community": 54,
       "norm_label": "_inaudiblenotice"
     },
     {
@@ -17347,7 +17347,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_home_screen_finishedview",
-      "community": 86,
+      "community": 151,
       "norm_label": "_finishedview"
     },
     {
@@ -17607,7 +17607,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_home_screen_build",
-      "community": 86,
+      "community": 54,
       "norm_label": "build"
     },
     {
@@ -17717,7 +17717,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_main_shell_mainshell",
-      "community": 266,
+      "community": 151,
       "norm_label": "mainshell"
     },
     {
@@ -17787,7 +17787,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_main_shell_select",
-      "community": 86,
+      "community": 151,
       "norm_label": "_select"
     },
     {
@@ -17917,7 +17917,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_mic_test_screen_mictestscreenstate",
-      "community": 118,
+      "community": 266,
       "norm_label": "_mictestscreenstate"
     },
     {
@@ -18047,7 +18047,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_mic_test_screen_start",
-      "community": 118,
+      "community": 266,
       "norm_label": "_start"
     },
     {
@@ -18067,7 +18067,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_mic_test_screen_build",
-      "community": 118,
+      "community": 266,
       "norm_label": "build"
     },
     {
@@ -18077,7 +18077,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen",
-      "community": 250,
+      "community": 95,
       "norm_label": "playlist_notes_screen.dart"
     },
     {
@@ -18087,7 +18087,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_playlistnotesscreen",
-      "community": 250,
+      "community": 248,
       "norm_label": "playlistnotesscreen"
     },
     {
@@ -18097,7 +18097,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_playlistnotesscreenstate",
-      "community": 250,
+      "community": 248,
       "norm_label": "_playlistnotesscreenstate"
     },
     {
@@ -18107,7 +18107,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_initial",
-      "community": 250,
+      "community": 95,
       "norm_label": "initial"
     },
     {
@@ -18117,7 +18117,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_controller",
-      "community": 250,
+      "community": 95,
       "norm_label": "_controller"
     },
     {
@@ -18127,7 +18127,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_changed",
-      "community": 250,
+      "community": 95,
       "norm_label": "_changed"
     },
     {
@@ -18137,7 +18137,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_notes",
-      "community": 250,
+      "community": 95,
       "norm_label": "_notes"
     },
     {
@@ -18147,7 +18147,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_createstate",
-      "community": 250,
+      "community": 95,
       "norm_label": "createstate"
     },
     {
@@ -18157,7 +18157,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_initstate",
-      "community": 250,
+      "community": 95,
       "norm_label": "initstate"
     },
     {
@@ -18167,7 +18167,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_dispose",
-      "community": 250,
+      "community": 95,
       "norm_label": "dispose"
     },
     {
@@ -18177,7 +18177,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_onchanged",
-      "community": 250,
+      "community": 95,
       "norm_label": "_onchanged"
     },
     {
@@ -18187,7 +18187,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_asktodiscard",
-      "community": 250,
+      "community": 95,
       "norm_label": "_asktodiscard"
     },
     {
@@ -18197,7 +18197,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_playlist_notes_screen_build",
-      "community": 250,
+      "community": 95,
       "norm_label": "build"
     },
     {
@@ -18217,7 +18217,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_review_screen_reviewscreen",
-      "community": 3,
+      "community": 232,
       "norm_label": "reviewscreen"
     },
     {
@@ -18227,7 +18227,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_review_screen_reviewbody",
-      "community": 266,
+      "community": 243,
       "norm_label": "_reviewbody"
     },
     {
@@ -18237,7 +18237,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_review_screen_reviewbodystate",
-      "community": 266,
+      "community": 243,
       "norm_label": "_reviewbodystate"
     },
     {
@@ -18437,7 +18437,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "providercontainer",
-      "community": 141,
+      "community": 188,
       "norm_label": "providercontainer"
     },
     {
@@ -18537,7 +18537,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_review_screen_build",
-      "community": 3,
+      "community": 232,
       "norm_label": "build"
     },
     {
@@ -18711,6 +18711,16 @@
       "norm_label": "../providers/string_provider.dart"
     },
     {
+      "label": "../utils/shot_time.dart",
+      "file_type": "code",
+      "source_file": null,
+      "source_location": null,
+      "_origin": "ast",
+      "id": "utils_shot_time_dart",
+      "community": 250,
+      "norm_label": "../utils/shot_time.dart"
+    },
+    {
       "label": "../widgets/shot_badge.dart",
       "file_type": "code",
       "source_file": null,
@@ -18719,6 +18729,16 @@
       "id": "widgets_shot_badge_dart",
       "community": 3,
       "norm_label": "../widgets/shot_badge.dart"
+    },
+    {
+      "label": "../widgets/shot_time_dialog.dart",
+      "file_type": "code",
+      "source_file": null,
+      "source_location": null,
+      "_origin": "ast",
+      "id": "widgets_shot_time_dialog_dart",
+      "community": 3,
+      "norm_label": "../widgets/shot_time_dialog.dart"
     },
     {
       "label": "../widgets/string_summary_grid.dart",
@@ -18757,7 +18777,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_settings_screen_settingsscreen",
-      "community": 86,
+      "community": 54,
       "norm_label": "settingsscreen"
     },
     {
@@ -18807,7 +18827,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_settings_screen_confirmdeleteall",
-      "community": 86,
+      "community": 54,
       "norm_label": "_confirmdeleteall"
     },
     {
@@ -18887,7 +18907,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_video_editor_screen_videoeditorscreen",
-      "community": 171,
+      "community": 266,
       "norm_label": "videoeditorscreen"
     },
     {
@@ -20757,7 +20777,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_screens_video_screen_videoscreen",
-      "community": 86,
+      "community": 54,
       "norm_label": "videoscreen"
     },
     {
@@ -21747,7 +21767,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_database_service_databaseservice",
-      "community": 8,
+      "community": 245,
       "norm_label": "databaseservice"
     },
     {
@@ -23847,7 +23867,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_timer_ports_stringstore",
-      "community": 8,
+      "community": 245,
       "norm_label": "stringstore"
     },
     {
@@ -25517,7 +25537,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_clip_player",
-      "community": 22,
+      "community": 192,
       "norm_label": "clip_player.dart"
     },
     {
@@ -25547,7 +25567,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "annotation_visiblefortesting",
-      "community": 219,
+      "community": 192,
       "norm_label": "@visiblefortesting"
     },
     {
@@ -25557,7 +25577,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_clip_player_seeker",
-      "community": 22,
+      "community": 192,
       "norm_label": "_seeker"
     },
     {
@@ -25567,7 +25587,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_clip_player_pauses",
-      "community": 22,
+      "community": 192,
       "norm_label": "_pauses"
     },
     {
@@ -25577,7 +25597,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_clip_player_viewtypefor",
-      "community": 219,
+      "community": 192,
       "norm_label": "viewtypefor"
     },
     {
@@ -25587,7 +25607,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_clip_player_scrub",
-      "community": 22,
+      "community": 192,
       "norm_label": "scrub"
     },
     {
@@ -25597,7 +25617,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_clip_player_settle",
-      "community": 22,
+      "community": 192,
       "norm_label": "settle"
     },
     {
@@ -25607,7 +25627,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_clip_player_landed",
-      "community": 22,
+      "community": 192,
       "norm_label": "landed"
     },
     {
@@ -25617,7 +25637,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_clip_player_pause",
-      "community": 22,
+      "community": 192,
       "norm_label": "pause"
     },
     {
@@ -25627,7 +25647,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_video_player_video_player_dart",
-      "community": 22,
+      "community": 268,
       "norm_label": "package:video_player/video_player.dart"
     },
     {
@@ -25637,7 +25657,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "throttled_seeker_dart",
-      "community": 22,
+      "community": 192,
       "norm_label": "throttled_seeker.dart"
     },
     {
@@ -27487,7 +27507,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_hud_painter_hudlabels",
-      "community": 192,
+      "community": 122,
       "norm_label": "hudlabels"
     },
     {
@@ -30167,7 +30187,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_video_string_store",
-      "community": 237,
+      "community": 232,
       "norm_label": "video_string_store.dart"
     },
     {
@@ -30187,7 +30207,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_video_string_store_insertstring",
-      "community": 237,
+      "community": 232,
       "norm_label": "insertstring"
     },
     {
@@ -30197,7 +30217,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_video_string_store_updatevideostring",
-      "community": 237,
+      "community": 232,
       "norm_label": "updatevideostring"
     },
     {
@@ -30207,7 +30227,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_video_string_store_deletestring",
-      "community": 237,
+      "community": 232,
       "norm_label": "deletestring"
     },
     {
@@ -30227,7 +30247,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_video_video_work_dir_videoworkdir",
-      "community": 94,
+      "community": 242,
       "norm_label": "videoworkdir"
     },
     {
@@ -30407,7 +30427,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_services_volume_service_volumeservice",
-      "community": 257,
+      "community": 281,
       "norm_label": "volumeservice"
     },
     {
@@ -30827,7 +30847,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_utils_insert_limit_formatter",
-      "community": 245,
+      "community": 252,
       "norm_label": "insert_limit_formatter.dart"
     },
     {
@@ -30837,7 +30857,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_utils_insert_limit_formatter_insertlimitformatter",
-      "community": 245,
+      "community": 252,
       "norm_label": "insertlimitformatter"
     },
     {
@@ -30847,7 +30867,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "textinputformatter",
-      "community": 245,
+      "community": 252,
       "norm_label": "textinputformatter"
     },
     {
@@ -30857,7 +30877,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_utils_insert_limit_formatter_maxlength",
-      "community": 245,
+      "community": 252,
       "norm_label": "maxlength"
     },
     {
@@ -30867,7 +30887,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_utils_insert_limit_formatter_compositionmayrunover",
-      "community": 245,
+      "community": 252,
       "norm_label": "_compositionmayrunover"
     },
     {
@@ -30877,7 +30897,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "static_bool_get",
-      "community": 245,
+      "community": 252,
       "norm_label": "static bool get"
     },
     {
@@ -30887,7 +30907,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_utils_insert_limit_formatter_formateditupdate",
-      "community": 245,
+      "community": 252,
       "norm_label": "formateditupdate"
     },
     {
@@ -31077,7 +31097,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_utils_reorder",
-      "community": 29,
+      "community": 236,
       "norm_label": "reorder.dart"
     },
     {
@@ -31087,7 +31107,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_utils_reorder_target",
-      "community": 29,
+      "community": 236,
       "norm_label": "target"
     },
     {
@@ -31097,7 +31117,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_utils_reorder_next",
-      "community": 29,
+      "community": 236,
       "norm_label": "next"
     },
     {
@@ -31107,8 +31127,68 @@
       "source_location": null,
       "_origin": "ast",
       "id": "t",
-      "community": 29,
+      "community": 236,
       "norm_label": "t"
+    },
+    {
+      "label": "shot_time.dart",
+      "file_type": "code",
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_utils_shot_time",
+      "community": 236,
+      "norm_label": "shot_time.dart"
+    },
+    {
+      "label": "maxShotTimeMs",
+      "file_type": "code",
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_utils_shot_time_maxshottimems",
+      "community": 236,
+      "norm_label": "maxshottimems"
+    },
+    {
+      "label": "shotTimeUnit",
+      "file_type": "code",
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_utils_shot_time_shottimeunit",
+      "community": 236,
+      "norm_label": "shottimeunit"
+    },
+    {
+      "label": "ms",
+      "file_type": "code",
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_utils_shot_time_ms",
+      "community": 236,
+      "norm_label": "ms"
+    },
+    {
+      "label": "parseShotTimeMs",
+      "file_type": "code",
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_utils_shot_time_parseshottimems",
+      "community": 236,
+      "norm_label": "parseshottimems"
+    },
+    {
+      "label": "slider_units.dart",
+      "file_type": "code",
+      "source_file": null,
+      "source_location": null,
+      "_origin": "ast",
+      "id": "slider_units_dart",
+      "community": 236,
+      "norm_label": "slider_units.dart"
     },
     {
       "label": "slider_math.dart",
@@ -31897,7 +31977,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_clip_video",
-      "community": 22,
+      "community": 259,
       "norm_label": "clip_video.dart"
     },
     {
@@ -31907,7 +31987,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_clip_video_clipvideo",
-      "community": 22,
+      "community": 259,
       "norm_label": "clipvideo"
     },
     {
@@ -31917,7 +31997,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_clip_video_player",
-      "community": 22,
+      "community": 259,
       "norm_label": "player"
     },
     {
@@ -31927,7 +32007,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_clip_video_aspectratio",
-      "community": 22,
+      "community": 259,
       "norm_label": "aspectratio"
     },
     {
@@ -31937,7 +32017,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_clip_video_foreground",
-      "community": 22,
+      "community": 259,
       "norm_label": "foreground"
     },
     {
@@ -31947,7 +32027,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_clip_video_build",
-      "community": 22,
+      "community": 259,
       "norm_label": "build"
     },
     {
@@ -32437,7 +32517,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_drill_tile",
-      "community": 272,
+      "community": 103,
       "norm_label": "drill_tile.dart"
     },
     {
@@ -32447,7 +32527,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_drill_tile_drilltile",
-      "community": 272,
+      "community": 103,
       "norm_label": "drilltile"
     },
     {
@@ -32457,7 +32537,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_drill_tile_drill",
-      "community": 272,
+      "community": 103,
       "norm_label": "drill"
     },
     {
@@ -32467,7 +32547,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_drill_tile_active",
-      "community": 272,
+      "community": 103,
       "norm_label": "active"
     },
     {
@@ -32477,7 +32557,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_drill_tile_ontap",
-      "community": 272,
+      "community": 103,
       "norm_label": "ontap"
     },
     {
@@ -32487,7 +32567,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_drill_tile_trailing",
-      "community": 272,
+      "community": 103,
       "norm_label": "trailing"
     },
     {
@@ -32497,7 +32577,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_drill_tile_build",
-      "community": 272,
+      "community": 103,
       "norm_label": "build"
     },
     {
@@ -34187,7 +34267,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_playlist_tile",
-      "community": 273,
+      "community": 256,
       "norm_label": "playlist_tile.dart"
     },
     {
@@ -34197,7 +34277,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_playlist_tile_playlisttile",
-      "community": 273,
+      "community": 256,
       "norm_label": "playlisttile"
     },
     {
@@ -34207,7 +34287,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_playlist_tile_playlist",
-      "community": 273,
+      "community": 256,
       "norm_label": "playlist"
     },
     {
@@ -34217,7 +34297,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_playlist_tile_playing",
-      "community": 273,
+      "community": 256,
       "norm_label": "playing"
     },
     {
@@ -34227,7 +34307,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_playlist_tile_ontap",
-      "community": 273,
+      "community": 256,
       "norm_label": "ontap"
     },
     {
@@ -34237,7 +34317,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_playlist_tile_onplay",
-      "community": 273,
+      "community": 256,
       "norm_label": "onplay"
     },
     {
@@ -34247,7 +34327,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_playlist_tile_build",
-      "community": 273,
+      "community": 256,
       "norm_label": "build"
     },
     {
@@ -34357,7 +34437,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_qr_code_view_imageof",
-      "community": 219,
+      "community": 192,
       "norm_label": "imageof"
     },
     {
@@ -35228,6 +35308,126 @@
       "_origin": "ast",
       "id": "lib_widgets_shot_badge_build",
       "community": 253,
+      "norm_label": "build"
+    },
+    {
+      "label": "shot_time_dialog.dart",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog",
+      "community": 250,
+      "norm_label": "shot_time_dialog.dart"
+    },
+    {
+      "label": "_ShotTimeDialog",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_shottimedialog",
+      "community": 250,
+      "norm_label": "_shottimedialog"
+    },
+    {
+      "label": "_ShotTimeDialogState",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_shottimedialogstate",
+      "community": 250,
+      "norm_label": "_shottimedialogstate"
+    },
+    {
+      "label": "title",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_title",
+      "community": 250,
+      "norm_label": "title"
+    },
+    {
+      "label": "confirmLabel",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_confirmlabel",
+      "community": 250,
+      "norm_label": "confirmlabel"
+    },
+    {
+      "label": "initialMs",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_initialms",
+      "community": 250,
+      "norm_label": "initialms"
+    },
+    {
+      "label": "_controller",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_controller",
+      "community": 250,
+      "norm_label": "_controller"
+    },
+    {
+      "label": "showShotTimeDialog",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_showshottimedialog",
+      "community": 250,
+      "norm_label": "showshottimedialog"
+    },
+    {
+      "label": "createState",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_createstate",
+      "community": 250,
+      "norm_label": "createstate"
+    },
+    {
+      "label": "initState",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_initstate",
+      "community": 250,
+      "norm_label": "initstate"
+    },
+    {
+      "label": "dispose",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_dispose",
+      "community": 250,
+      "norm_label": "dispose"
+    },
+    {
+      "label": "build",
+      "file_type": "code",
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "lib_widgets_shot_time_dialog_build",
+      "community": 250,
       "norm_label": "build"
     },
     {
@@ -36717,7 +36917,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_overlay_hudlabelsof",
-      "community": 4,
+      "community": 282,
       "norm_label": "hudlabelsof"
     },
     {
@@ -36967,7 +37167,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_sample",
-      "community": 192,
+      "community": 122,
       "norm_label": "hud_sample.dart"
     },
     {
@@ -36977,7 +37177,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_sample_hudsample",
-      "community": 192,
+      "community": 122,
       "norm_label": "hudsample"
     },
     {
@@ -36987,7 +37187,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_sample_options",
-      "community": 192,
+      "community": 122,
       "norm_label": "options"
     },
     {
@@ -36997,7 +37197,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_sample_labels",
-      "community": 192,
+      "community": 122,
       "norm_label": "labels"
     },
     {
@@ -37007,7 +37207,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_sample_logo",
-      "community": 192,
+      "community": 122,
       "norm_label": "logo"
     },
     {
@@ -37017,7 +37217,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_sample_frame",
-      "community": 192,
+      "community": 122,
       "norm_label": "_frame"
     },
     {
@@ -37027,7 +37227,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_sample_atms",
-      "community": 192,
+      "community": 122,
       "norm_label": "_atms"
     },
     {
@@ -37037,7 +37237,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_sample_string",
-      "community": 192,
+      "community": 122,
       "norm_label": "_string"
     },
     {
@@ -37047,7 +37247,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "lib_widgets_video_hud_sample_build",
-      "community": 192,
+      "community": 122,
       "norm_label": "build"
     },
     {
@@ -37057,7 +37257,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "hud_overlay_dart",
-      "community": 192,
+      "community": 122,
       "norm_label": "hud_overlay.dart"
     },
     {
@@ -38097,7 +38297,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_video_marker_doc_dart",
-      "community": 81,
+      "community": 185,
       "norm_label": "package:simple_shot_timer/services/video/marker_doc.dart"
     },
     {
@@ -38637,7 +38837,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_clip_player_test",
-      "community": 198,
+      "community": 268,
       "norm_label": "clip_player_test.dart"
     },
     {
@@ -38647,7 +38847,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_clip_player_test_main",
-      "community": 198,
+      "community": 268,
       "norm_label": "main"
     },
     {
@@ -38657,7 +38857,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_video_clip_player_dart",
-      "community": 198,
+      "community": 268,
       "norm_label": "package:simple_shot_timer/services/video/clip_player.dart"
     },
     {
@@ -38697,7 +38897,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_csv_share_test_savedrundatabase",
-      "community": 8,
+      "community": 245,
       "norm_label": "_savedrundatabase"
     },
     {
@@ -38867,7 +39067,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_custom_drill_test",
-      "community": 235,
+      "community": 135,
       "norm_label": "custom_drill_test.dart"
     },
     {
@@ -38877,7 +39077,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_custom_drill_test_drill",
-      "community": 235,
+      "community": 135,
       "norm_label": "_drill"
     },
     {
@@ -38887,7 +39087,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_custom_drill_test_main",
-      "community": 235,
+      "community": 135,
       "norm_label": "main"
     },
     {
@@ -39027,7 +39227,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_providers_custom_drills_provider_dart",
-      "community": 135,
+      "community": 150,
       "norm_label": "package:simple_shot_timer/providers/custom_drills_provider.dart"
     },
     {
@@ -39037,7 +39237,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_providers_drill_playlists_provider_dart",
-      "community": 135,
+      "community": 150,
       "norm_label": "package:simple_shot_timer/providers/drill_playlists_provider.dart"
     },
     {
@@ -39047,7 +39247,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_providers_settings_provider_dart",
-      "community": 25,
+      "community": 179,
       "norm_label": "package:simple_shot_timer/providers/settings_provider.dart"
     },
     {
@@ -39427,7 +39627,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_models_drill_playlist_dart",
-      "community": 235,
+      "community": 135,
       "norm_label": "package:simple_shot_timer/models/drill_playlist.dart"
     },
     {
@@ -39447,7 +39647,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_config_test",
-      "community": 235,
+      "community": 135,
       "norm_label": "drill_config_test.dart"
     },
     {
@@ -39457,7 +39657,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_config_test_drill",
-      "community": 235,
+      "community": 135,
       "norm_label": "_drill"
     },
     {
@@ -39467,7 +39667,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_config_test_other",
-      "community": 235,
+      "community": 135,
       "norm_label": "_other"
     },
     {
@@ -39477,7 +39677,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_config_test_singlefieldedits",
-      "community": 235,
+      "community": 135,
       "norm_label": "_singlefieldedits"
     },
     {
@@ -39487,7 +39687,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_config_test_main",
-      "community": 235,
+      "community": 135,
       "norm_label": "main"
     },
     {
@@ -39697,7 +39897,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "timer_harness_dart",
-      "community": 25,
+      "community": 179,
       "norm_label": "timer_harness.dart"
     },
     {
@@ -39927,7 +40127,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "drill_controls_driver_dart",
-      "community": 141,
+      "community": 188,
       "norm_label": "drill_controls_driver.dart"
     },
     {
@@ -39957,7 +40157,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "textfield",
-      "community": 25,
+      "community": 81,
       "norm_label": "textfield"
     },
     {
@@ -39977,7 +40177,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_import_test",
-      "community": 135,
+      "community": 150,
       "norm_label": "drill_import_test.dart"
     },
     {
@@ -39987,7 +40187,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_import_test_stage",
-      "community": 135,
+      "community": 150,
       "norm_label": "_stage"
     },
     {
@@ -39997,7 +40197,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_import_test_par",
-      "community": 135,
+      "community": 150,
       "norm_label": "_par"
     },
     {
@@ -40007,7 +40207,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_import_test_drill",
-      "community": 135,
+      "community": 150,
       "norm_label": "_drill"
     },
     {
@@ -40017,7 +40217,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_import_test_playlist",
-      "community": 135,
+      "community": 150,
       "norm_label": "_playlist"
     },
     {
@@ -40027,7 +40227,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_import_test_main",
-      "community": 135,
+      "community": 150,
       "norm_label": "main"
     },
     {
@@ -40037,7 +40237,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_import_test_open",
-      "community": 135,
+      "community": 150,
       "norm_label": "open"
     },
     {
@@ -40047,7 +40247,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_import_test_plan",
-      "community": 135,
+      "community": 150,
       "norm_label": "plan"
     },
     {
@@ -40057,7 +40257,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_models_drill_import_dart",
-      "community": 135,
+      "community": 150,
       "norm_label": "package:simple_shot_timer/models/drill_import.dart"
     },
     {
@@ -40067,7 +40267,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_providers_drill_import_provider_dart",
-      "community": 135,
+      "community": 150,
       "norm_label": "package:simple_shot_timer/providers/drill_import_provider.dart"
     },
     {
@@ -40077,7 +40277,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_link_test",
-      "community": 150,
+      "community": 276,
       "norm_label": "drill_link_test.dart"
     },
     {
@@ -40097,7 +40297,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_link_test_code",
-      "community": 150,
+      "community": 276,
       "norm_label": "_code"
     },
     {
@@ -40107,7 +40307,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_link_test_initial",
-      "community": 150,
+      "community": 276,
       "norm_label": "initial"
     },
     {
@@ -40117,7 +40317,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_link_test_controller",
-      "community": 150,
+      "community": 276,
       "norm_label": "controller"
     },
     {
@@ -40127,7 +40327,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_link_test_takeinitial",
-      "community": 150,
+      "community": 276,
       "norm_label": "takeinitial"
     },
     {
@@ -40137,7 +40337,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_link_test_main",
-      "community": 150,
+      "community": 276,
       "norm_label": "main"
     },
     {
@@ -40157,7 +40357,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_providers_drill_inbox_provider_dart",
-      "community": 150,
+      "community": 276,
       "norm_label": "package:simple_shot_timer/providers/drill_inbox_provider.dart"
     },
     {
@@ -40167,7 +40367,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_incoming_links_dart",
-      "community": 150,
+      "community": 276,
       "norm_label": "package:simple_shot_timer/services/incoming_links.dart"
     },
     {
@@ -40177,7 +40377,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlist_test",
-      "community": 235,
+      "community": 135,
       "norm_label": "drill_playlist_test.dart"
     },
     {
@@ -40187,7 +40387,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlist_test_par",
-      "community": 235,
+      "community": 135,
       "norm_label": "_par"
     },
     {
@@ -40197,7 +40397,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlist_test_stage",
-      "community": 235,
+      "community": 135,
       "norm_label": "_stage"
     },
     {
@@ -40207,7 +40407,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlist_test_standard",
-      "community": 235,
+      "community": 135,
       "norm_label": "_standard"
     },
     {
@@ -40217,7 +40417,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlist_test_config",
-      "community": 235,
+      "community": 135,
       "norm_label": "_config"
     },
     {
@@ -40227,7 +40427,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlist_test_main",
-      "community": 235,
+      "community": 135,
       "norm_label": "main"
     },
     {
@@ -40347,7 +40547,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test",
-      "community": 25,
+      "community": 86,
       "norm_label": "drill_playlists_screen_test.dart"
     },
     {
@@ -40357,7 +40557,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test_par",
-      "community": 25,
+      "community": 86,
       "norm_label": "_par"
     },
     {
@@ -40367,7 +40567,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test_stage",
-      "community": 25,
+      "community": 86,
       "norm_label": "_stage"
     },
     {
@@ -40377,7 +40577,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test_dots",
-      "community": 25,
+      "community": 86,
       "norm_label": "_dots"
     },
     {
@@ -40387,7 +40587,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test_haptics",
-      "community": 25,
+      "community": 86,
       "norm_label": "haptics"
     },
     {
@@ -40397,7 +40597,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test_main",
-      "community": 25,
+      "community": 86,
       "norm_label": "main"
     },
     {
@@ -40407,7 +40607,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test_holdandmove",
-      "community": 25,
+      "community": 86,
       "norm_label": "holdandmove"
     },
     {
@@ -40417,7 +40617,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test_rowof",
-      "community": 25,
+      "community": 86,
       "norm_label": "rowof"
     },
     {
@@ -40427,7 +40627,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test_rowheight",
-      "community": 25,
+      "community": 86,
       "norm_label": "rowheight"
     },
     {
@@ -40437,7 +40637,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_playlists_screen_test_pumpdrillstab",
-      "community": 25,
+      "community": 86,
       "norm_label": "pumpdrillstab"
     },
     {
@@ -40447,7 +40647,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_flutter_gestures_dart",
-      "community": 25,
+      "community": 86,
       "norm_label": "package:flutter/gestures.dart"
     },
     {
@@ -40457,7 +40657,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_flutter_semantics_dart",
-      "community": 25,
+      "community": 86,
       "norm_label": "package:flutter/semantics.dart"
     },
     {
@@ -40467,7 +40667,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_providers_playlist_player_provider_dart",
-      "community": 25,
+      "community": 86,
       "norm_label": "package:simple_shot_timer/providers/playlist_player_provider.dart"
     },
     {
@@ -40477,7 +40677,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_widgets_hold_to_move_list_dart",
-      "community": 25,
+      "community": 86,
       "norm_label": "package:simple_shot_timer/widgets/hold_to_move_list.dart"
     },
     {
@@ -40487,7 +40687,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "text",
-      "community": 25,
+      "community": 86,
       "norm_label": "text"
     },
     {
@@ -40497,7 +40697,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_fit_test",
-      "community": 235,
+      "community": 25,
       "norm_label": "drill_share_fit_test.dart"
     },
     {
@@ -40507,7 +40707,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_fit_test_par",
-      "community": 235,
+      "community": 25,
       "norm_label": "_par"
     },
     {
@@ -40517,7 +40717,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_fit_test_stage",
-      "community": 235,
+      "community": 25,
       "norm_label": "_stage"
     },
     {
@@ -40527,7 +40727,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_fit_test_longname",
-      "community": 235,
+      "community": 25,
       "norm_label": "_longname"
     },
     {
@@ -40537,7 +40737,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_fit_test_longnotes",
-      "community": 235,
+      "community": 25,
       "norm_label": "_longnotes"
     },
     {
@@ -40547,7 +40747,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_fit_test_main",
-      "community": 235,
+      "community": 25,
       "norm_label": "main"
     },
     {
@@ -40557,7 +40757,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_fit_test_pump",
-      "community": 235,
+      "community": 25,
       "norm_label": "pump"
     },
     {
@@ -40567,7 +40767,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_fit_test_expectonscreen",
-      "community": 235,
+      "community": 25,
       "norm_label": "expectonscreen"
     },
     {
@@ -40577,7 +40777,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_fit_test_t",
-      "community": 235,
+      "community": 25,
       "norm_label": "t"
     },
     {
@@ -40587,7 +40787,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_screens_drill_import_host_dart",
-      "community": 235,
+      "community": 25,
       "norm_label": "package:simple_shot_timer/screens/drill_import_host.dart"
     },
     {
@@ -40607,7 +40807,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_screen_test_nohistory",
-      "community": 236,
+      "community": 213,
       "norm_label": "_nohistory"
     },
     {
@@ -40647,7 +40847,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_drill_share_screen_test_nofilesworkdir",
-      "community": 94,
+      "community": 242,
       "norm_label": "_nofilesworkdir"
     },
     {
@@ -40977,7 +41177,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_export_service_test",
-      "community": 159,
+      "community": 94,
       "norm_label": "export_service_test.dart"
     },
     {
@@ -40987,7 +41187,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_export_service_test_temp",
-      "community": 159,
+      "community": 94,
       "norm_label": "temp"
     },
     {
@@ -40997,7 +41197,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_export_service_test_main",
-      "community": 159,
+      "community": 94,
       "norm_label": "main"
     },
     {
@@ -41007,7 +41207,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_export_service_test_touch",
-      "community": 159,
+      "community": 94,
       "norm_label": "touch"
     },
     {
@@ -41017,7 +41217,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_export_service_dart",
-      "community": 159,
+      "community": 94,
       "norm_label": "package:simple_shot_timer/services/export_service.dart"
     },
     {
@@ -41027,7 +41227,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_video_export_plan_dart",
-      "community": 159,
+      "community": 94,
       "norm_label": "package:simple_shot_timer/services/video/export_plan.dart"
     },
     {
@@ -41097,7 +41297,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_home_playlist_test_nohistory",
-      "community": 236,
+      "community": 213,
       "norm_label": "_nohistory"
     },
     {
@@ -41507,7 +41707,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "renderrepaintboundary",
-      "community": 159,
+      "community": 166,
       "norm_label": "renderrepaintboundary"
     },
     {
@@ -41517,7 +41717,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_i18n_parity_test",
-      "community": 183,
+      "community": 235,
       "norm_label": "i18n_parity_test.dart"
     },
     {
@@ -41527,7 +41727,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_i18n_parity_test_placeholder",
-      "community": 183,
+      "community": 235,
       "norm_label": "placeholder"
     },
     {
@@ -41537,7 +41737,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_i18n_parity_test_plist",
-      "community": 183,
+      "community": 235,
       "norm_label": "plist"
     },
     {
@@ -41547,7 +41747,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_i18n_parity_test_ioslocalizations",
-      "community": 183,
+      "community": 235,
       "norm_label": "ioslocalizations"
     },
     {
@@ -41557,7 +41757,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_i18n_parity_test_main",
-      "community": 183,
+      "community": 235,
       "norm_label": "main"
     },
     {
@@ -41567,7 +41767,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_i18n_parity_test_load",
-      "community": 183,
+      "community": 235,
       "norm_label": "load"
     },
     {
@@ -41577,7 +41777,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_i18n_parity_test_placeholders",
-      "community": 183,
+      "community": 235,
       "norm_label": "placeholders"
     },
     {
@@ -41587,7 +41787,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_insert_limit_formatter_test",
-      "community": 198,
+      "community": 268,
       "norm_label": "insert_limit_formatter_test.dart"
     },
     {
@@ -41597,7 +41797,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_insert_limit_formatter_test_value",
-      "community": 198,
+      "community": 268,
       "norm_label": "_value"
     },
     {
@@ -41607,7 +41807,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_insert_limit_formatter_test_main",
-      "community": 198,
+      "community": 268,
       "norm_label": "main"
     },
     {
@@ -41617,7 +41817,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_utils_insert_limit_formatter_dart",
-      "community": 198,
+      "community": 268,
       "norm_label": "package:simple_shot_timer/utils/insert_limit_formatter.dart"
     },
     {
@@ -41627,7 +41827,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_ios_audio_session_test",
-      "community": 207,
+      "community": 272,
       "norm_label": "ios_audio_session_test.dart"
     },
     {
@@ -41637,7 +41837,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_ios_audio_session_test_channel",
-      "community": 207,
+      "community": 272,
       "norm_label": "channel"
     },
     {
@@ -41647,7 +41847,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_ios_audio_session_test_messenger",
-      "community": 207,
+      "community": 272,
       "norm_label": "messenger"
     },
     {
@@ -41657,7 +41857,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_ios_audio_session_test_calls",
-      "community": 207,
+      "community": 272,
       "norm_label": "calls"
     },
     {
@@ -41667,7 +41867,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_ios_audio_session_test_main",
-      "community": 207,
+      "community": 272,
       "norm_label": "main"
     },
     {
@@ -41677,7 +41877,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_ios_audio_session_test_installhandler",
-      "community": 207,
+      "community": 272,
       "norm_label": "installhandler"
     },
     {
@@ -41687,7 +41887,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_ios_audio_session_dart",
-      "community": 207,
+      "community": 272,
       "norm_label": "package:simple_shot_timer/services/ios_audio_session.dart"
     },
     {
@@ -41697,7 +41897,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_ios_haptics_session_test",
-      "community": 183,
+      "community": 235,
       "norm_label": "ios_haptics_session_test.dart"
     },
     {
@@ -41707,7 +41907,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_ios_haptics_session_test_main",
-      "community": 183,
+      "community": 235,
       "norm_label": "main"
     },
     {
@@ -41937,7 +42137,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_microphone_lifecycle_test_strings",
-      "community": 4,
+      "community": 273,
       "norm_label": "_strings"
     },
     {
@@ -42227,7 +42427,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_par_schedule_test",
-      "community": 81,
+      "community": 135,
       "norm_label": "par_schedule_test.dart"
     },
     {
@@ -42237,7 +42437,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_par_schedule_test_main",
-      "community": 81,
+      "community": 135,
       "norm_label": "main"
     },
     {
@@ -42247,7 +42447,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_models_par_schedule_dart",
-      "community": 81,
+      "community": 135,
       "norm_label": "package:simple_shot_timer/models/par_schedule.dart"
     },
     {
@@ -42637,7 +42837,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "fake",
-      "community": 84,
+      "community": 207,
       "norm_label": "fake"
     },
     {
@@ -42801,6 +43001,186 @@
       "norm_label": "package:simple_shot_timer/utils/reorder.dart"
     },
     {
+      "label": "review_add_shot_test.dart",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test",
+      "community": 81,
+      "norm_label": "review_add_shot_test.dart"
+    },
+    {
+      "label": "_Store",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_store",
+      "community": 245,
+      "norm_label": "_store"
+    },
+    {
+      "label": "string",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_string",
+      "community": 81,
+      "norm_label": "string"
+    },
+    {
+      "label": "writes",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_writes",
+      "community": 81,
+      "norm_label": "writes"
+    },
+    {
+      "label": "_range",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_range",
+      "community": 81,
+      "norm_label": "_range"
+    },
+    {
+      "label": "_Store",
+      "file_type": "code",
+      "source_file": null,
+      "source_location": null,
+      "_origin": "ast",
+      "id": "store",
+      "community": 81,
+      "norm_label": "_store"
+    },
+    {
+      "label": "dialog",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_dialog",
+      "community": 81,
+      "norm_label": "dialog"
+    },
+    {
+      "label": "field",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_field",
+      "community": 81,
+      "norm_label": "field"
+    },
+    {
+      "label": "add",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_add",
+      "community": 81,
+      "norm_label": "add"
+    },
+    {
+      "label": "replaceShots",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_replaceshots",
+      "community": 81,
+      "norm_label": "replaceshots"
+    },
+    {
+      "label": "getString",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_getstring",
+      "community": 81,
+      "norm_label": "getstring"
+    },
+    {
+      "label": "noSuchMethod",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_nosuchmethod",
+      "community": 81,
+      "norm_label": "nosuchmethod"
+    },
+    {
+      "label": "main",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_main",
+      "community": 81,
+      "norm_label": "main"
+    },
+    {
+      "label": "openAdd",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_openadd",
+      "community": 81,
+      "norm_label": "openadd"
+    },
+    {
+      "label": "type",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_type",
+      "community": 81,
+      "norm_label": "type"
+    },
+    {
+      "label": "error",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_error",
+      "community": 81,
+      "norm_label": "error"
+    },
+    {
+      "label": "canAdd",
+      "file_type": "code",
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_review_add_shot_test_canadd",
+      "community": 81,
+      "norm_label": "canadd"
+    },
+    {
+      "label": "FilledButton",
+      "file_type": "code",
+      "source_file": null,
+      "source_location": null,
+      "_origin": "ast",
+      "id": "filledbutton",
+      "community": 81,
+      "norm_label": "filledbutton"
+    },
+    {
       "label": "review_autosave_test.dart",
       "file_type": "code",
       "source_file": "test/review_autosave_test.dart",
@@ -42817,7 +43197,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_review_autosave_test_store",
-      "community": 8,
+      "community": 245,
       "norm_label": "_store"
     },
     {
@@ -42837,7 +43217,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_review_autosave_test_noworkdir",
-      "community": 94,
+      "community": 242,
       "norm_label": "_noworkdir"
     },
     {
@@ -42899,16 +43279,6 @@
       "id": "test_review_autosave_test_savefailed",
       "community": 81,
       "norm_label": "_savefailed"
-    },
-    {
-      "label": "_Store",
-      "file_type": "code",
-      "source_file": null,
-      "source_location": null,
-      "_origin": "ast",
-      "id": "store",
-      "community": 81,
-      "norm_label": "_store"
     },
     {
       "label": "navigator",
@@ -43067,7 +43437,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_review_discard_test_metawrites",
-      "community": 8,
+      "community": 245,
       "norm_label": "_metawrites"
     },
     {
@@ -43117,7 +43487,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_roboto",
-      "community": 183,
+      "community": 235,
       "norm_label": "roboto.dart"
     },
     {
@@ -43127,7 +43497,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_roboto_fonts",
-      "community": 183,
+      "community": 235,
       "norm_label": "fonts"
     },
     {
@@ -43137,7 +43507,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_roboto_roboto",
-      "community": 183,
+      "community": 235,
       "norm_label": "roboto"
     },
     {
@@ -43147,7 +43517,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_roboto_loadroboto",
-      "community": 183,
+      "community": 235,
       "norm_label": "loadroboto"
     },
     {
@@ -43157,7 +43527,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_roboto_load",
-      "community": 183,
+      "community": 235,
       "norm_label": "load"
     },
     {
@@ -43167,7 +43537,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test",
-      "community": 236,
+      "community": 179,
       "norm_label": "screen_wake_test.dart"
     },
     {
@@ -43177,7 +43547,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_switch",
-      "community": 236,
+      "community": 179,
       "norm_label": "_switch"
     },
     {
@@ -43187,7 +43557,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_nohistory",
-      "community": 236,
+      "community": 213,
       "norm_label": "_nohistory"
     },
     {
@@ -43197,7 +43567,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_calls",
-      "community": 236,
+      "community": 179,
       "norm_label": "calls"
     },
     {
@@ -43207,7 +43577,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_failon",
-      "community": 236,
+      "community": 179,
       "norm_label": "failon"
     },
     {
@@ -43217,7 +43587,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_failoff",
-      "community": 236,
+      "community": 179,
       "norm_label": "failoff"
     },
     {
@@ -43227,7 +43597,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_slow",
-      "community": 236,
+      "community": 179,
       "norm_label": "slow"
     },
     {
@@ -43237,7 +43607,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_waiting",
-      "community": 236,
+      "community": 179,
       "norm_label": "waiting"
     },
     {
@@ -43247,7 +43617,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_open",
-      "community": 236,
+      "community": 179,
       "norm_label": "_open"
     },
     {
@@ -43257,7 +43627,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_mostatonce",
-      "community": 236,
+      "community": 179,
       "norm_label": "mostatonce"
     },
     {
@@ -43267,7 +43637,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_on",
-      "community": 236,
+      "community": 179,
       "norm_label": "on"
     },
     {
@@ -43277,7 +43647,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_call",
-      "community": 236,
+      "community": 179,
       "norm_label": "call"
     },
     {
@@ -43287,7 +43657,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_letthrough",
-      "community": 236,
+      "community": 179,
       "norm_label": "letthrough"
     },
     {
@@ -43297,7 +43667,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_build",
-      "community": 236,
+      "community": 179,
       "norm_label": "build"
     },
     {
@@ -43307,7 +43677,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_screen_wake_test_main",
-      "community": 236,
+      "community": 179,
       "norm_label": "main"
     },
     {
@@ -43317,7 +43687,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_providers_screen_wake_provider_dart",
-      "community": 236,
+      "community": 179,
       "norm_label": "package:simple_shot_timer/providers/screen_wake_provider.dart"
     },
     {
@@ -43327,7 +43697,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_screen_wake_dart",
-      "community": 236,
+      "community": 179,
       "norm_label": "package:simple_shot_timer/services/screen_wake.dart"
     },
     {
@@ -43337,7 +43707,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_delete_all_test",
-      "community": 236,
+      "community": 150,
       "norm_label": "settings_delete_all_test.dart"
     },
     {
@@ -43347,7 +43717,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_delete_all_test_history",
-      "community": 236,
+      "community": 213,
       "norm_label": "_history"
     },
     {
@@ -43357,7 +43727,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_delete_all_test_deleted",
-      "community": 236,
+      "community": 150,
       "norm_label": "deleted"
     },
     {
@@ -43367,7 +43737,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_delete_all_test_build",
-      "community": 236,
+      "community": 150,
       "norm_label": "build"
     },
     {
@@ -43377,7 +43747,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_delete_all_test_deleteall",
-      "community": 236,
+      "community": 150,
       "norm_label": "deleteall"
     },
     {
@@ -43387,7 +43757,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_delete_all_test_main",
-      "community": 236,
+      "community": 150,
       "norm_label": "main"
     },
     {
@@ -43397,7 +43767,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_screens_settings_screen_dart",
-      "community": 236,
+      "community": 188,
       "norm_label": "package:simple_shot_timer/screens/settings_screen.dart"
     },
     {
@@ -43407,7 +43777,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_drill_controls_test",
-      "community": 141,
+      "community": 188,
       "norm_label": "settings_drill_controls_test.dart"
     },
     {
@@ -43417,7 +43787,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_drill_controls_test_other",
-      "community": 141,
+      "community": 188,
       "norm_label": "_other"
     },
     {
@@ -43427,7 +43797,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_drill_controls_test_container",
-      "community": 141,
+      "community": 188,
       "norm_label": "container"
     },
     {
@@ -43437,7 +43807,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_drill_controls_test_prefs",
-      "community": 141,
+      "community": 188,
       "norm_label": "prefs"
     },
     {
@@ -43447,7 +43817,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_drill_controls_test_main",
-      "community": 141,
+      "community": 188,
       "norm_label": "main"
     },
     {
@@ -43457,7 +43827,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_drill_controls_test_settings",
-      "community": 141,
+      "community": 188,
       "norm_label": "settings"
     },
     {
@@ -43467,7 +43837,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_drill_controls_test_pumpsettings",
-      "community": 141,
+      "community": 188,
       "norm_label": "pumpsettings"
     },
     {
@@ -43477,7 +43847,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_settings_drill_controls_test_type",
-      "community": 141,
+      "community": 188,
       "norm_label": "type"
     },
     {
@@ -43687,7 +44057,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_shared_notes_test",
-      "community": 245,
+      "community": 135,
       "norm_label": "shared_notes_test.dart"
     },
     {
@@ -43697,7 +44067,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_shared_notes_test_max",
-      "community": 245,
+      "community": 135,
       "norm_label": "_max"
     },
     {
@@ -43707,7 +44077,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_shared_notes_test_family",
-      "community": 245,
+      "community": 135,
       "norm_label": "_family"
     },
     {
@@ -43717,7 +44087,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_shared_notes_test_target",
-      "community": 245,
+      "community": 135,
       "norm_label": "_target"
     },
     {
@@ -43727,7 +44097,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_shared_notes_test_accent",
-      "community": 245,
+      "community": 135,
       "norm_label": "_accent"
     },
     {
@@ -43737,7 +44107,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_shared_notes_test_c",
-      "community": 245,
+      "community": 135,
       "norm_label": "c"
     },
     {
@@ -43747,7 +44117,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_shared_notes_test_main",
-      "community": 245,
+      "community": 135,
       "norm_label": "main"
     },
     {
@@ -43757,7 +44127,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_models_shared_name_dart",
-      "community": 245,
+      "community": 135,
       "norm_label": "package:simple_shot_timer/models/shared_name.dart"
     },
     {
@@ -43767,7 +44137,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_models_shared_notes_dart",
-      "community": 245,
+      "community": 135,
       "norm_label": "package:simple_shot_timer/models/shared_notes.dart"
     },
     {
@@ -43777,7 +44147,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_models_shared_text_dart",
-      "community": 245,
+      "community": 135,
       "norm_label": "package:simple_shot_timer/models/shared_text.dart"
     },
     {
@@ -44201,6 +44571,36 @@
       "norm_label": "package:simple_shot_timer/services/video/shot_filter.dart"
     },
     {
+      "label": "shot_time_test.dart",
+      "file_type": "code",
+      "source_file": "test/shot_time_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_shot_time_test",
+      "community": 183,
+      "norm_label": "shot_time_test.dart"
+    },
+    {
+      "label": "main",
+      "file_type": "code",
+      "source_file": "test/shot_time_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_shot_time_test_main",
+      "community": 183,
+      "norm_label": "main"
+    },
+    {
+      "label": "package:simple_shot_timer/utils/shot_time.dart",
+      "file_type": "code",
+      "source_file": null,
+      "source_location": null,
+      "_origin": "ast",
+      "id": "package_simple_shot_timer_utils_shot_time_dart",
+      "community": 183,
+      "norm_label": "package:simple_shot_timer/utils/shot_time.dart"
+    },
+    {
       "label": "shot_timeline_test.dart",
       "file_type": "code",
       "source_file": "test/shot_timeline_test.dart",
@@ -44541,6 +44941,76 @@
       "norm_label": "checkstore"
     },
     {
+      "label": "string_summary_fit_test.dart",
+      "file_type": "code",
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_string_summary_fit_test",
+      "community": 185,
+      "norm_label": "string_summary_fit_test.dart"
+    },
+    {
+      "label": "main",
+      "file_type": "code",
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_string_summary_fit_test_main",
+      "community": 185,
+      "norm_label": "main"
+    },
+    {
+      "label": "string",
+      "file_type": "code",
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_string_summary_fit_test_string",
+      "community": 185,
+      "norm_label": "string"
+    },
+    {
+      "label": "pumpTiles",
+      "file_type": "code",
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_string_summary_fit_test_pumptiles",
+      "community": 185,
+      "norm_label": "pumptiles"
+    },
+    {
+      "label": "shrunk",
+      "file_type": "code",
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_string_summary_fit_test_shrunk",
+      "community": 185,
+      "norm_label": "shrunk"
+    },
+    {
+      "label": "expectAllInside",
+      "file_type": "code",
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "test_string_summary_fit_test_expectallinside",
+      "community": 185,
+      "norm_label": "expectallinside"
+    },
+    {
+      "label": "package:simple_shot_timer/widgets/string_summary_grid.dart",
+      "file_type": "code",
+      "source_file": null,
+      "source_location": null,
+      "_origin": "ast",
+      "id": "package_simple_shot_timer_widgets_string_summary_grid_dart",
+      "community": 185,
+      "norm_label": "package:simple_shot_timer/widgets/string_summary_grid.dart"
+    },
+    {
       "label": "theme_monochrome_test.dart",
       "file_type": "code",
       "source_file": "test/theme_monochrome_test.dart",
@@ -44707,7 +45177,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_timer_harness_memorystore",
-      "community": 8,
+      "community": 245,
       "norm_label": "memorystore"
     },
     {
@@ -44717,7 +45187,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_timer_harness_audiblevolume",
-      "community": 257,
+      "community": 281,
       "norm_label": "audiblevolume"
     },
     {
@@ -45287,7 +45757,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_timer_notifier_test",
-      "community": 25,
+      "community": 179,
       "norm_label": "timer_notifier_test.dart"
     },
     {
@@ -45297,7 +45767,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_timer_notifier_test_prefs",
-      "community": 25,
+      "community": 179,
       "norm_label": "prefs"
     },
     {
@@ -45307,7 +45777,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_timer_notifier_test_main",
-      "community": 25,
+      "community": 179,
       "norm_label": "main"
     },
     {
@@ -45977,7 +46447,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_video_export_test_failingexport",
-      "community": 122,
+      "community": 217,
       "norm_label": "_failingexport"
     },
     {
@@ -45987,7 +46457,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_video_export_test_cancelledexport",
-      "community": 122,
+      "community": 217,
       "norm_label": "_cancelledexport"
     },
     {
@@ -46507,7 +46977,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_video_import_test_fakeworkdir",
-      "community": 94,
+      "community": 242,
       "norm_label": "_fakeworkdir"
     },
     {
@@ -46977,7 +47447,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_simple_shot_timer_services_video_clip_check_dart",
-      "community": 94,
+      "community": 242,
       "norm_label": "package:simple_shot_timer/services/video/clip_check.dart"
     },
     {
@@ -46987,7 +47457,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_video_work_dir_test",
-      "community": 94,
+      "community": 242,
       "norm_label": "video_work_dir_test.dart"
     },
     {
@@ -46997,7 +47467,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_video_work_dir_test_temp",
-      "community": 94,
+      "community": 242,
       "norm_label": "temp"
     },
     {
@@ -47007,7 +47477,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_video_work_dir_test_work",
-      "community": 94,
+      "community": 242,
       "norm_label": "work"
     },
     {
@@ -47017,7 +47487,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_video_work_dir_test_main",
-      "community": 94,
+      "community": 242,
       "norm_label": "main"
     },
     {
@@ -47027,7 +47497,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_driver_integration_test",
-      "community": 10,
+      "community": 263,
       "norm_label": "integration_test.dart"
     },
     {
@@ -47037,7 +47507,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "test_driver_integration_test_main",
-      "community": 10,
+      "community": 263,
       "norm_label": "main"
     },
     {
@@ -47047,7 +47517,7 @@
       "source_location": null,
       "_origin": "ast",
       "id": "package_integration_test_integration_test_driver_dart",
-      "community": 10,
+      "community": 263,
       "norm_label": "package:integration_test/integration_test_driver.dart"
     },
     {
@@ -57988,6 +58458,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "package_flutter_material_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "lib/widgets/string_summary_grid.dart",
       "source_location": null,
       "weight": 1.0,
@@ -58228,6 +58708,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "package_flutter_material_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -58272,6 +58762,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_shot_timeline_test",
+      "target": "package_flutter_material_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "package_flutter_material_dart"
     },
     {
@@ -58748,6 +59248,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "package_flutter_services_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -58812,6 +59322,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_shot_detector_test",
+      "target": "package_flutter_services_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "package_flutter_services_dart"
     },
     {
@@ -58978,6 +59498,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "package_flutter_localizations_flutter_localizations_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -59012,6 +59542,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_settings_drill_controls_test",
+      "target": "package_flutter_localizations_flutter_localizations_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "package_flutter_localizations_flutter_localizations_dart"
     },
     {
@@ -59602,6 +60142,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_microphone_lifecycle_test",
+      "target": "package_flutter_riverpod_flutter_riverpod_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
       "target": "package_flutter_riverpod_flutter_riverpod_dart"
     },
     {
@@ -60288,6 +60838,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "package_flutter_test_flutter_test_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -60388,6 +60948,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/shot_time_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_shot_time_test",
+      "target": "package_flutter_test_flutter_test_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/shot_timeline_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -60432,6 +61002,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_store_listing_test",
+      "target": "package_flutter_test_flutter_test_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "package_flutter_test_flutter_test_dart"
     },
     {
@@ -60948,6 +61528,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "package_simple_shot_timer_i18n_app_localizations_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -60992,6 +61582,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_store_listing_test",
+      "target": "package_simple_shot_timer_i18n_app_localizations_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "package_simple_shot_timer_i18n_app_localizations_dart"
     },
     {
@@ -61138,6 +61738,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "package_simple_shot_timer_models_timer_string_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -61182,6 +61792,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_split_test",
+      "target": "package_simple_shot_timer_models_timer_string_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "package_simple_shot_timer_models_timer_string_dart"
     },
     {
@@ -61362,6 +61982,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_microphone_lifecycle_test",
+      "target": "package_simple_shot_timer_providers_providers_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
       "target": "package_simple_shot_timer_providers_providers_dart"
     },
     {
@@ -61952,6 +62582,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_nav_label_fit_test",
+      "target": "package_simple_shot_timer_theme_app_theme_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "package_simple_shot_timer_theme_app_theme_dart"
     },
     {
@@ -63615,6 +64255,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "package_simple_shot_timer_models_enums_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -63679,6 +64329,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_split_test",
+      "target": "package_simple_shot_timer_models_enums_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "package_simple_shot_timer_models_enums_dart"
     },
     {
@@ -63825,6 +64485,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "package_simple_shot_timer_models_shot_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -63849,6 +64519,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_split_test",
+      "target": "package_simple_shot_timer_models_shot_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "package_simple_shot_timer_models_shot_dart"
     },
     {
@@ -63939,6 +64619,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_database_migration_test",
+      "target": "package_simple_shot_timer_services_database_service_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
       "target": "package_simple_shot_timer_services_database_service_dart"
     },
     {
@@ -70614,6 +71304,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "lib_widgets_share_code_sheet",
+      "target": "i18n_app_localizations_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
       "target": "i18n_app_localizations_dart"
     },
     {
@@ -77664,6 +78364,17 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "context": "variable_type",
+      "source": "test_review_add_shot_test",
+      "target": "lib_models_timer_string_timerstring"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -79712,6 +80423,17 @@
       "weight": 1.0,
       "context": "variable_type",
       "source": "lib_utils_reorder",
+      "target": "return"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "context": "variable_type",
+      "source": "lib_utils_shot_time",
       "target": "return"
     },
     {
@@ -89008,6 +89730,16 @@
       "relation": "inherits",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog_shottimedialog",
+      "target": "statefulwidget"
+    },
+    {
+      "relation": "inherits",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "lib/widgets/timeline/shot_timeline.dart",
       "source_location": null,
       "weight": 1.0,
@@ -89148,6 +89880,16 @@
       "relation": "inherits",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog_shottimedialogstate",
+      "target": "state"
+    },
+    {
+      "relation": "inherits",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "lib/widgets/timeline/shot_timeline.dart",
       "source_location": null,
       "weight": 1.0,
@@ -89206,6 +89948,17 @@
       "weight": 1.0,
       "context": "variable_type",
       "source": "lib_widgets_drill_name_dialog",
+      "target": "texteditingcontroller"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "context": "variable_type",
+      "source": "lib_widgets_shot_time_dialog",
       "target": "texteditingcontroller"
     },
     {
@@ -92398,6 +93151,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "lib_screens_review_screen",
+      "target": "utils_shot_time_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/screens/review_screen.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_screens_review_screen",
       "target": "video_flows_dart"
     },
     {
@@ -92409,6 +93172,16 @@
       "weight": 1.0,
       "source": "lib_screens_review_screen",
       "target": "widgets_shot_badge_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/screens/review_screen.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_screens_review_screen",
+      "target": "widgets_shot_time_dialog_dart"
     },
     {
       "relation": "imports",
@@ -92516,6 +93289,16 @@
       "context": "type_lookup",
       "source": "lib_screens_video_editor_screen",
       "target": "scaffoldmessengerstate"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "utils_shot_time_dart"
     },
     {
       "relation": "imports",
@@ -96618,6 +97401,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_csv_share_test_savedrundatabase",
+      "target": "lib_services_database_service_databaseservice"
+    },
+    {
+      "relation": "implements",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test_store",
       "target": "lib_services_database_service_databaseservice"
     },
     {
@@ -106737,6 +107530,56 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_utils_shot_time",
+      "target": "lib_utils_shot_time_maxshottimems"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_utils_shot_time",
+      "target": "lib_utils_shot_time_ms"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_utils_shot_time",
+      "target": "lib_utils_shot_time_parseshottimems"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_utils_shot_time",
+      "target": "lib_utils_shot_time_shottimeunit"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/utils/shot_time.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_utils_shot_time",
+      "target": "slider_units_dart"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "lib/utils/slider_math.dart",
       "source_location": null,
       "weight": 1.0,
@@ -110863,6 +111706,126 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_build"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_confirmlabel"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_controller"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_createstate"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_dispose"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_initialms"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_initstate"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_shottimedialog"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_shottimedialogstate"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_showshottimedialog"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog",
+      "target": "lib_widgets_shot_time_dialog_title"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "lib/widgets/shot_time_dialog.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "lib_widgets_shot_time_dialog_shottimedialogstate",
+      "target": "lib_widgets_shot_time_dialog_shottimedialog"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "lib/widgets/string_summary_grid.dart",
       "source_location": null,
       "weight": 1.0,
@@ -114765,6 +115728,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "package_simple_shot_timer_screens_review_screen_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -114835,6 +115808,16 @@
       "relation": "imports",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "roboto_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -114859,6 +115842,16 @@
       "source_location": null,
       "weight": 1.0,
       "source": "test_screen_wake_test",
+      "target": "roboto_dart"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
       "target": "roboto_dart"
     },
     {
@@ -116566,6 +117559,17 @@
       "weight": 1.0,
       "context": "type_lookup",
       "source": "test_drill_playlists_screen_test",
+      "target": "textfield"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "context": "type_lookup",
+      "source": "test_review_add_shot_test",
       "target": "textfield"
     },
     {
@@ -119494,6 +120498,189 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "context": "type_lookup",
+      "source": "test_review_add_shot_test",
+      "target": "filledbutton"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "context": "variable_type",
+      "source": "test_review_add_shot_test",
+      "target": "store"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_add"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_canadd"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_dialog"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_error"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_field"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_getstring"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_main"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_nosuchmethod"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_openadd"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_range"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_replaceshots"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_store"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_string"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_type"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_add_shot_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_review_add_shot_test",
+      "target": "test_review_add_shot_test_writes"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/review_autosave_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "context": "variable_type",
+      "source": "test_review_autosave_test",
+      "target": "store"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
       "source_file": "test/review_autosave_test.dart",
       "source_location": null,
       "weight": 1.0,
@@ -119510,17 +120697,6 @@
       "weight": 1.0,
       "source": "test_review_autosave_test",
       "target": "package_simple_shot_timer_providers_string_provider_dart"
-    },
-    {
-      "relation": "references",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "test/review_autosave_test.dart",
-      "source_location": null,
-      "weight": 1.0,
-      "context": "variable_type",
-      "source": "test_review_autosave_test",
-      "target": "store"
     },
     {
       "relation": "defines",
@@ -120803,6 +121979,36 @@
       "target": "test_shot_filter_test_smooth"
     },
     {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/shot_time_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_shot_time_test",
+      "target": "package_simple_shot_timer_utils_shot_time_dart"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/shot_time_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_shot_time_test",
+      "target": "test_shot_time_test_main"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
+      "target": "package_simple_shot_timer_utils_shot_time_dart"
+    },
+    {
       "relation": "references",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
@@ -121112,6 +122318,66 @@
       "weight": 1.0,
       "source": "test_store_listing_test",
       "target": "test_store_listing_test_storelocales"
+    },
+    {
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
+      "target": "package_simple_shot_timer_widgets_string_summary_grid_dart"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
+      "target": "test_string_summary_fit_test_expectallinside"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
+      "target": "test_string_summary_fit_test_main"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
+      "target": "test_string_summary_fit_test_pumptiles"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
+      "target": "test_string_summary_fit_test_shrunk"
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "test/string_summary_fit_test.dart",
+      "source_location": null,
+      "weight": 1.0,
+      "source": "test_string_summary_fit_test",
+      "target": "test_string_summary_fit_test_string"
     },
     {
       "relation": "defines",
@@ -129307,5 +130573,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "b2e81209478304016c4e3bbb79e0451938c0ba47"
+  "built_at_commit": "87f63a329c60b1d315392bfd028de632d20d5bd3"
 }

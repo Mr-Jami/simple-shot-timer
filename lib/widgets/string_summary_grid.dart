@@ -78,10 +78,15 @@ class StringSummaryGrid extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  i.value,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                // A long time shrinks to one line too: past 999.99s, or
+                // with large text.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    i.value,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ],
