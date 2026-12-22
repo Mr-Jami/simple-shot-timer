@@ -12,6 +12,7 @@ import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
+import 'package:simple_shot_timer/providers/string_provider.dart';
 import 'package:simple_shot_timer/screens/review_screen.dart';
 import 'package:simple_shot_timer/services/database_service.dart';
 import 'package:simple_shot_timer/widgets/shot_badge.dart';
@@ -74,10 +75,12 @@ void main() {
   Finder row(String time) => find.widgetWithText(ListTile, time);
 
   /// Opens Review for a string with [shots], each a time and, for a par
-  /// drill with repeats, its cycle.
+  /// drill with repeats, its cycle. Those at the places in [byHand] were
+  /// added by hand.
   Future<void> open(
     WidgetTester tester, {
     List<(int ms, int cycle)> shots = const [(1000, 1), (2000, 1), (3000, 1)],
+    Set<int> byHand = const {},
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
@@ -96,6 +99,7 @@ void main() {
             stringId: 1,
             index: i,
             timeMs: shots[i].$1,
+            manual: byHand.contains(i),
             cycleIndex: shots[i].$2,
           ),
       ],
@@ -137,6 +141,29 @@ void main() {
   }
 
   List<int> times(List<Shot> shots) => [for (final s in shots) s.timeMs];
+
+  /// What a swipe does once its row has closed, which can be after a tap on
+  /// another shot has opened the dialog: the shot at [ms] in [cycle] is gone
+  /// from the database, and the page reads the string again. The shots that
+  /// are left have new ids, as after every write to the database.
+  Future<void> deleteMeanwhile(
+    WidgetTester tester,
+    int ms, {
+    int cycle = 1,
+  }) async {
+    final left = [
+      for (final s in store.string.shots)
+        if (s.timeMs != ms || s.cycleIndex != cycle) s,
+    ];
+    expect(left, hasLength(store.string.shots.length - 1));
+    store.string = store.string.copyWith(shots: [
+      for (var i = 0; i < left.length; i++)
+        left[i].copyWith(id: 50 + i, index: i),
+    ]);
+    ProviderScope.containerOf(tester.element(find.byType(ReviewScreen)))
+        .invalidate(stringByIdProvider(1));
+    await tester.pumpAndSettle();
+  }
 
   bool outlined(WidgetTester tester, String time) => tester
       .widget<ShotBadge>(
@@ -381,6 +408,98 @@ void main() {
           .controller!
           .text,
       'Bill',
+    );
+  });
+
+  group('a shot swiped away just before the tap', () {
+    const five = [(1000, 1), (2000, 1), (3000, 1), (4000, 1), (5550, 1)];
+
+    for (final (gone, what, left) in [
+      (5550, 'the last one', [1000, 2000, 3200, 4000]),
+      (1000, 'one before the tapped shot', [2000, 3200, 4000, 5550]),
+    ]) {
+      testWidgets('stays deleted when the new time is saved: $what',
+          (tester) async {
+        await open(tester, shots: five);
+
+        await tester.tap(row('3.00s'));
+        await tester.pumpAndSettle();
+        await deleteMeanwhile(tester, gone);
+        await tester.enterText(field, '3,2');
+        await tester.pumpAndSettle();
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+
+        final shots = store.writes.single;
+        expect(times(shots), left);
+        expect(
+          [
+            for (final s in shots)
+              if (s.manual) s.timeMs
+          ],
+          [3200],
+        );
+        expect([for (final s in shots) s.index], [0, 1, 2, 3]);
+        expect(find.text('Shots (4)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('with par repeats the shot of the tapped cycle is changed',
+        (tester) async {
+      await open(tester, shots: [(1000, 1), (2000, 1), (1000, 2), (2000, 2)]);
+
+      // The second cycle's first shot.
+      await tester.tap(row('1.00s').last);
+      await tester.pumpAndSettle();
+      await deleteMeanwhile(tester, 2000);
+      await tester.enterText(field, '1,5');
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      expect(
+        [for (final s in store.writes.single) (s.cycleIndex, s.timeMs)],
+        [(1, 1000), (2, 1500), (2, 2000)],
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('when it is the tapped shot itself, nothing is written',
+        (tester) async {
+      await open(tester);
+
+      await tester.tap(row('2.00s'));
+      await tester.pumpAndSettle();
+      await deleteMeanwhile(tester, 2000);
+      await tester.enterText(field, '2,6');
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      expect(dialog, findsNothing);
+      expect(store.writes, isEmpty);
+      expect(find.text('Shots (2)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets(
+      'of a detected shot and one added by hand at the same time, the one '
+      'tapped is changed', (tester) async {
+    await open(tester, shots: [(1000, 1), (1000, 1), (3000, 1)], byHand: {1});
+
+    // The second of the two, the one added by hand.
+    await tester.tap(row('1.00s').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(field, '2');
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(
+      [for (final s in store.writes.single) (s.timeMs, s.manual)],
+      [(1000, false), (2000, true), (3000, false)],
     );
   });
 }

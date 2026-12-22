@@ -381,26 +381,34 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
   /// is not one the microphone measured, so the shot shows as added by
   /// hand from then on.
   Future<void> _changeShotTime(int index) async {
-    // One list for the shot and for the write, so [index] counts in it
-    // whatever the page shows by then.
-    final shots = widget.string.shots;
-    final shot = shots[index];
+    final picked = widget.string.shots[index];
     final newMs = await showShotTimeDialog(
       context,
       title: context.tr('review.changeTime'),
       confirmLabel: context.tr('common.save'),
-      initialMs: shot.timeMs,
+      initialMs: picked.timeMs,
     );
     // Saved as the field showed it, the shot stays as it is. Not compared
     // with the shot's own time: a time the microphone measured has a digit
     // more than the field shows, and would come back rounded. A time past
     // the range is none the field can show, so the 999.99 s that stand in
     // for it are a change.
-    final shown = parseShotTimeMs(shotTimeUnit.editText(shot.timeMs));
+    final shown = parseShotTimeMs(shotTimeUnit.editText(picked.timeMs));
     if (newMs == null || newMs == shown || !mounted) return;
+    // The shots as they are now, not as they were at the tap: a shot swiped
+    // away is only deleted once its row has closed, and that can be with
+    // this dialog open. Written back from the list of the tap, it would
+    // return. [index] and the ids are of no use in the new list (every write
+    // gives the shots new ids), so the shot is found by what a write keeps.
+    final shots = widget.string.shots;
+    final at = shots.indexWhere((s) =>
+        s.cycleIndex == picked.cycleIndex &&
+        s.timeMs == picked.timeMs &&
+        s.manual == picked.manual);
+    if (at < 0) return;
     await _writeShots([
       for (var i = 0; i < shots.length; i++)
-        i == index ? shot.copyWith(timeMs: newMs, manual: true) : shots[i],
+        i == at ? shots[i].copyWith(timeMs: newMs, manual: true) : shots[i],
     ]);
   }
 
