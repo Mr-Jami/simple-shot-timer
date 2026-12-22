@@ -16,14 +16,17 @@ import '../providers/history_provider.dart';
 import '../providers/providers.dart';
 import '../providers/string_provider.dart';
 import '../services/export_service.dart';
+import '../utils/own_page.dart';
 import '../utils/shot_time.dart';
 import '../utils/time_format.dart';
+import '../widgets/delete_semantics.dart';
 import '../widgets/shot_badge.dart';
 import '../widgets/shot_time_dialog.dart';
 import '../widgets/string_summary_grid.dart';
+import 'undo_flows.dart';
 import 'video_flows.dart';
 
-class ReviewScreen extends ConsumerWidget {
+class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key, required this.stringId});
   final int stringId;
 
@@ -32,7 +35,29 @@ class ReviewScreen extends ConsumerWidget {
   static const autosaveDelay = Duration(milliseconds: 600);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReviewScreen> createState() => _ReviewScreenState();
+}
+
+class _ReviewScreenState extends ConsumerState<ReviewScreen> {
+  /// The body holds what is typed. Delete in the top bar asks it to save
+  /// first.
+  final _body = GlobalKey<_ReviewBodyState>();
+
+  /// Deletes the string and closes the page (issue #117). Undo is offered
+  /// on the page below, where the string was opened from.
+  Future<void> _delete() async {
+    // What was typed a moment ago goes into the database first: Undo brings
+    // the string back as the database held it. Read again too, so that no
+    // read is left to come back empty while the page slides away.
+    await _body.currentState?.saveNow();
+    if (!mounted) return;
+    deleteStringWithUndo(context, ref, widget.stringId);
+    closeOwnPage(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stringId = widget.stringId;
     final stringAsync = ref.watch(stringByIdProvider(stringId));
     // A string discarded in the video editor (Choose video again) takes its
     // Review with it. The editor is still on top then, so this route is
@@ -76,6 +101,21 @@ class ReviewScreen extends ConsumerWidget {
               },
             );
           }),
+          // One entry, behind a menu: a slip beside Share must not delete.
+          if (stringAsync.value != null)
+            PopupMenuButton<bool>(
+              onSelected: (_) => unawaited(_delete()),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: true,
+                  child: Text(
+                    context.tr('common.delete'),
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
       body: stringAsync.when(
@@ -88,7 +128,11 @@ class ReviewScreen extends ConsumerWidget {
           if (s == null) {
             return Center(child: Text(context.tr('review.notFound')));
           }
-          return _ReviewBody(string: s, refreshing: stringAsync.isLoading);
+          return _ReviewBody(
+            key: _body,
+            string: s,
+            refreshing: stringAsync.isLoading,
+          );
         },
       ),
     );
@@ -102,7 +146,11 @@ _Meta _metaOf(TimerString s) =>
     (label: s.label ?? '', notes: s.notes ?? '', penaltyMs: s.penaltyMs);
 
 class _ReviewBody extends ConsumerStatefulWidget {
-  const _ReviewBody({required this.string, required this.refreshing});
+  const _ReviewBody({
+    super.key,
+    required this.string,
+    required this.refreshing,
+  });
   final TimerString string;
 
   /// [string] is being read again and may be older than the database.
@@ -117,6 +165,9 @@ class _ReviewBody extends ConsumerStatefulWidget {
 /// to the background and before "Choose video again" opens the editor. The
 /// penalty is saved with every tap. There is no Save button, and the
 /// keyboard of the notes has no Done key.
+///
+/// A change to the shots (one added, deleted, or its time changed) shows at
+/// once and is saved right after; see [_shotsAhead].
 class _ReviewBodyState extends ConsumerState<_ReviewBody>
     with WidgetsBindingObserver {
   late final TextEditingController _labelCtrl =
@@ -133,12 +184,29 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
   /// A failed save is told once, until one works again.
   var _failureTold = false;
 
+  /// The shots as this page has changed them, for as long as the string
+  /// that was last read does not hold the change. A shot that was swiped
+  /// away has to be gone from the list in the frame its swipe ends, before
+  /// the write and the read after it are through.
+  List<Shot>? _shotsAhead;
+
+  /// Shot writes of this page that are not through yet, and the last of
+  /// them: they run one after the other, in the order asked for.
+  var _openShotWrites = 0;
+  Future<void> _shotWrites = Future.value();
+
   // The last save runs while the page closes, when `ref` and `context` can
-  // no longer be used.
+  // no longer be used. So can the Undo of a deleted shot.
   late final int _id;
   late final ProviderContainer _container;
   late ScaffoldMessengerState _messenger;
   late String _saveFailed;
+
+  /// The string with the shots as the page shows them.
+  TimerString get _string {
+    final ahead = _shotsAhead;
+    return ahead == null ? widget.string : widget.string.copyWith(shots: ahead);
+  }
 
   /// The label, the notes and the penalty as the page shows them.
   _Meta get _shown => (
@@ -176,6 +244,11 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
   void didUpdateWidget(_ReviewBody old) {
     super.didUpdateWidget(old);
     if (widget.refreshing) return;
+    // With no shot write open and no read on its way, the string is newer
+    // than every shot write of this page and holds what was written. A
+    // read that comes in while a write is open does not, and the shots
+    // stay as the page has them.
+    if (_openShotWrites == 0) _shotsAhead = null;
     final read = _metaOf(widget.string);
     if (read == _saved) return;
     if (read.label != _saved.label && _labelCtrl.text != read.label) {
@@ -232,13 +305,7 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
       // Everything is caught: a throw would break the chain in [_saving]
       // and stop every later save. Only what is no Exception is reported,
       // as in the video editor.
-      if (e is! Exception) {
-        FlutterError.reportError(FlutterErrorDetails(
-          exception: e,
-          stack: stack,
-          library: 'review',
-        ));
-      }
+      _reportUnlessException(e, stack);
       // The fields keep the text, and the next save tries again.
       if (!_failureTold && _messenger.mounted) {
         _failureTold = true;
@@ -251,6 +318,17 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
     _failureTold = false;
     _container.invalidate(stringByIdProvider(_id));
     _container.invalidate(historyProvider);
+  }
+
+  /// An Exception is a save that failed, and the page says so. Anything
+  /// else is a fault in the app and is reported, as in the video editor.
+  void _reportUnlessException(Object e, StackTrace stack) {
+    if (e is Exception) return;
+    FlutterError.reportError(FlutterErrorDetails(
+      exception: e,
+      stack: stack,
+      library: 'review',
+    ));
   }
 
   List<Widget> _buildShotRows(
@@ -292,32 +370,35 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
           child: const Icon(Icons.delete),
         ),
         onDismissed: (_) => _deleteShot(i),
-        child: ListTile(
-          dense: true,
-          leading: ShotBadge(ordinal: cycleOrdinal, manual: shot.manual),
-          title: Text(
-            '${formatSeconds(shot.timeMs)}s',
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
-              fontWeight: FontWeight.w600,
+        child: DeleteSemantics(
+          onDelete: () => _deleteShot(i),
+          child: ListTile(
+            dense: true,
+            leading: ShotBadge(ordinal: cycleOrdinal, manual: shot.manual),
+            title: Text(
+              '${formatSeconds(shot.timeMs)}s',
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
+                fontWeight: FontWeight.w600,
+              ),
             ),
+            subtitle: Text(
+              split == null
+                  ? context.tr('review.splitFirst')
+                  : context.tr('review.splitOther', args: {
+                      'seconds': (split / 1000).toStringAsFixed(2),
+                    }),
+            ),
+            // The pencil is the hint, for the eye and for a screen reader.
+            // The whole row takes the tap.
+            trailing: Icon(
+              Icons.edit_outlined,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+              semanticLabel: context.tr('review.changeTime'),
+            ),
+            onTap: () => _changeShotTime(i),
           ),
-          subtitle: Text(
-            split == null
-                ? context.tr('review.splitFirst')
-                : context.tr('review.splitOther', args: {
-                    'seconds': (split / 1000).toStringAsFixed(2),
-                  }),
-          ),
-          // The pencil is the hint, for the eye and for a screen reader.
-          // The whole row takes the tap.
-          trailing: Icon(
-            Icons.edit_outlined,
-            size: 18,
-            color: theme.colorScheme.onSurfaceVariant,
-            semanticLabel: context.tr('review.changeTime'),
-          ),
-          onTap: () => _changeShotTime(i),
         ),
       ));
     }
@@ -333,23 +414,40 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
     return n;
   }
 
-  Future<void> _deleteShot(int index) async {
-    final remaining = [
-      for (var i = 0; i < widget.string.shots.length; i++)
-        if (i != index) widget.string.shots[i],
-    ];
-    final reindexed = [
-      for (var i = 0; i < remaining.length; i++)
-        remaining[i].copyWith(index: i),
-    ];
-    await ref.read(databaseProvider).replaceShots(widget.string.id!, reindexed);
-    ref.invalidate(stringByIdProvider(widget.string.id!));
-    ref.invalidate(historyProvider);
+  /// Deletes the shot at [index] of the list as it shows, and offers Undo
+  /// (issue #117). By a swipe, or by the row's action for a screen reader.
+  /// The row is gone before this returns.
+  void _deleteShot(int index) {
+    final shots = _string.shots;
+    final shot = shots[index];
+    final left = [...shots]..removeAt(index);
+    unawaited(_writeShots([
+      for (var i = 0; i < left.length; i++) left[i].copyWith(index: i),
+    ]));
+    showUndoSnack(
+      _messenger,
+      text: context.tr('review.shotDeleted'),
+      onUndo: () => unawaited(_undoDelete(shot)),
+    );
+  }
+
+  /// Puts [shot] back among the shots the string has by now, at its place
+  /// by cycle and time. Not the list of before the delete: a shot that was
+  /// added or changed since stays as it is. The Undo can come after the
+  /// page has closed, so the shots are those the database holds, and a
+  /// string that is gone by then gets nothing.
+  Future<void> _undoDelete(Shot shot) {
+    if (mounted) {
+      setState(() => _shotsAhead = orderedShots([..._string.shots, shot]));
+    }
+    return _queueShotWrite(() async {
+      final held = await _container.read(databaseProvider).getString(_id);
+      return held == null ? null : orderedShots([...held.shots, shot]);
+    });
   }
 
   Future<void> _addShot() async {
-    final lastMs =
-        widget.string.shots.isEmpty ? 0 : widget.string.shots.last.timeMs;
+    final lastMs = _string.shots.isEmpty ? 0 : _string.shots.last.timeMs;
     final newMs = await showShotTimeDialog(
       context,
       title: context.tr('review.addShotTitle'),
@@ -359,21 +457,22 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
       initialMs: lastMs.clamp(0, maxShotTimeMs) + 200,
     );
     if (newMs == null || !mounted) return;
+    // The shots as they show now: one may have been deleted with the
+    // dialog open.
+    final shots = _string.shots;
     // Inherit the cycle of the existing tail so an "add shot" extends the
     // last captured cycle instead of silently dropping into a new one.
-    final inheritedCycle = widget.string.shots.isEmpty
-        ? 1
-        : widget.string.shots.last.cycleIndex;
-    await _writeShots([
-      ...widget.string.shots,
+    final inheritedCycle = shots.isEmpty ? 1 : shots.last.cycleIndex;
+    await _writeShots(orderedShots([
+      ...shots,
       Shot(
-        stringId: widget.string.id,
-        index: widget.string.shots.length,
+        stringId: _id,
+        index: shots.length,
         timeMs: newMs,
         manual: true,
         cycleIndex: inheritedCycle,
       ),
-    ]);
+    ]));
   }
 
   /// Asks for another time for the shot at [index] (issue #118). The shot
@@ -381,7 +480,7 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
   /// is not one the microphone measured, so the shot shows as added by
   /// hand from then on.
   Future<void> _changeShotTime(int index) async {
-    final picked = widget.string.shots[index];
+    final picked = _string.shots[index];
     final newMs = await showShotTimeDialog(
       context,
       title: context.tr('review.changeTime'),
@@ -400,41 +499,76 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
     // this dialog open. Written back from the list of the tap, it would
     // return. [index] and the ids are of no use in the new list (every write
     // gives the shots new ids), so the shot is found by what a write keeps.
-    final shots = widget.string.shots;
+    final shots = _string.shots;
     final at = shots.indexWhere((s) =>
         s.cycleIndex == picked.cycleIndex &&
         s.timeMs == picked.timeMs &&
         s.manual == picked.manual);
     if (at < 0) return;
-    await _writeShots([
+    await _writeShots(orderedShots([
       for (var i = 0; i < shots.length; i++)
         i == at ? shots[i].copyWith(timeMs: newMs, manual: true) : shots[i],
-    ]);
+    ]));
   }
 
-  /// Saves [shots] as the string's shots, in their order by cycle and time,
-  /// and reads the string again. A save that fails says so, and the list
-  /// stays as it was.
-  Future<void> _writeShots(List<Shot> shots) async {
-    // Through the container and the messenger kept for it: the page may
-    // have closed by the time the save is done.
-    try {
-      await _container
-          .read(databaseProvider)
-          .replaceShots(_id, orderedShots(shots));
-    } on Exception {
-      if (_messenger.mounted) {
-        _messenger.showSnackBar(SnackBar(content: Text(_saveFailed)));
+  /// Shows [shots] as the string's shots at once, and saves them. A save
+  /// that fails says so, and the list is again the one last read.
+  Future<void> _writeShots(List<Shot> shots) {
+    if (mounted) setState(() => _shotsAhead = shots);
+    return _queueShotWrite(() async => shots);
+  }
+
+  /// Saves the shots that [next] answers with, or nothing if it answers
+  /// with null, after every shot write asked for before, and has the
+  /// string read again.
+  ///
+  /// Through the container and the messenger kept for it: the page may have
+  /// closed by the time the save is done.
+  Future<void> _queueShotWrite(Future<List<Shot>?> Function() next) {
+    _openShotWrites++;
+    return _shotWrites = _shotWrites.then((_) async {
+      var saved = false;
+      try {
+        final shots = await next();
+        if (shots != null) {
+          await _container.read(databaseProvider).replaceShots(_id, shots);
+          saved = true;
+        }
+      } catch (e, stack) {
+        // Everything is caught, as in [_save]: a throw would stop every
+        // later shot write.
+        _reportUnlessException(e, stack);
+        showInPlace(_messenger, _saveFailed);
       }
-      return;
+      // Together, with nothing awaited in between: see [didUpdateWidget].
+      _openShotWrites--;
+      if (saved) {
+        _container.invalidate(stringByIdProvider(_id));
+        _container.invalidate(historyProvider);
+      } else if (_openShotWrites == 0 && mounted) {
+        // Nothing was written, so no read will come and take this back.
+        setState(() => _shotsAhead = null);
+      }
+    });
+  }
+
+  /// Saves what the page holds and reads the string again: after this the
+  /// database and the page agree. For what must not start from an older
+  /// state: the video editor, and deleting the string, which Undo brings
+  /// back as it was saved.
+  Future<void> saveNow() async {
+    await _flush();
+    await _shotWrites;
+    try {
+      await _container.read(stringByIdProvider(_id).future);
+    } catch (_) {
+      // A read that fails shows on the page, and changes nothing here.
     }
-    _container.invalidate(stringByIdProvider(_id));
-    _container.invalidate(historyProvider);
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.string;
+    final s = _string;
     final theme = Theme.of(context);
     final dateFmt = DateFormat.yMMMd(context.dateLocale).add_jm();
     return PopScope<Object?>(
@@ -479,7 +613,7 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
                   onPressed: () async {
                     // The editor opens with what was typed here a moment
                     // ago, not with the string as it was last read.
-                    await _flush();
+                    await saveNow();
                     final saved =
                         await _container.read(stringByIdProvider(_id).future);
                     if (saved == null || !context.mounted) return;
