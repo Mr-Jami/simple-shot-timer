@@ -279,5 +279,7 @@
   "277": "mic_level_meter.dart",
   "278": "VideoStringStore",
   "279": "TimelineController",
-  "280": "BuildContext"
+  "280": "BuildContext",
+  "281": "VolumeService",
+  "282": "BuildContext"
 }
