@@ -461,7 +461,7 @@ void main() {
 
           // So the string can still be saved.
           h.store.failInserts = false;
-          h.press(h.timer.addManualShot, async);
+          h.press(() => h.timer.addShotAfterRun(1500), async);
           expect(h.store.strings.single.label, 'Routine · A');
           expect(h.store.strings.single.shots, hasLength(2));
         });

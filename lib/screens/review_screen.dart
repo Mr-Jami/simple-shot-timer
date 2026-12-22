@@ -309,6 +309,15 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
                     'seconds': (split / 1000).toStringAsFixed(2),
                   }),
           ),
+          // The pencil is the hint, for the eye and for a screen reader.
+          // The whole row takes the tap.
+          trailing: Icon(
+            Icons.edit_outlined,
+            size: 18,
+            color: theme.colorScheme.onSurfaceVariant,
+            semanticLabel: context.tr('review.changeTime'),
+          ),
+          onTap: () => _changeShotTime(i),
         ),
       ));
     }
@@ -355,7 +364,7 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
     final inheritedCycle = widget.string.shots.isEmpty
         ? 1
         : widget.string.shots.last.cycleIndex;
-    final shots = [
+    await _writeShots([
       ...widget.string.shots,
       Shot(
         stringId: widget.string.id,
@@ -363,19 +372,56 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
         timeMs: newMs,
         manual: true,
         cycleIndex: inheritedCycle,
-      )
-    ]..sort((a, b) {
-        if (a.cycleIndex != b.cycleIndex) {
-          return a.cycleIndex.compareTo(b.cycleIndex);
-        }
-        return a.timeMs.compareTo(b.timeMs);
-      });
-    final reindexed = [
-      for (var i = 0; i < shots.length; i++) shots[i].copyWith(index: i),
-    ];
-    await ref.read(databaseProvider).replaceShots(widget.string.id!, reindexed);
-    ref.invalidate(stringByIdProvider(widget.string.id!));
-    ref.invalidate(historyProvider);
+      ),
+    ]);
+  }
+
+  /// Asks for another time for the shot at [index] (issue #118). The shot
+  /// keeps its cycle and moves to its place by time. A time typed by hand
+  /// is not one the microphone measured, so the shot shows as added by
+  /// hand from then on.
+  Future<void> _changeShotTime(int index) async {
+    // One list for the shot and for the write, so [index] counts in it
+    // whatever the page shows by then.
+    final shots = widget.string.shots;
+    final shot = shots[index];
+    final newMs = await showShotTimeDialog(
+      context,
+      title: context.tr('review.changeTime'),
+      confirmLabel: context.tr('common.save'),
+      initialMs: shot.timeMs,
+    );
+    // Saved as the field showed it, the shot stays as it is. Not compared
+    // with the shot's own time: a time the microphone measured has a digit
+    // more than the field shows, and would come back rounded. A time past
+    // the range is none the field can show, so the 999.99 s that stand in
+    // for it are a change.
+    final shown = parseShotTimeMs(shotTimeUnit.editText(shot.timeMs));
+    if (newMs == null || newMs == shown || !mounted) return;
+    await _writeShots([
+      for (var i = 0; i < shots.length; i++)
+        i == index ? shot.copyWith(timeMs: newMs, manual: true) : shots[i],
+    ]);
+  }
+
+  /// Saves [shots] as the string's shots, in their order by cycle and time,
+  /// and reads the string again. A save that fails says so, and the list
+  /// stays as it was.
+  Future<void> _writeShots(List<Shot> shots) async {
+    // Through the container and the messenger kept for it: the page may
+    // have closed by the time the save is done.
+    try {
+      await _container
+          .read(databaseProvider)
+          .replaceShots(_id, orderedShots(shots));
+    } on Exception {
+      if (_messenger.mounted) {
+        _messenger.showSnackBar(SnackBar(content: Text(_saveFailed)));
+      }
+      return;
+    }
+    _container.invalidate(stringByIdProvider(_id));
+    _container.invalidate(historyProvider);
   }
 
   @override

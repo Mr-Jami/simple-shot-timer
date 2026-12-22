@@ -26,6 +26,7 @@ import '../widgets/mic_level_meter.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/playlist_bar.dart';
 import '../widgets/round_action_button.dart';
+import '../widgets/shot_time_dialog.dart';
 import 'review_screen.dart';
 
 /// Pushes [screen] from the timer and, on return, lets a finished result
@@ -753,7 +754,18 @@ class _FinishedView extends ConsumerWidget {
     final addShot = OutlinedButton.icon(
       icon: const Icon(Icons.add),
       label: Text(context.tr('home.addShot')),
-      onPressed: notifier.addManualShot,
+      // The run is over, so the time comes from the shooter (issue #118):
+      // the field starts at the time of STOP. Cancel adds nothing, and a
+      // run that detected nothing stays unsaved.
+      onPressed: () async {
+        final timeMs = await showShotTimeDialog(
+          context,
+          title: context.tr('home.addShot'),
+          confirmLabel: context.tr('common.add'),
+          initialMs: notifier.stopTimeMs,
+        );
+        if (timeMs != null) await notifier.addShotAfterRun(timeMs);
+      },
     );
 
     if (state.nothingRecorded) {

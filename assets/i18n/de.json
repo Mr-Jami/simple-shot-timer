@@ -92,6 +92,7 @@
   "review.splitOther": "Split {seconds}s",
   "review.addShotTitle": "Schuss hinzufügen",
   "review.timeSecondsLabel": "Zeit (Sekunden)",
+  "review.changeTime": "Zeit ändern",
   "review.cycleHeader": "ZYKLUS {cycle}",
   "review.config.parDuration": "Par {value}",
   "review.config.stageDuration": "Stage {value}",

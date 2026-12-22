@@ -92,6 +92,7 @@
   "review.splitOther": "split {seconds}s",
   "review.addShotTitle": "Añadir disparo",
   "review.timeSecondsLabel": "Tiempo (segundos)",
+  "review.changeTime": "Cambiar tiempo",
   "review.cycleHeader": "CICLO {cycle}",
   "review.config.parDuration": "Par {value}",
   "review.config.stageDuration": "Stage {value}",

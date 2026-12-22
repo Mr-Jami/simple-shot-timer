@@ -63,3 +63,24 @@ class Shot {
         cycleIndex: map['cycle_index'] as int? ?? 1,
       );
 }
+
+/// [shots] in the order a string keeps them: by cycle, then by time, and
+/// shots of one time as they stand in [shots]. Each one's [Shot.index] is
+/// its place in the result.
+///
+/// A list goes through this before it is saved with a shot added or a time
+/// changed: the total of a string is its last shot, and a split is the time
+/// between two neighbours.
+List<Shot> orderedShots(Iterable<Shot> shots) {
+  // With its place: List.sort may swap two shots that compare as equal.
+  final sorted = shots.indexed.toList()
+    ..sort((a, b) {
+      final byCycle = a.$2.cycleIndex.compareTo(b.$2.cycleIndex);
+      if (byCycle != 0) return byCycle;
+      final byTime = a.$2.timeMs.compareTo(b.$2.timeMs);
+      return byTime != 0 ? byTime : a.$1.compareTo(b.$1);
+    });
+  return [
+    for (var i = 0; i < sorted.length; i++) sorted[i].$2.copyWith(index: i),
+  ];
+}
