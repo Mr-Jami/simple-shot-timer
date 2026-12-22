@@ -22,6 +22,7 @@ import 'package:simple_shot_timer/providers/history_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/video_providers.dart';
 import 'package:simple_shot_timer/screens/settings_screen.dart';
+import 'package:simple_shot_timer/screens/undo_flows.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/services/video/export_plan.dart';
 import 'package:simple_shot_timer/services/video/video_work_dir.dart';
@@ -114,6 +115,21 @@ void main() {
       await tester.pump();
     }
 
+    // The Undo of a string deleted in History a moment ago, as it stays
+    // with a screen reader (issue #117).
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pump();
+    var undone = false;
+    showUndoSnack(
+      ScaffoldMessenger.of(tester.element(find.byType(SettingsScreen))),
+      text: 'String deleted',
+      onUndo: () => undone = true,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget);
+
     final deleteAll = find.text('Delete all data and settings');
     await tester.scrollUntilVisible(deleteAll, 300);
     await tester.tap(deleteAll);
@@ -124,10 +140,15 @@ void main() {
     for (var i = 0; done.evaluate().isEmpty && i < 200; i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)));
-      await tester.pump();
+      // With time passing: the Undo slides out before the message shows.
+      await tester.pump(const Duration(milliseconds: 20));
     }
 
     expect(done, findsOneWidget);
+    // Nothing is left that could bring a string back after the wipe.
+    expect(find.text('String deleted'), findsNothing);
+    expect(find.text('Undo'), findsNothing);
+    expect(undone, isFalse);
     expect(history.deleted, isTrue);
     expect(prefs.getKeys(), isEmpty);
     // Gone from memory too, or the next change would write them back.

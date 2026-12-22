@@ -232,6 +232,9 @@ class SettingsScreen extends ConsumerWidget {
         final done = context.tr('settings.deleteAllDone');
         final failed = context.tr('settings.deleteAllFailed');
         var deleted = false;
+        // An Undo for a deleted string that still shows would bring nothing
+        // back.
+        messenger.clearSnackBars();
         try {
           await ref.read(historyProvider.notifier).deleteAll();
           await ExportService().deleteExports();

@@ -203,6 +203,38 @@ class DatabaseService implements StringStore, VideoStringStore {
     await _db.delete('strings', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// Deletes the string [id] and answers with what the database held of
+  /// it, shots included, or with null if there is no such string. Read and
+  /// deleted in one step: what [restoreString] gets is the string as it
+  /// last was, not a copy some list has kept.
+  Future<TimerString?> takeString(int id) {
+    return _db.transaction((txn) async {
+      final rows = await txn.query('strings', where: 'id = ?', whereArgs: [id]);
+      if (rows.isEmpty) return null;
+      final shots = await _readShots(txn, id);
+      await txn.delete('strings', where: 'id = ?', whereArgs: [id]);
+      return TimerString.fromMap(rows.first, shots: shots);
+    });
+  }
+
+  /// Puts a string from [takeString] back, under its own id and with its
+  /// shots (Undo). An id is never given twice, so its place is still free.
+  ///
+  /// Nothing is pruned for it, unlike in [insertString]: the string may be
+  /// the oldest one, and would go again at once. The next new string brings
+  /// the history back under its cap.
+  Future<void> restoreString(TimerString s) async {
+    await _db.transaction((txn) async {
+      await txn.insert('strings', s.toMap());
+      for (final shot in s.shots) {
+        await txn.insert(
+          'shots',
+          shot.copyWith(stringId: s.id).toMap()..remove('id'),
+        );
+      }
+    });
+  }
+
   Future<void> deleteAll() async {
     await _db.delete('strings');
   }

@@ -8,9 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../i18n/app_localizations.dart';
 import '../providers/history_provider.dart';
 import '../services/export_service.dart';
+import '../widgets/delete_semantics.dart';
 import '../widgets/string_tile.dart';
 import '../widgets/tab_header.dart';
 import 'review_screen.dart';
+import 'undo_flows.dart';
 
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
@@ -48,6 +50,7 @@ class HistoryScreen extends ConsumerWidget {
                         ));
                       }
                     } else if (value == 'clear') {
+                      final messenger = ScaffoldMessenger.of(context);
                       final confirm = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
@@ -66,6 +69,8 @@ class HistoryScreen extends ConsumerWidget {
                         ),
                       );
                       if (confirm == true) {
+                        // An Undo that still shows would bring nothing back.
+                        messenger.clearSnackBars();
                         await ref.read(historyProvider.notifier).deleteAll();
                       }
                     }
@@ -102,6 +107,7 @@ class HistoryScreen extends ConsumerWidget {
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final s = items[index];
+                    void delete() => deleteStringWithUndo(context, ref, s.id!);
                     return Dismissible(
                       key: ValueKey('string-${s.id}'),
                       direction: DismissDirection.endToStart,
@@ -111,13 +117,15 @@ class HistoryScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: const Icon(Icons.delete),
                       ),
-                      onDismissed: (_) =>
-                          ref.read(historyProvider.notifier).delete(s.id!),
-                      child: StringTile(
-                        string: s,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ReviewScreen(stringId: s.id!),
+                      onDismissed: (_) => delete(),
+                      child: DeleteSemantics(
+                        onDelete: delete,
+                        child: StringTile(
+                          string: s,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ReviewScreen(stringId: s.id!),
+                            ),
                           ),
                         ),
                       ),

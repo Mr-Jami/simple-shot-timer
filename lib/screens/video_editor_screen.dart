@@ -37,6 +37,7 @@ import '../widgets/timeline/shot_timeline.dart';
 import '../widgets/timeline/timeline_controller.dart';
 import '../widgets/timeline/timeline_minimap.dart';
 import '../widgets/video/hud_overlay.dart';
+import 'undo_flows.dart';
 import 'video_export_dialog.dart';
 import 'video_export_sheet.dart';
 
@@ -380,21 +381,14 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   void _delete(EditShot shot) {
     _editor.deleteShot(shot.id);
     _undoable = ref.read(_provider).doc;
-    _messenger.currentState!
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(context.tr('editor.deleted')),
-        // One with an action stays until dismissed by default; this one
-        // times out, except with a screen reader.
-        persist: MediaQuery.accessibleNavigationOf(context),
-        action: SnackBarAction(
-          label: context.tr('editor.undo'),
-          onPressed: () {
-            _undoable = null;
-            _editor.undo();
-          },
-        ),
-      ));
+    showUndoSnack(
+      _messenger.currentState!,
+      text: context.tr('editor.deleted'),
+      onUndo: () {
+        _undoable = null;
+        _editor.undo();
+      },
+    );
   }
 
   // Export ----------------------------------------------------------------
