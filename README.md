@@ -51,7 +51,8 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   through the mic, rather than the moment playback was requested. A manual
   latency offset covers output the mic can't hear, such as Bluetooth
   earbuds. The flash and haptic are delayed by the learned output latency so
-  they land with the sound.
+  they land with the sound, and the running time waits at 0.00 for as long,
+  so it starts with the beep rather than ahead of it.
 - **Live mic test** — Level meter with the threshold line to dial in
   sensitivity before going hot (Settings → Shot detection).
 - **Background tracking** — A string keeps detecting shots and playing par
@@ -194,7 +195,9 @@ flutter create . --platforms=android,ios,web
   - **Beep onset:** before each start/par beep the detector arms a one-shot
     onset detector on the unfiltered signal. The timer anchors `t=0` to the
     audible onset and keeps a running estimate of the output latency
-    (`beepLatencyEstimateMs`) that delays the flash and haptic.
+    (`beepLatencyEstimateMs`) that delays the flash and haptic. The time on
+    screen (`ShownTime`) waits for that estimate too, and takes up the
+    measured `t=0` by running a little fast or slow rather than in one step.
   - **Playback:** `audioplayers` plays an in-memory sine-wave WAV. The
     Android `AudioContext` is configured with `audioFocus: none` and the
     media usage stream so the beep does not pause the active `AudioRecord`

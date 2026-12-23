@@ -30,6 +30,10 @@ class TimerState {
       );
 
   final TimerPhase phase;
+
+  /// The running time on screen for the cycle under way, in ms: zero until
+  /// its beep is due. For showing only (see `ShownTime`); a shot's time is
+  /// measured and never read from here.
   final int elapsedMs;
   final List<Shot> shots;
   final int currentParIndex;
