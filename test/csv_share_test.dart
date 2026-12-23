@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -167,6 +168,78 @@ void main() {
     await pumpUntilShare(tester, () => call);
     expect(call, isNotNull);
     expectAnchor(call!, rect);
+  });
+
+  testWidgets('Review ignores Share while the share sheet is open',
+      (tester) async {
+    final calls = <MethodCall>[];
+    final sheet = Completer<String>();
+    // The app would take a sheet left open for open in the next test too.
+    addTearDown(() {
+      if (!sheet.isCompleted) sheet.complete('');
+    });
+    messenger.setMockMethodCallHandler(share, (c) {
+      calls.add(c);
+      if (calls.length == 1) return sheet.future;
+      // What share_plus answers on iOS while its sheet is up (issue #113).
+      throw PlatformException(
+          code: 'error', message: 'sharePositionOrigin: argument must be set');
+    });
+    await showScreen(tester, const ReviewScreen(stringId: 1));
+    final button = find.byTooltip('Share CSV');
+    await tester.runAsync(() async {
+      await tester.tap(button);
+      await waitForShare(() => calls.firstOrNull);
+      await tester.tap(button);
+      // Long enough for a second request to write its file and arrive.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pump();
+    final messages = [
+      for (final text in tester.widgetList<Text>(find.descendant(
+          of: find.byType(SnackBar), matching: find.byType(Text))))
+        text.data,
+    ];
+    await tester.runAsync(() async {
+      sheet.complete('');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    expect((calls: calls.length, messages: messages.join()),
+        (calls: 1, messages: ''));
+  });
+
+  /// Taps Share twice, the second time once [answer] to the first is in,
+  /// and returns how often the share sheet was asked for.
+  Future<int> shareOneAfterTheOther(
+      WidgetTester tester, String Function() answer) async {
+    var calls = 0;
+    messenger.setMockMethodCallHandler(share, (_) async {
+      calls++;
+      return answer();
+    });
+    await showScreen(tester, const ReviewScreen(stringId: 1));
+    for (var i = 0; i < 2; i++) {
+      await tester.runAsync(() async {
+        await tester.tap(find.byTooltip('Share CSV'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+    }
+    return calls;
+  }
+
+  testWidgets('Review shares again once the share sheet has closed',
+      (tester) async {
+    expect(await shareOneAfterTheOther(tester, () => ''), 2);
+  });
+
+  testWidgets('Review shares again after a share that failed', (tester) async {
+    expect(
+        await shareOneAfterTheOther(
+            tester,
+            () => throw PlatformException(
+                code: 'error', message: 'share sheet unavailable')),
+        2);
   });
 
   testWidgets('Review tells the user when iOS rejects sharing', (tester) async {
