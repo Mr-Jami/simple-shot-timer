@@ -7,6 +7,8 @@ import 'dart:ui' show Rect;
 import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../share_sheet.dart';
+
 /// Where an exported video goes: the phone's videos, or the share sheet.
 abstract interface class VideoGallery {
   /// Saves [path] to the phone's videos (Movies on Android, Photos on iOS).
@@ -35,7 +37,8 @@ class PluginVideoGallery implements VideoGallery {
 
   @override
   Future<void> share(String path, {required Rect sharePositionOrigin}) async {
-    await Share.shareXFiles([XFile(path, mimeType: 'video/mp4')],
-        sharePositionOrigin: sharePositionOrigin);
+    await oneShareSheet(() => Share.shareXFiles(
+        [XFile(path, mimeType: 'video/mp4')],
+        sharePositionOrigin: sharePositionOrigin));
   }
 }
