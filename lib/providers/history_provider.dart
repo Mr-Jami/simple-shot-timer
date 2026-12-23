@@ -25,7 +25,8 @@ class HistoryNotifier extends AsyncNotifier<List<TimerString>> {
   /// Undo brought the string back.
   final _gone = <int>{};
 
-  /// The string deleted last, until an Undo, the next delete or Clear all.
+  /// The string deleted last, until an Undo, the next delete, Clear all or
+  /// a [prune].
   _Deleted? _undoable;
 
   @override
@@ -103,6 +104,25 @@ class HistoryNotifier extends AsyncNotifier<List<TimerString>> {
     _undoable = null;
     await ref.read(databaseProvider).deleteAll();
     await refresh();
+  }
+
+  /// How many of the saved strings a history of [cap] strings has no room
+  /// for: what [prune] would delete. Counted in the database, since the
+  /// list here holds the newest strings only.
+  Future<int> countAbove(int cap) async {
+    final saved = await ref.read(databaseProvider).countStrings();
+    return saved > cap ? saved - cap : 0;
+  }
+
+  /// Deletes the oldest strings until [cap] are left: "Keep most recent"
+  /// set below the number of saved strings (issue #123). The list keeps
+  /// showing while it is read again.
+  Future<void> prune(int cap) async {
+    // No string deleted before this comes back after it: it may be older
+    // than every string that stays, and would be one too many.
+    _undoable = null;
+    await ref.read(databaseProvider).pruneToCap(cap);
+    ref.invalidateSelf();
   }
 }
 

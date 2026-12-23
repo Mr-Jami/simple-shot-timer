@@ -31,10 +31,17 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<void> updateDrill(DrillConfigChange change) =>
       update((s) => change(DrillConfig.fromSettings(s)).applyTo(s));
 
-  /// "Reset settings only": defaults again, custom drills kept.
-  Future<void> reset() async {
-    await ref.read(settingsServiceProvider).reset();
-    state = const AppSettings();
+  /// "Reset settings only": defaults again, custom drills kept. With
+  /// [keepHistoryCap], "Keep most recent" stays as it is too: see
+  /// `SettingsService.reset`.
+  Future<void> reset({bool keepHistoryCap = false}) async {
+    final historyCap = state.historyCap;
+    await ref
+        .read(settingsServiceProvider)
+        .reset(keepHistoryCap: keepHistoryCap);
+    state = keepHistoryCap
+        ? const AppSettings().copyWith(historyCap: historyCap)
+        : const AppSettings();
   }
 
   /// Preferences half of "Delete all data and settings": defaults again and
