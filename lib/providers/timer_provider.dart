@@ -614,7 +614,7 @@ class TimerNotifier extends Notifier<TimerState> {
   }
 
   /// Marks the start of a new par cycle: resets the per-cycle clock + state
-  /// so shot timestamps and the on-screen elapsed counter both read from 0.
+  /// so shot timestamps read from 0 and the time on screen starts at 0.
   ///
   /// The base starts *provisional* — anchored to the playback request time plus
   /// the manual offset — and is rebased onto the audible beep by [_onBeepOnset]
@@ -622,13 +622,16 @@ class TimerNotifier extends Notifier<TimerState> {
   ///
   /// The time on screen does not count from the request: it waits at zero for
   /// as long as the beep is expected to take, which is what the flash and the
-  /// haptic wait for too (see [_scheduleSignals]).
+  /// haptic wait for too (see [_scheduleSignals]). A manual offset is the
+  /// user's own word on that delay, for output the microphone cannot hear
+  /// (Bluetooth): the beep is then expected where the base already stands,
+  /// and the time counts from there with no further wait.
   void _beginCycle(int cycle) {
     _currentCycle = cycle;
     _pendingBeepRequestedMs = _clock.elapsedMilliseconds;
-    _cycleStartClockMs =
-        _pendingBeepRequestedMs + _snapshot.audioLatencyOffsetMs;
-    _shown.begin(nowMs: _pendingBeepRequestedMs, lagMs: _latencyEstimateMs);
+    final offsetMs = _snapshot.audioLatencyOffsetMs;
+    _cycleStartClockMs = _pendingBeepRequestedMs + offsetMs;
+    _shown.begin(lagMs: offsetMs > 0 ? 0 : _latencyEstimateMs);
     _armOnsetDetection();
     state = state.copyWith(
       elapsedMs: 0,
@@ -773,8 +776,9 @@ class TimerNotifier extends Notifier<TimerState> {
         return;
       }
       state = state.copyWith(
-        // Nothing counts before the start beep: the countdown only needs
-        // the mic level.
+        // Nothing counts before the start beep: there is no cycle yet
+        // whose time could be shown, and the countdown only needs the mic
+        // level.
         elapsedMs: state.phase == TimerPhase.running ? _shownMs() : null,
         micLevel: detector.lastPeak,
       );

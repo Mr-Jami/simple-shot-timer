@@ -52,7 +52,7 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   latency offset covers output the mic can't hear, such as Bluetooth
   earbuds. The flash and haptic are delayed by the learned output latency so
   they land with the sound, and the running time waits at 0.00 for as long,
-  so it starts with the beep rather than ahead of it.
+  so it starts about when the beep sounds rather than ahead of it.
 - **Live mic test** — Level meter with the threshold line to dial in
   sensitivity before going hot (Settings → Shot detection).
 - **Background tracking** — A string keeps detecting shots and playing par

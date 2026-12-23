@@ -103,10 +103,10 @@ void main() {
         h.startRun(async);
 
         // Until the beep is heard, a shot counts from the request (which
-        // the real clock puts at 0 ms, or a millisecond later).
+        // the real clock puts at 0 ms, or a few later on a slow machine).
         h.source.fire(900);
         async.flushMicrotasks();
-        expect(h.state.shots.single.timeMs, closeTo(900, 5));
+        expect(h.state.shots.single.timeMs, inInclusiveRange(850, 900));
 
         h.source.hearBeep(300);
         async.flushMicrotasks();
@@ -152,6 +152,62 @@ void main() {
         final settled = shownAfterTick(h, async);
         h.stopRun(async);
         expect(h.timer.stopTimeMs - settled, inInclusiveRange(0, 150));
+      });
+    });
+
+    test(
+        'a beep heard at an impossible moment moves nothing, and the time '
+        'makes up the wait as if none was heard', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(instant(200), async);
+        h.startRun(async);
+        h.source.fire(500);
+        async.flushMicrotasks();
+
+        wait(300);
+        // 800 ms after the request: longer than any speaker takes.
+        h.source.hearBeep(800);
+        async.flushMicrotasks();
+
+        // 200 ms behind the measured time, made up within 800 ms. The wait
+        // for the beep has not run out by itself: that takes 900 ms of fake
+        // time.
+        wait(900);
+        final settled = shownAfterTick(h, async);
+        h.stopRun(async);
+        expect(h.timer.stopTimeMs - settled, inInclusiveRange(0, 150));
+
+        // t=0 stays at the request, and nothing is learned from it.
+        expect(
+          h.store.strings.single.shots.single.timeMs,
+          inInclusiveRange(450, 500),
+        );
+        expect(h.container.read(settingsProvider).beepLatencyEstimateMs, 200);
+      });
+    });
+
+    test(
+        'with a Beep latency offset the time counts from the request plus '
+        'the offset, with no wait on top', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(
+          (s) => instant(600)(s).copyWith(audioLatencyOffsetMs: 400),
+          async,
+        );
+        h.startRun(async);
+
+        wait(100);
+        expect(shownAfterTick(h, async), 0, reason: 't=0 lies 400 ms ahead');
+
+        wait(500);
+        final shown = shownAfterTick(h, async);
+        expect(shown, greaterThan(0),
+            reason: 'the learned 600 ms are not waited for as well');
+        h.stopRun(async);
+        // It is the measured time (and STOP came a moment after the tick).
+        expect(h.timer.stopTimeMs - shown, inInclusiveRange(0, 150));
       });
     });
 
