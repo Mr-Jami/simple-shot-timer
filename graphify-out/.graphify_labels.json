@@ -273,7 +273,14 @@
   "271": "ShotSource",
   "272": "confirm_dialog.dart",
   "273": "AppLocalizations",
+  "274": "theme_controls_test.dart",
+  "275": "ios_audio_session_test.dart",
+  "276": "ImportState",
   "277": "mic_level_meter.dart",
+  "278": "isNoSpace",
+  "279": "VideoStringStore",
   "280": "CustomPainter",
-  "282": "legal.dart"
+  "281": "stringStoreProvider",
+  "282": "legal.dart",
+  "283": "VideoWorkDir"
 }

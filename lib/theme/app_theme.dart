@@ -55,7 +55,11 @@ ThemeData buildAppTheme(Brightness brightness, {required bool highContrast}) {
         (states) => BorderSide(
           color: states.contains(WidgetState.selected)
               ? scheme.onSurface
-              : scheme.outline,
+              // A chip that can't be picked keeps a faint edge: the outline
+              // is for the ones that can.
+              : states.contains(WidgetState.disabled)
+                  ? scheme.outlineVariant
+                  : scheme.outline,
           width: highContrast ? 2 : 1,
         ),
       ),
@@ -65,6 +69,25 @@ ThemeData buildAppTheme(Brightness brightness, {required bool highContrast}) {
               ? scheme.surface
               : scheme.onSurface,
         ),
+      ),
+    ),
+    // The selected segment inverts too. M3 fills it with the container grey,
+    // which can't be told from the sheet around it (issue #121).
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: scheme.onSurface,
+        selectedForegroundColor: scheme.surface,
+      ),
+    ),
+    // A switch that is off has the grey of secondary text for its thumb. M3
+    // gives it the outline's, which on the track looks like a switch that
+    // can't be used (issue #129). Null leaves the other states to M3.
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ||
+                states.contains(WidgetState.disabled)
+            ? null
+            : scheme.onSurfaceVariant,
       ),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant),
@@ -109,6 +132,11 @@ ThemeData buildAppTheme(Brightness brightness, {required bool highContrast}) {
 /// [highContrast] removes the grey-on-black secondary text, turns outlines
 /// pure white/black and lifts the container fills so tiles and chips still
 /// separate from the background at maximum contrast.
+///
+/// The outline is the only edge many controls have, so it keeps a contrast of
+/// 3:1 (WCAG 1.4.11) to every surface, the containers included (issue #129).
+/// `outlineVariant` is for what may stay faint: dividers, and controls that
+/// can't be used.
 ColorScheme monochromeScheme(
   Brightness brightness, {
   required bool highContrast,
@@ -153,7 +181,7 @@ ColorScheme monochromeScheme(
       surface: black,
       onSurface: white,
       onSurfaceVariant: highContrast ? white : const Color(0xFFAAAAAA),
-      outline: highContrast ? white : const Color(0xFF333333),
+      outline: highContrast ? white : const Color(0xFF6B6B6B),
       outlineVariant:
           highContrast ? const Color(0xFFBBBBBB) : const Color(0xFF222222),
       surfaceDim: black,
@@ -212,7 +240,7 @@ ColorScheme monochromeScheme(
       surface: white,
       onSurface: black,
       onSurfaceVariant: highContrast ? black : const Color(0xFF555555),
-      outline: highContrast ? black : const Color(0xFFCCCCCC),
+      outline: highContrast ? black : const Color(0xFF848484),
       outlineVariant:
           highContrast ? const Color(0xFF666666) : const Color(0xFFE5E5E5),
       surfaceDim: container,

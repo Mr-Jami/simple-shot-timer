@@ -16,6 +16,7 @@ import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/video_export_provider.dart';
 import 'package:simple_shot_timer/screens/video_export_sheet.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
+import 'package:simple_shot_timer/theme/app_theme.dart';
 
 void main() {
   setUp(rootBundle.clear);
@@ -45,6 +46,7 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
+        theme: buildAppTheme(Brightness.dark, highContrast: false),
         locale: const Locale('en'),
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -105,6 +107,30 @@ void main() {
     await tester.tap(share);
     await tester.pumpAndSettle();
     expect(sheet.chosen(), ExportTarget.share);
+  });
+
+  testWidgets('what is selected stands out in all three selectors',
+      (tester) async {
+    await openSheet(tester, tallFrame: false);
+
+    Color? fill(Finder segment) => tester
+        .widget<Material>(
+            find.descendant(of: segment, matching: find.byType(Material)).first)
+        .color;
+    Finder named(String label) => find.ancestor(
+        of: find.text(label), matching: find.bySubtype<TextButton>());
+    final corner = find.byTooltip('Bottom right');
+
+    // White on the dark sheet, as the Drills tab's switch; the rest clear.
+    expect(fill(named('String · 0:12')), Colors.white);
+    expect(fill(named('Whole video · 2:41')), isNot(Colors.white));
+    expect(fill(named('Full')), isNot(Colors.white));
+    expect(fill(corner), isNot(Colors.white));
+    await tester.tap(find.text('Full'));
+    await tester.tap(corner);
+    await tester.pumpAndSettle();
+    expect(fill(named('Full')), Colors.white);
+    expect(fill(corner), Colors.white);
   });
 
   testWidgets(
