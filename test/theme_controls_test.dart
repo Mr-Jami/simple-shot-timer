@@ -105,6 +105,54 @@ void main() {
         expect(
             free, greaterThan(1.5 * _contrast(edge('locked'), scheme.surface)));
       });
+
+      testWidgets('$name: the selected segment is clear at a glance',
+          (tester) async {
+        await show(
+          tester,
+          SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 0, label: Text('on')),
+              ButtonSegment(value: 1, label: Text('off')),
+              ButtonSegment(value: 2, icon: Icon(Icons.north_west)),
+              ButtonSegment(value: 3, icon: Icon(Icons.north_east)),
+            ],
+            multiSelectionEnabled: true,
+            selected: const {0, 2},
+            onSelectionChanged: (_) {},
+          ),
+        );
+        Color fill(Finder content) =>
+            tester
+                .widget<Material>(find
+                    .ancestor(of: content, matching: find.byType(Material))
+                    .first)
+                .color ??
+            Colors.transparent;
+        Color text(String label) =>
+            DefaultTextStyle.of(tester.element(find.text(label))).style.color!;
+        Color icon(IconData icon) =>
+            IconTheme.of(tester.element(find.byIcon(icon))).color!;
+
+        // On a page, and on the sheet the export's selectors are on.
+        for (final around in [scheme.surface, scheme.surfaceContainerHigh]) {
+          for (final (content, color) in [
+            (find.text('on'), text('on')),
+            (find.byIcon(Icons.north_west), icon(Icons.north_west)),
+          ]) {
+            expect(_contrast(fill(content), around), greaterThan(7));
+            expect(_contrast(color, fill(content)), greaterThan(7));
+          }
+          for (final (content, color) in [
+            (find.text('off'), text('off')),
+            (find.byIcon(Icons.north_east), icon(Icons.north_east)),
+          ]) {
+            expect(fill(content).a, 0);
+            expect(_contrast(color, around), greaterThan(7));
+          }
+        }
+      });
     }
   }
 }

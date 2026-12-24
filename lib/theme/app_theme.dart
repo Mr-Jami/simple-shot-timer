@@ -71,6 +71,14 @@ ThemeData buildAppTheme(Brightness brightness, {required bool highContrast}) {
         ),
       ),
     ),
+    // The selected segment inverts too. M3 fills it with the container grey,
+    // which can't be told from the sheet around it (issue #121).
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: scheme.onSurface,
+        selectedForegroundColor: scheme.surface,
+      ),
+    ),
     // A switch that is off has the grey of secondary text for its thumb. M3
     // gives it the outline's, which on the track looks like a switch that
     // can't be used (issue #129). Null leaves the other states to M3.

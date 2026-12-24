@@ -39,7 +39,6 @@ class CustomDrillsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final section = ref.watch(drillsSectionProvider);
     final onDrills = section == DrillsSection.drills;
-    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       bottom: false,
       child: Column(
@@ -74,12 +73,6 @@ class CustomDrillsScreen extends ConsumerWidget {
               width: double.infinity,
               child: SegmentedButton<DrillsSection>(
                 showSelectedIcon: false,
-                // The selected side inverts (ink pill, paper label), like a
-                // selected chip and the tab bar: it says where the user is.
-                style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: scheme.onSurface,
-                  selectedForegroundColor: scheme.surface,
-                ),
                 segments: [
                   for (final (section, key) in [
                     (DrillsSection.drills, 'nav.drills'),
