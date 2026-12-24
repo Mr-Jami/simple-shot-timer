@@ -282,5 +282,12 @@
   "280": "CustomPainter",
   "281": "stringStoreProvider",
   "282": "legal.dart",
-  "283": "VideoWorkDir"
+  "283": "VideoWorkDir",
+  "284": "package:flutter/widgets.dart",
+  "285": "auto_configure_test.dart",
+  "286": "AppLocalizations",
+  "287": "VolumeService",
+  "288": "ClipExporter",
+  "289": "BuildContext",
+  "290": "TimelineController"
 }

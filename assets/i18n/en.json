@@ -298,7 +298,11 @@
   "micTest.playTestBeep": "Play test beep",
   "micTest.tip": "Tip: gunshots typically saturate the mic (~95–100%). Indoor claps usually land 5–30%. Pick a sensitivity that puts the red line just below the lowest peak you want to capture, well above the loudest sound you want to ignore.",
 
-  "errors.micPermissionDenied": "Microphone permission denied",
+  "mic.reason": "The timer listens for your shots through the microphone. The sound is analysed on your phone and never recorded or sent anywhere.",
+  "mic.continue": "Continue",
+  "mic.refused": "The microphone is not allowed. The timer needs it to hear your shots.",
+  "mic.openSettings": "Open settings",
+
   "errors.saveFailed": "Could not save the string. Add a shot to try again.",
   "errors.micStartFailed": "Could not start the microphone.",
   "errors.startFailed": "Could not start the timer. Try again.",

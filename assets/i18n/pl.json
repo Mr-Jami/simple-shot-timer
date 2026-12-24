@@ -298,7 +298,11 @@
   "micTest.playTestBeep": "Odtwórz sygnał testowy",
   "micTest.tip": "Wskazówka: strzały zwykle przesterowują mikrofon (~95–100%). Klaskanie w pomieszczeniu to zwykle 5–30%. Wybierz czułość, przy której czerwona linia leży tuż poniżej najniższego szczytu, który chcesz wychwycić, i wyraźnie powyżej najgłośniejszego dźwięku, który chcesz ignorować.",
 
-  "errors.micPermissionDenied": "Brak dostępu do mikrofonu",
+  "mic.reason": "Timer nasłuchuje twoich strzałów przez mikrofon. Dźwięk jest analizowany na twoim telefonie i nigdy nie jest nagrywany ani nigdzie wysyłany.",
+  "mic.continue": "Kontynuuj",
+  "mic.refused": "Brak dostępu do mikrofonu. Timer potrzebuje go, aby słyszeć twoje strzały.",
+  "mic.openSettings": "Otwórz ustawienia",
+
   "errors.saveFailed": "Nie udało się zapisać serii. Dodaj strzał, aby spróbować ponownie.",
   "errors.micStartFailed": "Nie udało się uruchomić mikrofonu.",
   "errors.startFailed": "Nie udało się uruchomić timera. Spróbuj ponownie.",

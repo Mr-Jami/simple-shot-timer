@@ -23,10 +23,12 @@ import '../utils/motion.dart';
 import '../utils/time_format.dart';
 import '../widgets/big_time_display.dart';
 import '../widgets/mic_level_meter.dart';
+import '../widgets/mic_refused_panel.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/playlist_bar.dart';
 import '../widgets/round_action_button.dart';
 import '../widgets/shot_time_dialog.dart';
+import 'mic_flows.dart';
 import 'review_screen.dart';
 
 /// Pushes [screen] from the timer and, on return, lets a finished result
@@ -90,6 +92,7 @@ class HomeScreen extends ConsumerWidget {
               child: _TimerArea(state: state, playlist: playlist, onOpen: open),
             ),
             const SizedBox(height: 16),
+            const MicRefusedPanel(),
             _Controls(state: state, playlist: playlist),
           ],
         ),
@@ -117,16 +120,23 @@ class _Controls extends ConsumerWidget {
     final player = ref.read(playlistPlayerProvider.notifier);
     final p = playlist;
 
+    // Only START can be the first tap that needs the microphone. The other
+    // buttons follow a run.
+    VoidCallback first(Future<void> Function() start) =>
+        () => startWithMicReason(context, ref, start);
+
     (IconData, String, VoidCallback) big() {
       if (state.inProgress) return (Icons.stop, 'home.stop', timer.stop);
-      if (p == null) return (Icons.play_arrow, 'home.start', timer.start);
+      if (p == null) {
+        return (Icons.play_arrow, 'home.start', first(timer.start));
+      }
       if (p.complete) {
         return (Icons.skip_previous, 'playlists.startOver', player.startOver);
       }
       if (p.stepDone) {
         return (Icons.skip_next, 'playlists.startNext', player.startNext);
       }
-      return (Icons.play_arrow, 'home.start', player.start);
+      return (Icons.play_arrow, 'home.start', first(player.start));
     }
 
     Widget? round() {

@@ -73,6 +73,9 @@ class SettingsService {
   /// Not a setting either: what this phone's encoder does to colours.
   static const _kEncoderColorFix = 'video_encoder_color_fix';
 
+  /// Nor this: whether the system was ever asked for the microphone.
+  static const _kMicAsked = 'mic_asked';
+
   AppSettings load() {
     const defaults = AppSettings();
     return AppSettings(
@@ -159,6 +162,12 @@ class SettingsService {
 
   Future<void> setEncoderColorFix(bool value) =>
       _prefs.setBool(_kEncoderColorFix, value);
+
+  /// Whether a start has asked the system for the microphone. Until then the
+  /// Timer says why it needs it (issue #119).
+  bool get micAsked => _prefs.getBool(_kMicAsked) ?? false;
+
+  Future<void> setMicAsked() => _prefs.setBool(_kMicAsked, true);
 
   /// The sensitivity in use, as [load] reports it.
   int get _sensitivityPercent =>

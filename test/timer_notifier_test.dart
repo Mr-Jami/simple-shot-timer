@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
+import 'package:simple_shot_timer/providers/mic_access_provider.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
 
@@ -692,6 +693,27 @@ void main() {
         h.startRun(async);
         expect(h.phase, TimerPhase.idle);
         expect(h.state.error, 'errors.micStartFailed');
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+      });
+    });
+
+    test('a run that follows but is refused the mic lets go of it too', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(par, async);
+        h.timer.start(endsByItself: true);
+        async.flushMicrotasks();
+        async.elapse(lastBeep + tail + const Duration(milliseconds: 20));
+        expect(h.container.read(micRefusedProvider), isFalse);
+
+        h.source.permissionGranted = false;
+        h.startRun(async);
+        expect(h.container.read(micRefusedProvider), isTrue);
+        expect(h.phase, TimerPhase.finished, reason: 'the last result stays');
+        expect(h.state.endedByItself, isFalse);
+        expect(h.state.error, isNull, reason: 'the panel says it');
+        expect(h.source.startCalls, 1);
         expect(h.env.awake, isFalse);
         expect(h.env.foreground, isFalse);
       });

@@ -9,10 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
 import '../models/calibration_shot.dart';
+import '../providers/mic_access_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
 import '../services/auto_configure.dart';
+import '../services/pcm_source.dart';
 import '../utils/own_page.dart';
+import '../widgets/mic_refused_panel.dart';
 
 /// Listens to a series of shots fired by the user, then proposes a sensitivity
 /// + frequency band tuned to that environment / ammunition.
@@ -28,7 +31,7 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   final List<CalibrationShot> _shots = [];
   StreamSubscription<CalibrationShot>? _sub;
   bool _running = false;
-  String? _error;
+  bool _failed = false;
   Future<void> Function()? _release;
   CalibrationSuggestion? _suggestion;
 
@@ -45,21 +48,29 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
       _shots.clear();
       _suggestion = null;
       _usedShots = {};
-      _error = null;
+      _failed = false;
     });
     try {
       await detector.startCalibration(owner: owner);
-    } catch (e) {
+    } on MicPermissionDenied {
       _release = null;
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) _answered(allowed: false);
+      return;
+    } catch (_) {
+      _release = null;
+      if (mounted) setState(() => _failed = true);
       return;
     }
     if (!mounted) return;
+    _answered(allowed: true);
     _sub = detector.calibrationEvents.listen((shot) {
       setState(() => _shots.add(shot));
     });
     setState(() => _running = true);
   }
+
+  void _answered({required bool allowed}) =>
+      ref.read(micRefusedProvider.notifier).answered(allowed: allowed);
 
   Future<void> _stop() async {
     final release = _release;
@@ -128,13 +139,28 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(context.tr('autoConfig.instruction')),
+            // As tall as its content, but with very large text it scrolls
+            // rather than push Start off the screen.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const MicRefusedPanel(),
+                    Text(context.tr('autoConfig.instruction')),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
-            if (_error != null)
+            if (_failed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  _error!,
+                  context.tr('errors.micStartFailed'),
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ),

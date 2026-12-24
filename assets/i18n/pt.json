@@ -298,7 +298,11 @@
   "micTest.playTestBeep": "Tocar bipe de teste",
   "micTest.tip": "Dica: disparos costumam saturar o microfone (~95–100%). Palmas em ambiente fechado geralmente ficam entre 5–30%. Escolha uma sensibilidade que deixe a linha vermelha logo abaixo do pico mais baixo que você quer captar e bem acima do som mais alto que você quer ignorar.",
 
-  "errors.micPermissionDenied": "Permissão do microfone negada",
+  "mic.reason": "O timer escuta seus disparos pelo microfone. O som é analisado no seu celular e nunca é gravado nem enviado para lugar nenhum.",
+  "mic.continue": "Continuar",
+  "mic.refused": "O acesso ao microfone não está permitido. O timer precisa do microfone para ouvir seus disparos.",
+  "mic.openSettings": "Abrir configurações",
+
   "errors.saveFailed": "Não foi possível salvar a série. Adicione um disparo para tentar novamente.",
   "errors.micStartFailed": "Não foi possível iniciar o microfone.",
   "errors.startFailed": "Não foi possível iniciar o timer. Tente novamente.",

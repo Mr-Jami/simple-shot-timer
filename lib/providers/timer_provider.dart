@@ -17,6 +17,7 @@ import '../models/timer_string.dart';
 import '../services/beep_constants.dart';
 import '../utils/shown_time.dart';
 import 'history_provider.dart';
+import 'mic_access_provider.dart';
 import 'providers.dart';
 import 'screen_wake_provider.dart';
 import 'settings_provider.dart';
@@ -125,10 +126,11 @@ class TimerNotifier extends Notifier<TimerState> {
   /// caller starts that drill or calls [releaseKeepAlive]. [label] names the
   /// saved string.
   ///
-  /// A start that cannot be made (no mic permission, or the service or the
-  /// mic will not come on) says so in [TimerState.error] and holds nothing,
-  /// whatever the last run had left. A screen that will not stay on is no
-  /// such case: the run starts without it.
+  /// A start that cannot be made (the service or the mic will not come on)
+  /// says so in [TimerState.error] and holds nothing, whatever the last run
+  /// had left. Without the mic permission it is [micRefusedProvider] that
+  /// says so. A screen that will not stay on is no such case: the run starts
+  /// without it.
   Future<void> start({bool endsByItself = false, String? label}) async {
     if (_starting || _stopping) return;
     _starting = true;
@@ -203,15 +205,12 @@ class TimerNotifier extends Notifier<TimerState> {
     if (state.error != null) state = state.copyWith(clearError: true);
     final settings = ref.read(settingsProvider);
     final detector = ref.read(shotSourceProvider);
-    if (!await detector.hasPermission()) {
+    final micAllowed = await detector.hasPermission();
+    ref.read(micRefusedProvider.notifier).answered(allowed: micAllowed);
+    if (!micAllowed) {
       // No run follows that would take over what the last one left held.
       await _releaseKept();
-      // Set a translation key; the UI listener resolves it through
-      // AppLocalizations so the SnackBar matches the current language.
-      state = state.copyWith(
-        error: 'errors.micPermissionDenied',
-        endedByItself: false,
-      );
+      state = state.copyWith(endedByItself: false);
       return;
     }
 
