@@ -15,14 +15,15 @@ import '../models/timer_string.dart';
 import '../providers/history_provider.dart';
 import '../providers/providers.dart';
 import '../providers/string_provider.dart';
-import '../services/export_service.dart';
 import '../utils/own_page.dart';
 import '../utils/shot_time.dart';
 import '../utils/time_format.dart';
 import '../widgets/delete_semantics.dart';
+import '../widgets/load_failed.dart';
 import '../widgets/shot_badge.dart';
 import '../widgets/shot_time_dialog.dart';
 import '../widgets/string_summary_grid.dart';
+import 'csv_flows.dart';
 import 'undo_flows.dart';
 import 'video_flows.dart';
 
@@ -63,7 +64,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     // Review with it. The editor is still on top then, so this route is
     // removed rather than popped.
     ref.listen(stringByIdProvider(stringId), (previous, next) {
-      if (previous?.value != null && next.hasValue && next.value == null) {
+      if (previous?.valueOrNull != null &&
+          next.hasValue &&
+          next.value == null) {
         final route = ModalRoute.of(context);
         if (route != null && route.isActive) {
           Navigator.of(context).removeRoute(route);
@@ -78,31 +81,22 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             return IconButton(
               tooltip: context.tr('review.shareCsv'),
               icon: const Icon(Icons.ios_share),
-              onPressed: () async {
-                final s = stringAsync.value;
-                if (s == null) return;
-                final box = shareContext.findRenderObject()! as RenderBox;
-                final origin = box.localToGlobal(Offset.zero) & box.size;
-                final subject = context
-                    .tr('review.exportSubject', args: {'id': s.id ?? ''});
-                try {
-                  final exporter = ExportService();
-                  final file = await exporter.writeStringCsv(s);
-                  if (!shareContext.mounted) return;
-                  await exporter.share(file,
-                      subject: subject, sharePositionOrigin: origin);
-                } catch (error) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(context.tr('common.failed',
-                        args: {'error': error.toString()})),
-                  ));
-                }
-              },
+              onPressed: stringAsync.hasError
+                  ? null
+                  : () async {
+                      final s = stringAsync.value;
+                      if (s == null) return;
+                      await shareCsv(
+                        shareContext,
+                        subject: context.tr('review.exportSubject',
+                            args: {'id': s.id ?? ''}),
+                        write: (exporter) => exporter.writeStringCsv(s),
+                      );
+                    },
             );
           }),
           // One entry, behind a menu: a slip beside Share must not delete.
-          if (stringAsync.value != null)
+          if (!stringAsync.hasError && stringAsync.value != null)
             PopupMenuButton<bool>(
               onSelected: (_) => unawaited(_delete()),
               itemBuilder: (context) => [
@@ -120,9 +114,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ),
       body: stringAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child:
-              Text(context.tr('common.failed', args: {'error': e.toString()})),
+        error: (_, __) => LoadFailed(
+          message: context.tr('review.loadFailed'),
+          onRetry: () => ref.refresh(stringByIdProvider(stringId).future),
         ),
         data: (s) {
           if (s == null) {

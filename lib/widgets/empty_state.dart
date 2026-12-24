@@ -4,8 +4,11 @@
 
 import 'package:flutter/material.dart';
 
-/// What a list on the Drills tab shows while it is empty: an icon, a line
-/// on what belongs here, and the button that adds the first entry.
+import 'spoken_text.dart';
+
+/// What stands in place of a list or a page with nothing to show: an icon,
+/// a line that says why, and the button to change that. On the Drills tab
+/// that is a list with no entry yet; see also `LoadFailed`.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -14,6 +17,7 @@ class EmptyState extends StatelessWidget {
     required this.actionIcon,
     required this.actionLabel,
     required this.onAction,
+    this.spokenRound,
   });
 
   final IconData icon;
@@ -22,9 +26,15 @@ class EmptyState extends StatelessWidget {
   final String actionLabel;
   final VoidCallback onAction;
 
+  /// Set when [message] comes unasked, as in `LoadFailed`: it is read out
+  /// then, and once more with each new number (see [SpokenText.round]).
+  final int? spokenRound;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final style = theme.textTheme.bodyLarge;
+    final round = spokenRound;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -33,11 +43,15 @@ class EmptyState extends StatelessWidget {
           children: [
             Icon(icon, size: 64, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
-            ),
+            if (round == null)
+              Text(message, textAlign: TextAlign.center, style: style)
+            else
+              SpokenText(
+                message,
+                round: round,
+                textAlign: TextAlign.center,
+                style: style,
+              ),
             const SizedBox(height: 24),
             FilledButton.icon(
               icon: Icon(actionIcon),

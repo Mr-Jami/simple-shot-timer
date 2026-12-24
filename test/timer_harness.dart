@@ -151,6 +151,15 @@ class MemoryStore implements StringStore {
   final List<TimerString> strings = [];
   Duration insertDelay = Duration.zero;
   bool failInserts = false;
+
+  /// A saved string takes no other shots.
+  bool failReplaces = false;
+
+  /// What a failing write throws.
+  Object failure = StateError('disk full');
+
+  /// How many strings the last insert was told to keep.
+  int? lastCap;
   int _nextId = 0;
 
   @override
@@ -159,7 +168,8 @@ class MemoryStore implements StringStore {
     required int historyCap,
   }) async {
     if (insertDelay > Duration.zero) await Future.delayed(insertDelay);
-    if (failInserts) throw StateError('disk full');
+    if (failInserts) throw failure;
+    lastCap = historyCap;
     final id = ++_nextId;
     final saved = s.copyWith(
       id: id,
@@ -174,6 +184,7 @@ class MemoryStore implements StringStore {
 
   @override
   Future<void> replaceShots(int stringId, List<Shot> shots) async {
+    if (failReplaces) throw failure;
     final i = strings.indexWhere((s) => s.id == stringId);
     strings[i] = strings[i].copyWith(shots: List.of(shots));
   }

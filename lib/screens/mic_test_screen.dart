@@ -12,9 +12,11 @@ import '../providers/mic_access_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
 import '../services/pcm_source.dart';
+import '../utils/failures.dart';
 import '../utils/slider_units.dart';
 import '../widgets/mic_level_meter.dart';
 import '../widgets/mic_refused_panel.dart';
+import '../widgets/notice_panel.dart';
 import '../widgets/settings_slider.dart';
 
 /// Live microphone meter used to dial in sensitivity without running a string.
@@ -45,6 +47,7 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
   }
 
   Future<void> _start() async {
+    if (_release != null) return;
     final detector = ref.read(shotDetectorProvider);
     final owner = Object();
     _release = () => detector.release(owner);
@@ -58,14 +61,18 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
       );
     } on MicPermissionDenied {
       _release = null;
-      if (mounted) _answered(allowed: false);
+      if (!mounted) return;
+      setState(() => _failed = false);
+      _answered(allowed: false);
       return;
-    } catch (_) {
+    } catch (error, stack) {
+      logFailure('Starting the microphone', error, stack);
       _release = null;
       if (mounted) setState(() => _failed = true);
       return;
     }
     if (!mounted) return;
+    setState(() => _failed = false);
     _answered(allowed: true);
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
       final lvl = detector.lastPeak;
@@ -101,9 +108,7 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
     // This page listens for as long as it is open, so it picks up where it
     // was refused once the microphone is allowed in the settings.
     ref.listen(micRefusedProvider, (_, refused) {
-      if (refused || _release != null) return;
-      setState(() => _failed = false);
-      _start();
+      if (!refused) _start();
     });
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('micTest.title'))),
@@ -116,16 +121,13 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const MicRefusedPanel(),
-              if (_failed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    context.tr('errors.micStartFailed'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ),
+              // This page has no Start of its own to tap again.
+              NoticePanel(
+                icon: Icons.error_outline,
+                text: _failed ? context.tr('errors.micStartFailed') : null,
+                actionLabel: context.tr('common.tryAgain'),
+                onAction: _start,
+              ),
               Text(context.tr('micTest.instruction')),
               const SizedBox(height: 24),
               MicLevelMeter(level: _level, threshold: threshold, height: 22),

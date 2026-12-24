@@ -7,10 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
 import '../providers/history_provider.dart';
-import '../services/export_service.dart';
+import '../utils/failures.dart';
 import '../widgets/delete_semantics.dart';
+import '../widgets/load_failed.dart';
 import '../widgets/string_tile.dart';
 import '../widgets/tab_header.dart';
+import 'csv_flows.dart';
 import 'review_screen.dart';
 import 'undo_flows.dart';
 
@@ -31,26 +33,16 @@ class HistoryScreen extends ConsumerWidget {
                 return PopupMenuButton<String>(
                   onSelected: (value) async {
                     if (value == 'export') {
-                      final items = history.value ?? const [];
+                      final items = history.valueOrNull ?? const [];
                       if (items.isEmpty) return;
-                      final box = shareContext.findRenderObject()! as RenderBox;
-                      final origin = box.localToGlobal(Offset.zero) & box.size;
-                      final subject = context.tr('history.exportSubject');
-                      try {
-                        final exporter = ExportService();
-                        final file = await exporter.writeAllStringsCsv(items);
-                        if (!shareContext.mounted) return;
-                        await exporter.share(file,
-                            subject: subject, sharePositionOrigin: origin);
-                      } catch (error) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text(context.tr('common.failed',
-                              args: {'error': error.toString()})),
-                        ));
-                      }
+                      await shareCsv(
+                        shareContext,
+                        subject: context.tr('history.exportSubject'),
+                        write: (exporter) => exporter.writeAllStringsCsv(items),
+                      );
                     } else if (value == 'clear') {
                       final messenger = ScaffoldMessenger.of(context);
+                      final failed = context.tr('settings.historyPruneFailed');
                       final confirm = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
@@ -71,13 +63,19 @@ class HistoryScreen extends ConsumerWidget {
                       if (confirm == true) {
                         // An Undo that still shows would bring nothing back.
                         messenger.clearSnackBars();
-                        await ref.read(historyProvider.notifier).deleteAll();
+                        try {
+                          await ref.read(historyProvider.notifier).deleteAll();
+                        } on Exception catch (error, stack) {
+                          logFailure('Clearing the history', error, stack);
+                          showInPlace(messenger, failed);
+                        }
                       }
                     }
                   },
                   itemBuilder: (_) => [
                     PopupMenuItem(
                       value: 'export',
+                      enabled: !history.hasError,
                       child: Text(context.tr('history.exportAll')),
                     ),
                     PopupMenuItem(
@@ -92,11 +90,9 @@ class HistoryScreen extends ConsumerWidget {
           Expanded(
             child: history.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(
-                child: Text(
-                  context
-                      .tr('common.failedToLoad', args: {'error': e.toString()}),
-                ),
+              error: (_, __) => LoadFailed(
+                message: context.tr('history.loadFailed'),
+                onRetry: () => ref.refresh(historyProvider.future),
               ),
               data: (items) {
                 if (items.isEmpty) {

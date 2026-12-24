@@ -5,6 +5,10 @@
 import 'enums.dart';
 import 'shot.dart';
 
+/// Why a string could not be saved, as far as it changes what the user can
+/// do about it.
+enum SaveFailure { storageFull, other }
+
 class TimerState {
   const TimerState({
     required this.phase,
@@ -19,6 +23,7 @@ class TimerState {
     this.beepInaudible = false,
     this.endedByItself = false,
     this.error,
+    this.saveFailure,
   });
 
   factory TimerState.idle() => const TimerState(
@@ -60,7 +65,12 @@ class TimerState {
   /// with the next start.
   final bool endedByItself;
 
+  /// Why the last start did not come about: a key of the translations.
   final String? error;
+
+  /// Set while the finished string on screen is not in the history as it
+  /// shows, because saving it, or a shot added to it, has failed.
+  final SaveFailure? saveFailure;
 
   /// A string is under way: waiting for its start beep, or running.
   bool get inProgress =>
@@ -122,8 +132,10 @@ class TimerState {
     bool? beepInaudible,
     bool? endedByItself,
     String? error,
+    SaveFailure? saveFailure,
     bool clearError = false,
     bool clearSavedId = false,
+    bool clearSaveFailure = false,
   }) =>
       TimerState(
         phase: phase ?? this.phase,
@@ -139,5 +151,7 @@ class TimerState {
         beepInaudible: beepInaudible ?? this.beepInaudible,
         endedByItself: endedByItself ?? this.endedByItself,
         error: clearError ? null : (error ?? this.error),
+        saveFailure:
+            clearSaveFailure ? null : (saveFailure ?? this.saveFailure),
       );
 }

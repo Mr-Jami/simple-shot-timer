@@ -14,11 +14,14 @@ import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
+import 'package:simple_shot_timer/screens/csv_flows.dart';
 import 'package:simple_shot_timer/screens/history_screen.dart';
 import 'package:simple_shot_timer/screens/review_screen.dart';
 import 'package:simple_shot_timer/services/database_service.dart';
 
 import 'roboto.dart';
+
+const _failed = 'The CSV file couldn’t be shared. Try again.';
 
 class _SavedRunDatabase implements DatabaseService {
   _SavedRunDatabase(this.run);
@@ -183,7 +186,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     });
     await tester.pump();
-    expect(find.textContaining('share sheet unavailable'), findsOneWidget);
+    expect(find.text(_failed), findsOneWidget);
+    expect(find.textContaining('unavailable'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -201,7 +205,26 @@ void main() {
     await pumpUntilShare(tester, () => call);
     expect(call, isNotNull);
     await tester.pump();
-    expect(find.textContaining('share sheet unavailable'), findsOneWidget);
+    expect(find.text(_failed), findsOneWidget);
+    expect(find.textContaining('unavailable'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a full storage is named, with what to do about it',
+      (tester) async {
+    await showScreen(tester, const HistoryScreen());
+    await shareCsv(
+      tester.element(find.byType(PopupMenuButton<String>)),
+      subject: 'x',
+      write: (_) async => throw const FileSystemException(
+          'write failed', '/tmp/x.csv', OSError('No space left', 28)),
+    );
+    await tester.pump();
+    expect(
+      find.text('Your phone’s storage is full. '
+          'Free up some space and try again.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

@@ -18,6 +18,7 @@ import '../services/video/hud.dart';
 import '../services/video/hud_painter.dart';
 import '../services/video/video_work_dir.dart';
 import '../utils/cancel_token.dart';
+import '../utils/failures.dart';
 import 'app_busy_provider.dart';
 import 'providers.dart';
 import 'screen_wake_provider.dart';
@@ -25,9 +26,6 @@ import 'video_providers.dart';
 
 /// Where the exported video goes once it's made.
 enum ExportTarget { photos, share }
-
-/// ENOSPC on Android and iOS: the storage is full.
-const _noSpaceErrno = 28;
 
 /// Everything an export needs from the editor.
 class ExportJob {
@@ -199,8 +197,7 @@ class VideoExportController
         }
         _emit(ExportFailed(
           noSpace: (e is ExportException && e.error == ExportError.noSpace) ||
-              (e is FileSystemException &&
-                  e.osError?.errorCode == _noSpaceErrno),
+              isStorageFull(e),
           detail: switch (e) {
             ExportException(:final error, :final message) =>
               message ?? error.name,
