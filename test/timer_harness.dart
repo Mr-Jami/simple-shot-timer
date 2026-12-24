@@ -39,6 +39,9 @@ class FakeShotSource implements ShotSource {
   /// A shot heard [clockMs] into the run.
   void fire(int clockMs) => _events.add(clockMs);
 
+  /// The beep heard: it sounded [clockMs] into the run.
+  void hearBeep(int clockMs) => _onsets.add(clockMs);
+
   /// How long the permission check takes; zero answers at once. It is the
   /// one wait every start has, so until it is over the timer reports no
   /// string in progress.
