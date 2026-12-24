@@ -5,7 +5,7 @@
     "semantic_hash": ""
   },
   "android/app/build.gradle.kts": {
-    "mtime": 1798050553.111916,
+    "mtime": 1798127121.4584534,
     "ast_hash": "03b97be7ce12a5031e9389bafb4b5796",
     "semantic_hash": ""
   },
@@ -155,7 +155,7 @@
     "semantic_hash": ""
   },
   "lib/models/timer_state.dart": {
-    "mtime": 1798049725.3522437,
+    "mtime": 1798125580.1872392,
     "ast_hash": "d4a3c7eb75294f4906cf3099ea92ab7f",
     "semantic_hash": ""
   },
@@ -185,7 +185,7 @@
     "semantic_hash": ""
   },
   "lib/providers/timer_provider.dart": {
-    "mtime": 1798050255.876,
+    "mtime": 1798125580.1882393,
     "ast_hash": "85c49e34e6390548dfe27ac417e1b015",
     "semantic_hash": ""
   },
@@ -280,8 +280,8 @@
     "semantic_hash": ""
   },
   "lib/widgets/flash_overlay.dart": {
-    "mtime": 1791145913.2824442,
-    "ast_hash": "0e327f30f28e7efa79ff67eeb75d1142",
+    "mtime": 1798126952.4067016,
+    "ast_hash": "cd4b02a10a20501c45d4ea69699f0349",
     "semantic_hash": ""
   },
   "lib/widgets/mic_level_meter.dart": {
@@ -365,7 +365,7 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798050048.1955457,
+    "mtime": 1798125580.1647527,
     "ast_hash": "db373787f042eeb20f411198d2291231",
     "semantic_hash": ""
   },
@@ -865,8 +865,8 @@
     "semantic_hash": ""
   },
   "test/flash_overlay_test.dart": {
-    "mtime": 1791145913.2881832,
-    "ast_hash": "b0926c74e127f6d38251b86801fcfca7",
+    "mtime": 1798126939.8905902,
+    "ast_hash": "5376f2ced7b16304d2d810bf5bbda0f1",
     "semantic_hash": ""
   },
   "test/latency_blend_test.dart": {
@@ -3820,7 +3820,7 @@
     "semantic_hash": ""
   },
   "test/timer_harness.dart": {
-    "mtime": 1798049726.6405482,
+    "mtime": 1798125580.189239,
     "ast_hash": "035072b3a6921b9367df313873be3a4e",
     "semantic_hash": ""
   },
@@ -4515,18 +4515,18 @@
     "semantic_hash": ""
   },
   "lib/utils/shown_time.dart": {
-    "mtime": 1798050263.1383803,
-    "ast_hash": "6fd235f4688c2ab0c45cf356b2b66ccd",
+    "mtime": 1798125580.1882393,
+    "ast_hash": "5ec7befafe9e47ffbaef0eba4244f047",
     "semantic_hash": ""
   },
   "test/shown_time_test.dart": {
-    "mtime": 1798050116.5447023,
-    "ast_hash": "9a501da24b786c294b5cf6d9b3a1ffd6",
+    "mtime": 1798125580.189239,
+    "ast_hash": "917cae36dd8826adf735eb23990e0042",
     "semantic_hash": ""
   },
   "test/timer_shown_time_test.dart": {
-    "mtime": 1798050114.95201,
-    "ast_hash": "3a7c9ee9aaf128faaa2eaae1972d5723",
+    "mtime": 1798125580.190239,
+    "ast_hash": "0d8a5cfcd6bff3fca6c2f82f33371840",
     "semantic_hash": ""
   }
 }
