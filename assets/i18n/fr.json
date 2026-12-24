@@ -298,7 +298,11 @@
   "micTest.playTestBeep": "Lire le bip de test",
   "micTest.tip": "Astuce : les coups de feu saturent généralement le micro (~95–100 %). Les claquements en intérieur se situent autour de 5–30 %. Choisissez une sensibilité plaçant la ligne rouge juste sous le pic le plus faible à capturer, bien au-dessus du bruit le plus fort à ignorer.",
 
-  "errors.micPermissionDenied": "Accès au microphone refusé",
+  "mic.reason": "Le timer écoute vos tirs avec le micro. Le son est analysé sur votre téléphone et n'est jamais enregistré ni envoyé nulle part.",
+  "mic.continue": "Continuer",
+  "mic.refused": "L'accès au micro n'est pas autorisé. Le timer en a besoin pour entendre vos tirs.",
+  "mic.openSettings": "Ouvrir les paramètres",
+
   "errors.saveFailed": "Impossible d'enregistrer la série. Ajoutez un tir pour réessayer.",
   "errors.micStartFailed": "Impossible de démarrer le micro.",
   "errors.startFailed": "Impossible de démarrer le timer. Réessayez.",

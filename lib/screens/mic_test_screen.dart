@@ -8,10 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
+import '../providers/mic_access_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
+import '../services/pcm_source.dart';
 import '../utils/slider_units.dart';
 import '../widgets/mic_level_meter.dart';
+import '../widgets/mic_refused_panel.dart';
 import '../widgets/settings_slider.dart';
 
 /// Live microphone meter used to dial in sensitivity without running a string.
@@ -32,7 +35,7 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
   DateTime _peakAt = DateTime.fromMillisecondsSinceEpoch(0);
   double? _dominantFreqHz;
   double _dominantFreqStrength = 0;
-  String? _error;
+  bool _failed = false;
   Future<void> Function()? _release;
 
   @override
@@ -53,12 +56,17 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
         bandLowHz: settings.bandLowHz,
         bandHighHz: settings.bandHighHz,
       );
-    } catch (e) {
+    } on MicPermissionDenied {
       _release = null;
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) _answered(allowed: false);
+      return;
+    } catch (_) {
+      _release = null;
+      if (mounted) setState(() => _failed = true);
       return;
     }
     if (!mounted) return;
+    _answered(allowed: true);
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
       final lvl = detector.lastPeak;
       setState(() {
@@ -75,6 +83,9 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
     });
   }
 
+  void _answered({required bool allowed}) =>
+      ref.read(micRefusedProvider.notifier).answered(allowed: allowed);
+
   @override
   void dispose() {
     _ticker?.cancel();
@@ -87,81 +98,93 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final threshold = settings.detectionThreshold;
+    // This page listens for as long as it is open, so it picks up where it
+    // was refused once the microphone is allowed in the settings.
+    ref.listen(micRefusedProvider, (_, refused) {
+      if (refused || _release != null) return;
+      setState(() => _failed = false);
+      _start();
+    });
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('micTest.title'))),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  _error!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              ),
-            Text(context.tr('micTest.instruction')),
-            const SizedBox(height: 24),
-            MicLevelMeter(level: _level, threshold: threshold, height: 22),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
+      // Scrolls: with the panel on top, a short screen has no room for all.
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const MicRefusedPanel(),
+              if (_failed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    context.tr('micTest.peakHold',
-                        args: {'percent': (_peakHold * 100).round()}),
+                    context.tr('errors.micStartFailed'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ),
-                Expanded(
-                  child: Text(
-                    context.tr('micTest.threshold',
-                        args: {'percent': (threshold * 100).round()}),
-                    textAlign: TextAlign.right,
+              Text(context.tr('micTest.instruction')),
+              const SizedBox(height: 24),
+              MicLevelMeter(level: _level, threshold: threshold, height: 22),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.tr('micTest.peakHold',
+                          args: {'percent': (_peakHold * 100).round()}),
+                    ),
                   ),
+                  Expanded(
+                    child: Text(
+                      context.tr('micTest.threshold',
+                          args: {'percent': (threshold * 100).round()}),
+                      textAlign: TextAlign.right,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _FrequencyReadout(
+                freqHz: _dominantFreqHz,
+                strength: _dominantFreqStrength,
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    final audio = ref.read(audioServiceProvider);
+                    final volume = ref.read(settingsProvider).beepVolume;
+                    audio.playStartBeep(volume: volume);
+                  },
+                  icon: const Icon(Icons.graphic_eq),
+                  label: Text(context.tr('micTest.playTestBeep')),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _FrequencyReadout(
-              freqHz: _dominantFreqHz,
-              strength: _dominantFreqStrength,
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  final audio = ref.read(audioServiceProvider);
-                  final volume = ref.read(settingsProvider).beepVolume;
-                  audio.playStartBeep(volume: volume);
-                },
-                icon: const Icon(Icons.graphic_eq),
-                label: Text(context.tr('micTest.playTestBeep')),
               ),
-            ),
-            const SizedBox(height: 32),
-            SettingsIntSlider(
-              label: context.tr('micTest.sensitivity'),
-              value: settings.sensitivityPercent,
-              min: 0,
-              max: 100,
-              step: 1,
-              unit: percentUnit,
-              contentPadding: EdgeInsets.zero,
-              onChanged: (v) => notifier.update(
-                (c) => c.copyWith(sensitivityPercent: v),
+              const SizedBox(height: 32),
+              SettingsIntSlider(
+                label: context.tr('micTest.sensitivity'),
+                value: settings.sensitivityPercent,
+                min: 0,
+                max: 100,
+                step: 1,
+                unit: percentUnit,
+                contentPadding: EdgeInsets.zero,
+                onChanged: (v) => notifier.update(
+                  (c) => c.copyWith(sensitivityPercent: v),
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              context.tr('micTest.tip'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                context.tr('micTest.tip'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

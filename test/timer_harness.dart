@@ -16,6 +16,7 @@ import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
+import 'package:simple_shot_timer/services/mic_access_service.dart';
 import 'package:simple_shot_timer/services/timer_ports.dart';
 import 'package:simple_shot_timer/services/volume_service.dart';
 
@@ -50,11 +51,16 @@ class FakeShotSource implements ShotSource {
   /// Makes the check itself fail: an error the timer has no answer to.
   bool failPermission = false;
 
+  /// What the system answers, and how often it was asked.
+  bool permissionGranted = true;
+  int permissionChecks = 0;
+
   @override
   Future<bool> hasPermission() async {
+    permissionChecks++;
     if (permissionDelay > Duration.zero) await Future.delayed(permissionDelay);
     if (failPermission) throw StateError('no activity');
-    return true;
+    return permissionGranted;
   }
 
   @override
@@ -181,6 +187,27 @@ class MemoryStore implements StringStore {
   }) async {}
 }
 
+/// The microphone permission in the system settings.
+class FakeMicAccess implements MicAccessService {
+  FakeMicAccess({this.allowed = true});
+
+  /// Null: the platform cannot say.
+  bool? allowed;
+
+  /// How long looking it up takes; zero answers at once.
+  Duration lookupTakes = Duration.zero;
+  int settingsOpened = 0;
+
+  @override
+  Future<bool?> isAllowed() async {
+    if (lookupTakes > Duration.zero) await Future.delayed(lookupTakes);
+    return allowed;
+  }
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
+}
+
 class AudibleVolume extends VolumeService {
   @override
   Future<bool?> isMediaAudible() async => true;
@@ -204,6 +231,7 @@ class TimerHarness {
       beepPlayerProvider.overrideWithValue(beeps),
       stringStoreProvider.overrideWithValue(store),
       runEnvironmentProvider.overrideWithValue(env),
+      micAccessServiceProvider.overrideWithValue(micAccess),
       volumeServiceProvider.overrideWithValue(AudibleVolume()),
       ...overrides,
     ]);
@@ -216,6 +244,7 @@ class TimerHarness {
   final beeps = FakeBeepPlayer();
   final store = MemoryStore();
   final env = FakeEnvironment();
+  final micAccess = FakeMicAccess();
   late final ProviderContainer container;
 
   TimerNotifier get timer => container.read(timerProvider.notifier);

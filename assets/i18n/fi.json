@@ -298,7 +298,11 @@
   "micTest.playTestBeep": "Toista testiäänimerkki",
   "micTest.tip": "Vinkki: laukaukset yleensä ylikuormittavat mikrofonin (~95–100%). Taputukset sisätiloissa ovat tavallisesti 5–30%. Valitse herkkyys, jolla punainen viiva on hieman alimman tunnistettavan huipun alapuolella mutta selvästi kovimman ohitettavan äänen yläpuolella.",
 
-  "errors.micPermissionDenied": "Mikrofonin käyttöoikeus evätty",
+  "mic.reason": "Ajanotto kuuntelee laukauksiasi mikrofonin kautta. Ääni analysoidaan puhelimessasi, eikä sitä koskaan tallenneta tai lähetetä minnekään.",
+  "mic.continue": "Jatka",
+  "mic.refused": "Mikrofonin käyttöä ei ole sallittu. Ajanotto tarvitsee mikrofonia kuullakseen laukauksesi.",
+  "mic.openSettings": "Avaa asetukset",
+
   "errors.saveFailed": "Sarjaa ei voitu tallentaa. Yritä uudelleen lisäämällä laukaus.",
   "errors.micStartFailed": "Mikrofonia ei voitu käynnistää.",
   "errors.startFailed": "Ajanottoa ei voitu käynnistää. Yritä uudelleen.",

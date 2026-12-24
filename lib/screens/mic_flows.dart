@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Tareq Jami (Jami IT)
+// Additional terms under GPLv3 section 7 apply; see NOTICE.
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../i18n/app_localizations.dart';
+import '../providers/providers.dart';
+
+/// Runs [start], which needs the microphone. Before Android asks for it for
+/// the first time, the app says why (issue #119): Android's own dialog gives
+/// no reason. Left with Back, nothing is started, and the next tap on START
+/// says it again.
+///
+/// Not on iOS: the dialog there carries the same words
+/// (NSMicrophoneUsageDescription).
+Future<void> startWithMicReason(
+  BuildContext context,
+  WidgetRef ref,
+  Future<void> Function() start,
+) async {
+  if (defaultTargetPlatform == TargetPlatform.android &&
+      !ref.read(settingsServiceProvider).micAsked) {
+    // Allowed already on a phone that had the app before it kept track.
+    final allowed = await ref.read(micAccessServiceProvider).isAllowed();
+    if (!context.mounted) return;
+    if (allowed == false) {
+      // A second tap in the meantime has opened the dialog already.
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (!await _showMicReason(context)) return;
+    }
+  }
+  await start();
+}
+
+/// One button only, and it leads on to the system's dialog: the choice is
+/// made there.
+Future<bool> _showMicReason(BuildContext context) async {
+  final go = await showDialog<bool>(
+    context: context,
+    // The second half of a double tap on START must not close it.
+    barrierDismissible: false,
+    builder: (ctx) => AlertDialog(
+      icon: const Icon(Icons.mic),
+      content: Text(ctx.tr('mic.reason')),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(ctx.tr('mic.continue')),
+        ),
+      ],
+    ),
+  );
+  return go ?? false;
+}

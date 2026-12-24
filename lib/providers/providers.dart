@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/audio_service.dart';
 import '../services/database_service.dart';
+import '../services/mic_access_service.dart';
 import '../services/record_pcm_source.dart';
 import '../services/settings_service.dart';
 import '../services/shot_detector.dart';
@@ -40,6 +41,9 @@ final audioServiceProvider = Provider<AudioService>((ref) {
 });
 
 final volumeServiceProvider = Provider<VolumeService>((ref) => VolumeService());
+
+final micAccessServiceProvider =
+    Provider<MicAccessService>((ref) => MicAccessService());
 
 // The timer depends on these ports rather than on the plugin-backed classes
 // above, so tests can drive a run with fakes (see timer_notifier_test.dart).
