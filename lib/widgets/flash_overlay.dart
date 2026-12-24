@@ -45,6 +45,9 @@ class _FlashOverlayState extends State<FlashOverlay>
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: _pulseDuration,
+    // When the system removes animations, Flutter would play this at 5% of
+    // its duration: the ring would be gone after a single frame.
+    animationBehavior: AnimationBehavior.preserve,
   );
 
   late final Animation<double> _pulse = TweenSequence<double>([

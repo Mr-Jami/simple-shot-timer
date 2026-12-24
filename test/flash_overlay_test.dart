@@ -30,6 +30,15 @@ Finder _visibleSignal() => find.descendant(
       matching: find.byWidgetPredicate((w) => w is Opacity && w.opacity > 0),
     );
 
+/// Turns on Android's "Remove animations", the setting that makes the shell
+/// ask for the ring. Flutter then also cuts the duration of animations to
+/// 5%.
+void _removeAnimations(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
 /// The colours on screen in the middle of the page and at its edge.
 Future<({Color middle, Color edge})> _shown(WidgetTester tester) async =>
     (await tester.runAsync(() async {
@@ -98,6 +107,7 @@ void main() {
 
       testWidgets('$name: the reduced-motion ring is seen on the page',
           (tester) async {
+        _removeAnimations(tester);
         await tester.pumpWidget(_host(1, theme: theme, reducedMotion: true));
         await tester.pumpWidget(_host(2, theme: theme, reducedMotion: true));
         await tester.pump(const Duration(milliseconds: 100));
@@ -111,9 +121,10 @@ void main() {
 
   testWidgets('reduced motion draws an edge ring instead of a fill',
       (tester) async {
+    _removeAnimations(tester);
     await tester.pumpWidget(_host(1, reducedMotion: true));
     await tester.pumpWidget(_host(2, reducedMotion: true));
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(_visibleSignal(), findsOneWidget);
     expect(
       find.descendant(
@@ -129,5 +140,8 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(_visibleSignal(), findsNothing);
   });
 }
