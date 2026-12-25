@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.8.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v2.7.0...v2.8.0) (2026-12-25)
+
+
+### Features
+
+* **history:** undo a deleted string or shot, and delete a string from Review ([#139](https://github.com/Mr-Jami/simple-shot-timer/issues/139)) ([95546b5](https://github.com/Mr-Jami/simple-shot-timer/commit/95546b55b433ca0990c99c379425d57b0127343c))
+* **timer:** change the mode, the start delay and the par time right on the Timer tab ([#148](https://github.com/Mr-Jami/simple-shot-timer/issues/148)) ([de94291](https://github.com/Mr-Jami/simple-shot-timer/commit/de94291f21cc04a70849eec1dfc288208de2ff83))
+* **timer:** see why the microphone is needed, and get to the settings when it is not allowed ([#145](https://github.com/Mr-Jami/simple-shot-timer/issues/145)) ([f97ddea](https://github.com/Mr-Jami/simple-shot-timer/commit/f97ddea7acc58d756c87f629f209518913ab4e12))
+
+
+### Bug Fixes
+
+* **drills:** the drill you tap is shown as selected, even when another one has the same settings ([#147](https://github.com/Mr-Jami/simple-shot-timer/issues/147)) ([2b654fd](https://github.com/Mr-Jami/simple-shot-timer/commit/2b654fdbfc10d5bd2ff5792f4dce040bb646115f))
+* **review:** a label or note is saved as you type, and no longer lost on Back ([#135](https://github.com/Mr-Jami/simple-shot-timer/issues/135)) ([87f63a3](https://github.com/Mr-Jami/simple-shot-timer/commit/87f63a329c60b1d315392bfd028de632d20d5bd3))
+* **review:** Add shot accepts a decimal comma and only times from 0 to 999.99 s ([#137](https://github.com/Mr-Jami/simple-shot-timer/issues/137)) ([502ebae](https://github.com/Mr-Jami/simple-shot-timer/commit/502ebaea3a99d1ab41ffed1d48ed6d2cfad0e44b))
+* **settings:** "Keep most recent" asks before it deletes saved strings ([#140](https://github.com/Mr-Jami/simple-shot-timer/issues/140)) ([d55e393](https://github.com/Mr-Jami/simple-shot-timer/commit/d55e393c4fbd0b114e70866bf3f6b5e932595b6b))
+* **timer:** Add shot after a run asks for the time, and a shot's time can be changed in Review ([#138](https://github.com/Mr-Jami/simple-shot-timer/issues/138)) ([3044f72](https://github.com/Mr-Jami/simple-shot-timer/commit/3044f726682200b86a49a3f99dc66edf7f928b82))
+* **timer:** the start flash can now be seen in the light theme ([#143](https://github.com/Mr-Jami/simple-shot-timer/issues/143)) ([7285b18](https://github.com/Mr-Jami/simple-shot-timer/commit/7285b181f5a3eb6e5702a13a750505791c0aa9cc))
+* **timer:** the time no longer jumps back when the start beep sounds ([#141](https://github.com/Mr-Jami/simple-shot-timer/issues/141)) ([b06cab4](https://github.com/Mr-Jami/simple-shot-timer/commit/b06cab4a72a3f9a3b0df890328372d1e37e08239))
+* **ui:** errors say in your language what to do, and a failed save can be tried again ([#146](https://github.com/Mr-Jami/simple-shot-timer/issues/146)) ([203673e](https://github.com/Mr-Jami/simple-shot-timer/commit/203673ecfd35957ac2c8638f2661c81db425984e))
+* **ui:** see at a glance which option is selected and which switches are off ([#144](https://github.com/Mr-Jami/simple-shot-timer/issues/144)) ([884615f](https://github.com/Mr-Jami/simple-shot-timer/commit/884615f9967aab0a816efce57e4b0a724446e4fd))
+
 ## [2.7.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v2.6.0...v2.7.0) (2026-12-20)
 
 
