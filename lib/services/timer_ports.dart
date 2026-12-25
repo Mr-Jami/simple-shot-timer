@@ -45,6 +45,7 @@ abstract interface class BeepPlayer {
 /// Persistence of strings and their shots. Implemented by `DatabaseService`.
 abstract interface class StringStore {
   Future<TimerString> insertString(TimerString s, {required int historyCap});
+  Future<List<Shot>> addShots(int stringId, List<Shot> added);
   Future<void> replaceShots(int stringId, List<Shot> shots);
   Future<void> updateStringMeta(
     int id, {

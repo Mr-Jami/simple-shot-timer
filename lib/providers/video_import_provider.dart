@@ -17,13 +17,11 @@ import '../services/video/clip_picker.dart';
 import '../services/video/part_window.dart';
 import '../services/video/video_work_dir.dart';
 import '../utils/cancel_token.dart';
+import '../utils/failures.dart';
 import 'video_providers.dart';
 
 /// The steps of the Analyzing view.
 enum ImportStep { picking, reading, decoding, analyzing }
-
-/// ENOSPC on Android and iOS: the storage is full.
-const _noSpaceErrno = 28;
 
 sealed class ImportState {
   const ImportState();
@@ -363,9 +361,8 @@ class VideoImportController
       _finish(ImportProblem(problemFor(e.error)));
     } on FileSystemException catch (e) {
       if (_cancel.isCancelled) return;
-      _finish(ImportProblem(e.osError?.errorCode == _noSpaceErrno
-          ? ClipProblem.noSpace
-          : ClipProblem.failed));
+      _finish(ImportProblem(
+          isStorageFull(e) ? ClipProblem.noSpace : ClipProblem.failed));
     } catch (e, stack) {
       if (_cancel.isCancelled) return;
       FlutterError.reportError(FlutterErrorDetails(

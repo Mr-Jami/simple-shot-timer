@@ -15,11 +15,15 @@ import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/custom_drill.dart';
 import 'package:simple_shot_timer/models/drill_config.dart';
 import 'package:simple_shot_timer/models/drill_playlist.dart';
+import 'package:simple_shot_timer/models/enums.dart';
+import 'package:simple_shot_timer/models/shot.dart';
+import 'package:simple_shot_timer/models/timer_state.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/custom_drills_provider.dart';
 import 'package:simple_shot_timer/providers/drill_playlists_provider.dart';
 import 'package:simple_shot_timer/providers/history_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
+import 'package:simple_shot_timer/providers/timer_provider.dart';
 import 'package:simple_shot_timer/providers/video_providers.dart';
 import 'package:simple_shot_timer/screens/settings_screen.dart';
 import 'package:simple_shot_timer/screens/undo_flows.dart';
@@ -35,6 +39,19 @@ class _History extends HistoryNotifier {
 
   @override
   Future<void> deleteAll() async => deleted = true;
+}
+
+/// The Timer tab with a string on it that could not be saved (issue #120).
+class _UnsavedString extends TimerNotifier {
+  @override
+  TimerState build() => TimerState.idle().copyWith(
+        phase: TimerPhase.finished,
+        shots: [Shot(index: 0, timeMs: 1250)],
+        saveFailure: SaveFailure.other,
+      );
+
+  @override
+  void reset() => state = TimerState.idle();
 }
 
 void main() {
@@ -88,6 +105,7 @@ void main() {
     final container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       historyProvider.overrideWith(() => history),
+      timerProvider.overrideWith(_UnsavedString.new),
       videoWorkDirProvider.overrideWithValue(
           VideoWorkDir(root: () async => Directory('${root.path}/video_work'))),
     ]);
@@ -150,6 +168,8 @@ void main() {
     expect(find.text('Undo'), findsNothing);
     expect(undone, isFalse);
     expect(history.deleted, isTrue);
+    // Nor a string that never got into the history.
+    expect(container.read(timerProvider).shots, isEmpty);
     expect(prefs.getKeys(), isEmpty);
     // Gone from memory too, or the next change would write them back.
     expect(container.read(customDrillsProvider), isEmpty);

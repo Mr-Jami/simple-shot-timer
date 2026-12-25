@@ -15,6 +15,7 @@ import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../providers/history_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/timer_provider.dart';
 import '../providers/video_providers.dart';
 import '../services/export_service.dart';
 import '../utils/legal.dart';
@@ -230,6 +231,10 @@ class SettingsScreen extends ConsumerWidget {
         messenger.clearSnackBars();
         try {
           await ref.read(historyProvider.notifier).deleteAll();
+          // A string that could not be saved is on the Timer tab only.
+          if (ref.read(timerProvider).phase == TimerPhase.finished) {
+            ref.read(timerProvider.notifier).reset();
+          }
           await ExportService().deleteExports();
           await ref.read(videoWorkDirProvider).deleteAll();
           deleted = await ref.read(settingsProvider.notifier).deleteAll();

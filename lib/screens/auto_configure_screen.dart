@@ -14,8 +14,10 @@ import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
 import '../services/auto_configure.dart';
 import '../services/pcm_source.dart';
+import '../utils/failures.dart';
 import '../utils/own_page.dart';
 import '../widgets/mic_refused_panel.dart';
+import '../widgets/notice_panel.dart';
 
 /// Listens to a series of shots fired by the user, then proposes a sensitivity
 /// + frequency band tuned to that environment / ammunition.
@@ -56,7 +58,8 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
       _release = null;
       if (mounted) _answered(allowed: false);
       return;
-    } catch (_) {
+    } catch (error, stack) {
+      logFailure('Starting the microphone', error, stack);
       _release = null;
       if (mounted) setState(() => _failed = true);
       return;
@@ -150,20 +153,17 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const MicRefusedPanel(),
+                    NoticePanel(
+                      icon: Icons.error_outline,
+                      text:
+                          _failed ? context.tr('errors.micStartFailed') : null,
+                    ),
                     Text(context.tr('autoConfig.instruction')),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            if (_failed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  context.tr('errors.micStartFailed'),
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ),
             Row(
               children: [
                 Expanded(

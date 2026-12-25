@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
+import 'package:simple_shot_timer/models/timer_state.dart';
 import 'package:simple_shot_timer/providers/mic_access_provider.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
@@ -60,7 +61,7 @@ void main() {
       });
     });
 
-    test('a failed save is reported and can be retried', () {
+    test('a failed save is reported, and the next shot saves both', () {
       fakeAsync((async) {
         final h = TimerHarness(prefs);
         h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
@@ -70,7 +71,7 @@ void main() {
         h.store.failInserts = true;
         h.timer.addShotAfterRun(1500);
         async.elapse(const Duration(milliseconds: 10));
-        expect(h.state.error, 'errors.saveFailed');
+        expect(h.state.saveFailure, SaveFailure.other);
         expect(h.state.savedStringId, isNull);
 
         h.store.failInserts = false;
@@ -81,6 +82,386 @@ void main() {
           [for (final s in h.store.strings.single.shots) s.timeMs],
           [700, 1500],
         );
+        expect(h.state.saveFailure, isNull);
+      });
+    });
+  });
+
+  // Issue #120: a string that could not be saved is saved with a tap, and
+  // without a shot nobody fired.
+  group('a save that failed', () {
+    List<int> times(Iterable<Shot> shots) => [for (final s in shots) s.timeMs];
+
+    /// A run with one shot. [fail] breaks the store before STOP.
+    TimerHarness run(FakeAsync async, {bool fail = true}) {
+      final h = TimerHarness(prefs);
+      h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+      h.startRun(async);
+      h.source.fire(5000);
+      async.flushMicrotasks();
+      h.store.failInserts = fail;
+      h.stopRun(async);
+      expect(h.phase, TimerPhase.finished);
+      return h;
+    }
+
+    test('is tried again with the string as it is', () {
+      fakeAsync((async) {
+        final h = run(async);
+        final shown = times(h.state.shots);
+        expect(shown, hasLength(1));
+        expect(h.state.saveFailure, SaveFailure.other);
+        expect(h.state.error, isNull, reason: 'the panel says it');
+        expect(h.state.unsaved, isTrue);
+
+        // Still broken: nothing changes, and it can be tried once more.
+        h.press(h.timer.saveAgain, async);
+        expect(h.state.saveFailure, SaveFailure.other);
+        expect(h.store.strings, isEmpty);
+
+        h.store.failInserts = false;
+        h.press(h.timer.saveAgain, async);
+        final saved = h.store.strings.single;
+        expect(times(saved.shots), shown);
+        expect(saved.shots.single.manual, isFalse);
+        expect(times(h.state.shots), shown);
+        expect(h.state.savedStringId, saved.id);
+        expect(h.state.savedAt, saved.createdAt);
+        expect(h.state.saveFailure, isNull);
+
+        // Nothing left to save.
+        h.press(h.timer.saveAgain, async);
+        expect(h.store.strings, hasLength(1));
+      });
+    });
+
+    test('two quick taps save one string', () {
+      fakeAsync((async) {
+        final h = run(async);
+        h.store
+          ..failInserts = false
+          ..insertDelay = const Duration(milliseconds: 50);
+        h.timer.saveAgain();
+        h.timer.saveAgain();
+        async.elapse(const Duration(milliseconds: 200));
+        expect(h.store.strings, hasLength(1));
+        expect(h.state.saveFailure, isNull);
+      });
+    });
+
+    test('says when the storage is full', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+        h.startRun(async);
+        h.source.fire(5000);
+        async.flushMicrotasks();
+        h.store
+          ..failInserts = true
+          ..failure = const FileSystemException(
+              'write failed', '/data', OSError('No space left on device', 28));
+        h.stopRun(async);
+        expect(h.state.saveFailure, SaveFailure.storageFull);
+
+        // The next try can fail for another reason.
+        h.store.failure = StateError('locked');
+        h.press(h.timer.saveAgain, async);
+        expect(h.state.saveFailure, SaveFailure.other);
+      });
+    });
+
+    test('of a shot added to a saved string is tried again too', () {
+      fakeAsync((async) {
+        final h = run(async, fail: false);
+        final id = h.store.strings.single.id;
+        expect(h.state.savedStringId, id);
+
+        h.store.failReplaces = true;
+        h.press(() => h.timer.addShotAfterRun(700), async);
+        // Leaving the tab does not take the shot away.
+        h.timer.resetIfFinished();
+        final shown = times(h.state.shots);
+        expect(shown, hasLength(2));
+        expect(h.state.saveFailure, SaveFailure.other);
+        expect(h.store.strings.single.shots, hasLength(1));
+
+        h.store.failReplaces = false;
+        h.press(h.timer.saveAgain, async);
+        expect(h.store.strings.single.id, id);
+        expect(times(h.store.strings.single.shots), shown);
+        expect(times(h.state.shots), shown);
+        expect(h.state.saveFailure, isNull);
+      });
+    });
+
+    test('of a shot, with the string saved already, makes no second string',
+        () {
+      fakeAsync((async) {
+        final h = run(async);
+        h.store
+          ..failInserts = false
+          ..failReplaces = true
+          ..insertDelay = const Duration(milliseconds: 50);
+        // A shot is added while the insert is under way: the row is made
+        // without it, and writing it to the row fails.
+        h.timer.saveAgain();
+        h.timer.addShotAfterRun(700);
+        async.elapse(const Duration(milliseconds: 200));
+        expect(h.store.strings.single.shots, hasLength(1));
+        expect(h.state.shots, hasLength(2));
+        expect(h.state.saveFailure, SaveFailure.other);
+
+        h.store.failReplaces = false;
+        h.timer.saveAgain();
+        async.elapse(const Duration(milliseconds: 200));
+        expect(h.store.strings, hasLength(1));
+        expect(times(h.store.strings.single.shots), times(h.state.shots));
+        expect(h.state.saveFailure, isNull);
+      });
+    });
+
+    test('of a shot leaves alone what was changed in Review since', () {
+      fakeAsync((async) {
+        final h = run(async, fail: false);
+        final id = h.store.strings.single.id!;
+        h.store.failReplaces = true;
+        h.press(() => h.timer.addShotAfterRun(700), async);
+
+        // In Review the shot of the run gets another time, and one more
+        // shot is added.
+        h.store.failReplaces = false;
+        final edited = [
+          Shot(stringId: id, index: 0, timeMs: 1500, manual: true),
+          Shot(stringId: id, index: 1, timeMs: 2500, manual: true),
+        ];
+        h.store.replaceShots(id, edited);
+        async.flushMicrotasks();
+        // The result follows, with the shot that is still missing. Not
+        // what another string holds.
+        h.timer.showHeld(id, edited);
+        h.timer.showHeld(id + 1, const []);
+        expect(times(h.state.shots), [700, 1500, 2500]);
+        expect([for (final s in h.state.shots) s.index], [0, 1, 2]);
+        expect(h.state.saveFailure, SaveFailure.other);
+
+        h.press(h.timer.saveAgain, async);
+        expect(times(h.store.strings.single.shots), [700, 1500, 2500]);
+        expect(times(h.state.shots), [700, 1500, 2500]);
+        expect(h.state.saveFailure, isNull);
+
+        // Once everything is saved there is nothing to follow.
+        h.timer.showHeld(id, const []);
+        expect(times(h.state.shots), [700, 1500, 2500]);
+      });
+    });
+
+    test('of a shot takes along the shots added since, each of them once', () {
+      fakeAsync((async) {
+        final h = run(async, fail: false);
+        final first = times(h.state.shots).single;
+        h.store.addDelay = const Duration(milliseconds: 50);
+        h.timer.addShotAfterRun(700);
+        async.elapse(const Duration(milliseconds: 10));
+        h.timer.addShotAfterRun(800);
+        h.timer.addShotAfterRun(900);
+        expect(times(h.state.shots), [700, 800, 900, first]);
+        // The first is saved, the others are on their way.
+        async.elapse(const Duration(milliseconds: 50));
+        expect(times(h.store.strings.single.shots), [700, first]);
+        expect(times(h.state.shots), [700, 800, 900, first]);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(times(h.store.strings.single.shots), [700, 800, 900, first]);
+        expect(times(h.state.shots), [700, 800, 900, first]);
+
+        // The same when the first of them fails.
+        h.store.failReplaces = true;
+        h.timer.addShotAfterRun(100);
+        async.elapse(const Duration(milliseconds: 10));
+        h.timer.addShotAfterRun(200);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(h.state.saveFailure, SaveFailure.other);
+        expect(times(h.state.shots), [100, 200, 700, 800, 900, first]);
+        h.store.failReplaces = false;
+        h.timer.saveAgain();
+        h.timer.saveAgain();
+        async.elapse(const Duration(milliseconds: 300));
+        expect(times(h.store.strings.single.shots), times(h.state.shots));
+        expect(h.state.shots, hasLength(6));
+        expect(h.state.saveFailure, isNull);
+      });
+    });
+
+    for (final fails in [false, true]) {
+      test(
+          'of a shot is of its own string, not of the next one, '
+          '${fails ? 'when it fails' : 'when it works'}', () {
+        fakeAsync((async) {
+          final h = run(async, fail: false);
+          h.store.addDelay = const Duration(seconds: 10);
+          h.timer.addShotAfterRun(700);
+          async.flushMicrotasks();
+
+          // The next string is over before that, and is being saved with a
+          // shot added when the first save ends.
+          h.startRun(async);
+          h.stopRun(async);
+          h.press(() => h.timer.addShotAfterRun(300), async);
+          expect(h.store.strings, hasLength(2));
+          async.elapse(const Duration(seconds: 5));
+          h.timer.addShotAfterRun(400);
+          h.store.failReplaces = fails;
+          async.elapse(const Duration(seconds: 6));
+          h.store.failReplaces = false;
+          expect(h.store.strings.first.shots, hasLength(fails ? 1 : 2));
+          expect(times(h.state.shots), [300, 400]);
+          expect(h.state.saveFailure, isNull);
+
+          h.timer.addShotAfterRun(500);
+          async.elapse(const Duration(seconds: 30));
+          expect(times(h.store.strings.last.shots), [300, 400, 500]);
+          expect(times(h.state.shots), [300, 400, 500]);
+          expect(h.state.saveFailure, isNull);
+        });
+      });
+    }
+
+    test('of a shot is over with the next string', () {
+      fakeAsync((async) {
+        final h = run(async, fail: false);
+        h.store.failReplaces = true;
+        h.press(() => h.timer.addShotAfterRun(700), async);
+        expect(h.state.saveFailure, SaveFailure.other);
+        h.store.failReplaces = false;
+
+        h.startRun(async);
+        h.source.fire(5000);
+        async.flushMicrotasks();
+        h.stopRun(async);
+        h.press(() => h.timer.addShotAfterRun(300), async);
+        expect(h.store.strings.last.shots, hasLength(2));
+        expect(h.store.strings.first.shots, hasLength(1));
+
+        // Dropped ("Delete all data"), it holds nothing up either.
+        h.store.failReplaces = true;
+        h.press(() => h.timer.addShotAfterRun(400), async);
+        h.timer.reset();
+        h.env.failForegroundOn = true;
+        h.startRun(async);
+        expect(h.state.error, 'errors.startFailed');
+        h.timer.resetIfFinished();
+        expect(h.state.error, isNull);
+      });
+    });
+
+    test('keeps the string on screen when the tab is left', () {
+      fakeAsync((async) {
+        final h = run(async);
+        h.timer.resetIfFinished();
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.shots, hasLength(1));
+        expect(h.state.saveFailure, SaveFailure.other);
+
+        // Not while the next try is under way either.
+        h.store
+          ..failInserts = false
+          ..insertDelay = const Duration(milliseconds: 50);
+        h.timer.saveAgain();
+        h.timer.resetIfFinished();
+        expect(h.phase, TimerPhase.finished);
+        async.elapse(const Duration(milliseconds: 200));
+
+        // Saved, it goes like any other result.
+        h.timer.resetIfFinished();
+        expect(h.phase, TimerPhase.idle);
+        expect(h.store.strings, hasLength(1));
+      });
+    });
+
+    test('is still told when the tab was left while it was under way', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+        h.startRun(async);
+        h.stopRun(async);
+        h.store
+          ..insertDelay = const Duration(milliseconds: 50)
+          ..failInserts = true;
+        h.timer.addShotAfterRun(700);
+        h.timer.resetIfFinished();
+        async.elapse(const Duration(milliseconds: 200));
+        expect(h.phase, TimerPhase.finished);
+        expect(times(h.state.shots), [700]);
+        expect(h.state.saveFailure, SaveFailure.other);
+      });
+    });
+
+    test('is no matter for a run without shots, which nothing saves', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+        h.startRun(async);
+        h.stopRun(async);
+        expect(h.state.nothingRecorded, isTrue);
+        h.press(h.timer.saveAgain, async);
+        expect(h.store.strings, isEmpty);
+        h.timer.resetIfFinished();
+        expect(h.phase, TimerPhase.idle);
+      });
+    });
+
+    test('or a slow save is of its own string, not of the next one', () {
+      fakeAsync((async) {
+        final h = run(async);
+        final first = times(h.state.shots);
+        h.store
+          ..failInserts = false
+          ..insertDelay = const Duration(seconds: 10);
+        h.timer.saveAgain();
+
+        // The next string is over before the save of the first one is.
+        h.startRun(async);
+        h.stopRun(async);
+        expect(h.state.nothingRecorded, isTrue);
+        async.elapse(const Duration(seconds: 10));
+        expect(times(h.store.strings.single.shots), first);
+        expect(h.state.nothingRecorded, isTrue);
+        expect(h.state.shots, isEmpty);
+      });
+    });
+
+    test('keeps as many strings as are set by the time it works', () {
+      fakeAsync((async) {
+        final h = run(async);
+        h.settings((s) => s.copyWith(historyCap: 1000), async);
+        h.store.failInserts = false;
+        h.press(h.timer.saveAgain, async);
+        expect(h.store.lastCap, 1000);
+      });
+    });
+
+    test('is over with the next start', () {
+      fakeAsync((async) {
+        final h = run(async);
+        h.store.failInserts = false;
+        h.startRun(async);
+        expect(h.phase, TimerPhase.running);
+        expect(h.state.saveFailure, isNull);
+        h.press(h.timer.saveAgain, async);
+        expect(h.store.strings, isEmpty);
+      });
+    });
+
+    test('is still told when the next start does not come about', () {
+      fakeAsync((async) {
+        final h = run(async);
+        h.env.failForegroundOn = true;
+        h.startRun(async);
+        expect(h.state.error, 'errors.startFailed');
+        expect(h.state.shots, hasLength(1));
+        expect(h.state.saveFailure, SaveFailure.other);
+        h.store.failInserts = false;
+        h.press(h.timer.saveAgain, async);
+        expect(h.store.strings, hasLength(1));
       });
     });
   });

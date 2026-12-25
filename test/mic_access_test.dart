@@ -33,6 +33,7 @@ import 'package:simple_shot_timer/services/shot_detector.dart';
 import 'package:simple_shot_timer/theme/app_theme.dart';
 import 'package:simple_shot_timer/widgets/pill_button.dart';
 import 'package:simple_shot_timer/widgets/playlist_bar.dart';
+import 'package:simple_shot_timer/widgets/spoken_text.dart';
 
 import 'roboto.dart';
 import 'timer_harness.dart';
@@ -84,6 +85,8 @@ const _routine = DrillPlaylist(id: 1, name: 'Routine', drillIds: [1]);
 
 const _reason = 'The timer listens for your shots through the microphone. '
     'The sound is analysed on your phone and never recorded or sent anywhere.';
+const _notStarted = 'Could not start the microphone. '
+    'Close other apps that use it and try again.';
 const _refused = 'The microphone is not allowed. '
     'The timer needs it to hear your shots.';
 
@@ -308,6 +311,8 @@ void main() {
 
       await tap(tester, 'Open settings');
       expect(h.micAccess.settingsOpened, 1);
+      // Nothing has failed again, so nothing is said again.
+      expect(tester.widget<SpokenText>(find.byType(SpokenText)).round, 0);
     });
 
     testWidgets('it goes once the microphone is allowed in the settings',
@@ -379,7 +384,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text(_refused), findsNothing);
       expect(recorder.starts, 1);
-      expect(find.text('Could not start the microphone.'), findsNothing);
+      expect(find.text(_notStarted), findsNothing);
       await _close(tester);
     });
 
@@ -424,13 +429,42 @@ void main() {
         (tester) async {
       recorder.failStart = true;
       final h = await pump(tester, const MicTestScreen());
-      expect(find.text('Could not start the microphone.'), findsOneWidget);
+      expect(find.text(_notStarted), findsOneWidget);
       h.container.read(micRefusedProvider.notifier).answered(allowed: false);
 
       recorder.failStart = false;
       await leaveAndReturn(tester);
       expect(recorder.recording, isTrue);
-      expect(find.text('Could not start the microphone.'), findsNothing);
+      expect(find.text(_notStarted), findsNothing);
+      await _close(tester);
+    });
+
+    testWidgets('the mic test tries again on the spot', (tester) async {
+      recorder.failStart = true;
+      await pump(tester, const MicTestScreen());
+      expect(recorder.starts, 1);
+
+      // It still does not start: the panel stays, with its button.
+      await tap(tester, 'Try again');
+      expect(recorder.starts, 2);
+      expect(find.text(_notStarted), findsOneWidget);
+
+      recorder.failStart = false;
+      await tap(tester, 'Try again');
+      expect(recorder.recording, isTrue);
+      expect(find.text(_notStarted), findsNothing);
+      expect(find.text('Try again'), findsNothing);
+      await _close(tester);
+    });
+
+    testWidgets('a mic test that is refused on the next try says only that',
+        (tester) async {
+      recorder.failStart = true;
+      await pump(tester, const MicTestScreen());
+      recorder.granted = false;
+      await tap(tester, 'Try again');
+      expect(find.text(_refused), findsOneWidget);
+      expect(find.text(_notStarted), findsNothing);
       await _close(tester);
     });
 
@@ -440,8 +474,11 @@ void main() {
         recorder.failStart = true;
         await pump(tester, page, code: 'de');
         if (page is AutoConfigureScreen) await tap(tester, 'Start');
-        expect(find.text('Mikrofon konnte nicht gestartet werden.'),
-            findsOneWidget);
+        expect(
+          find.text('Mikrofon konnte nicht gestartet werden. Schließ andere '
+              'Apps, die es benutzen, und versuch es noch einmal.'),
+          findsOneWidget,
+        );
         expect(find.textContaining('raw text'), findsNothing);
         expect(find.byIcon(Icons.mic_off), findsNothing, reason: 'no panel');
         await _close(tester);
@@ -516,6 +553,36 @@ void main() {
       await tester.ensureVisible(find.byType(OutlinedButton));
       await tester.pumpAndSettle();
       expect(find.byType(OutlinedButton).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('$code: with text at 200 % auto-configure fits a failed start',
+        (tester) async {
+      recorder.failStart = true;
+      await pump(tester, const AutoConfigureScreen(), code: code, textScale: 2);
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      final page = tester.element(find.byType(AutoConfigureScreen));
+      expect(
+        find
+            .text(page.tr('errors.micStartFailed'))
+            .hitTestable(at: Alignment.topLeft),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(find.byType(FilledButton)).bottom,
+          lessThanOrEqualTo(640));
+      await _close(tester);
+    });
+
+    testWidgets('$code: with text at 200 % the mic test fits a failed start',
+        (tester) async {
+      recorder.failStart = true;
+      await pump(tester, const MicTestScreen(), code: code, textScale: 2);
+      final page = tester.element(find.byType(MicTestScreen));
+      expect(find.text(page.tr('common.tryAgain')).hitTestable(),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _close(tester);
     });
   }
 

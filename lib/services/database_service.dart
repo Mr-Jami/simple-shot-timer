@@ -119,9 +119,47 @@ class DatabaseService implements StringStore, VideoStringStore {
     await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
   }
 
+  /// Runs [action] in a transaction: all of it is saved, or nothing.
+  ///
+  /// Use this and not [Database.transaction], which does not get over a full
+  /// storage. SQLite ends the transaction itself then, in the middle of
+  /// [action] or at its COMMIT. sqflite on the phone takes only a COMMIT or
+  /// ROLLBACK that works for the end of one, so every later call waited for
+  /// ever, and its failed ROLLBACK hid the error that says "full". So the
+  /// transaction is ended here, and sqflite is given an empty one to end.
+  ///
+  /// Fixed in sqflite 2.4.5, which needs Flutter 3.44: with that,
+  /// [Database.transaction] does.
+  Future<T> _transaction<T>(Future<T> Function(Transaction txn) action) async {
+    T Function()? outcome;
+    try {
+      await _db.transaction((txn) async {
+        try {
+          final result = await action(txn);
+          await txn.execute('COMMIT');
+          outcome = () => result;
+        } catch (error, stack) {
+          outcome = () => Error.throwWithStackTrace(error, stack);
+          try {
+            await txn.execute('ROLLBACK');
+          } catch (_) {
+            // SQLite has done it already.
+          }
+        }
+        await txn.execute('BEGIN');
+      });
+    } catch (_) {
+      // Once [action] is saved or has failed, nothing after it counts: a
+      // string that is saved must not be reported as failed, or the next
+      // try would save it twice.
+      if (outcome == null) rethrow;
+    }
+    return outcome!();
+  }
+
   @override
   Future<TimerString> insertString(TimerString s, {required int historyCap}) async {
-    return _db.transaction((txn) async {
+    return _transaction((txn) async {
       final id = await txn.insert('strings', s.toMap()..remove('id'));
       for (final shot in s.shots) {
         await txn.insert('shots', shot.copyWith(stringId: id).toMap()..remove('id'));
@@ -179,7 +217,7 @@ class DatabaseService implements StringStore, VideoStringStore {
   @override
   Future<void> updateVideoString(TimerString s) async {
     final id = s.id!;
-    await _db.transaction((txn) async {
+    await _transaction((txn) async {
       await txn.update(
         'strings',
         {
@@ -208,7 +246,7 @@ class DatabaseService implements StringStore, VideoStringStore {
   /// deleted in one step: what [restoreString] gets is the string as it
   /// last was, not a copy some list has kept.
   Future<TimerString?> takeString(int id) {
-    return _db.transaction((txn) async {
+    return _transaction((txn) async {
       final rows = await txn.query('strings', where: 'id = ?', whereArgs: [id]);
       if (rows.isEmpty) return null;
       final shots = await _readShots(txn, id);
@@ -224,7 +262,7 @@ class DatabaseService implements StringStore, VideoStringStore {
   /// the oldest one, and would go again at once. The next new string brings
   /// the history back under its cap.
   Future<void> restoreString(TimerString s) async {
-    await _db.transaction((txn) async {
+    await _transaction((txn) async {
       await txn.insert('strings', s.toMap());
       for (final shot in s.shots) {
         await txn.insert(
@@ -240,20 +278,38 @@ class DatabaseService implements StringStore, VideoStringStore {
   }
 
   @override
-  Future<void> replaceShots(int stringId, List<Shot> shots) async {
-    await _db.transaction((txn) async {
-      await txn.delete('shots', where: 'string_id = ?', whereArgs: [stringId]);
-      for (final shot in shots) {
-        await txn.insert(
-          'shots',
-          shot.copyWith(stringId: stringId).toMap()..remove('id'),
-        );
-      }
+  Future<void> replaceShots(int stringId, List<Shot> shots) =>
+      _transaction((txn) => _writeShots(txn, stringId, shots));
+
+  /// Adds [added] to the shots the string [stringId] holds by now, each at
+  /// its place by cycle and time, and answers with all of them. For whoever
+  /// may not know the latest shots of the string, and must not write older
+  /// ones over them.
+  @override
+  Future<List<Shot>> addShots(int stringId, List<Shot> added) {
+    return _transaction((txn) async {
+      final held = await _readShots(txn, stringId);
+      await _writeShots(txn, stringId, orderedShots([...held, ...added]));
+      return _readShots(txn, stringId);
     });
   }
 
+  Future<void> _writeShots(
+    Transaction txn,
+    int stringId,
+    List<Shot> shots,
+  ) async {
+    await txn.delete('shots', where: 'string_id = ?', whereArgs: [stringId]);
+    for (final shot in shots) {
+      await txn.insert(
+        'shots',
+        shot.copyWith(stringId: stringId).toMap()..remove('id'),
+      );
+    }
+  }
+
   Future<void> pruneToCap(int historyCap) =>
-      _db.transaction((txn) => _pruneToCap(txn, historyCap));
+      _transaction((txn) => _pruneToCap(txn, historyCap));
 
   Future<List<Shot>> _readShots(DatabaseExecutor exec, int stringId) async {
     final rows = await exec.query(

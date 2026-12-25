@@ -355,6 +355,10 @@ class _StoreAtNow implements StringStore {
       _db.insertString(s.copyWith(createdAt: _now), historyCap: historyCap);
 
   @override
+  Future<List<Shot>> addShots(int stringId, List<Shot> added) =>
+      _db.addShots(stringId, added);
+
+  @override
   Future<void> replaceShots(int stringId, List<Shot> shots) =>
       _db.replaceShots(stringId, shots);
 

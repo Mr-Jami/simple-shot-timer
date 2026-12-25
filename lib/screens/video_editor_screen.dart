@@ -491,7 +491,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         title: context.tr('editor.saveFailedTitle'),
         body: context.tr(body),
         cancelLabel: context.tr(giveUp),
-        confirmLabel: context.tr('editor.retry'),
+        confirmLabel: context.tr('common.tryAgain'),
         // Only the buttons: a stray tap must not discard the string.
         dismissible: false,
       );

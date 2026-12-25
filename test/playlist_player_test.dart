@@ -10,6 +10,7 @@ import 'package:simple_shot_timer/models/drill_config.dart';
 import 'package:simple_shot_timer/models/drill_playlist.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/playlist_session.dart';
+import 'package:simple_shot_timer/models/timer_state.dart';
 import 'package:simple_shot_timer/providers/custom_drills_provider.dart';
 import 'package:simple_shot_timer/providers/drill_playlists_provider.dart';
 import 'package:simple_shot_timer/providers/playlist_player_provider.dart';
@@ -449,7 +450,7 @@ void main() {
 
           // The result stays on screen: no break, and nothing held for one.
           expect(h.phase, TimerPhase.finished);
-          expect(h.state.error, 'errors.saveFailed');
+          expect(h.state.saveFailure, SaveFailure.other);
           expect(h.session!.index, 0);
           expect(h.session!.stepDone, isTrue);
           expect(h.session!.onBreak, isFalse);
@@ -461,9 +462,13 @@ void main() {
 
           // So the string can still be saved.
           h.store.failInserts = false;
-          h.press(() => h.timer.addShotAfterRun(1500), async);
+          h.press(h.timer.saveAgain, async);
           expect(h.store.strings.single.label, 'Routine · A');
-          expect(h.store.strings.single.shots, hasLength(2));
+          expect(h.store.strings.single.shots, hasLength(1));
+          // And the playlist still waits for NEXT.
+          async.elapse(const Duration(minutes: 5));
+          expect(h.source.startCalls, 1);
+          expect(h.session!.index, 0);
         });
       });
     }

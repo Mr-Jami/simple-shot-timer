@@ -18,12 +18,14 @@ import '../providers/history_provider.dart';
 import '../providers/playlist_player_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
+import '../providers/string_provider.dart';
 import '../providers/timer_provider.dart';
 import '../utils/motion.dart';
 import '../utils/time_format.dart';
 import '../widgets/big_time_display.dart';
 import '../widgets/mic_level_meter.dart';
 import '../widgets/mic_refused_panel.dart';
+import '../widgets/notice_panel.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/playlist_bar.dart';
 import '../widgets/round_action_button.dart';
@@ -50,13 +52,18 @@ class HomeScreen extends ConsumerWidget {
     final state = ref.watch(timerProvider);
     final playlist = ref.watch(playlistPlayerProvider);
 
-    ref.listen(timerProvider, (prev, next) async {
-      if (next.error != null && prev?.error != next.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.tr(next.error!))),
-        );
-      }
-    });
+    final error = state.error;
+
+    // A shot added to a saved string is not saved yet, and Review can still
+    // change the string: the result has to follow.
+    final unsavedIn = state.saveFailure == null ? null : state.savedStringId;
+    if (unsavedIn != null) {
+      ref.listen(stringByIdProvider(unsavedIn), (_, read) {
+        final string = read.isLoading ? null : read.valueOrNull;
+        if (string == null) return;
+        ref.read(timerProvider.notifier).showHeld(unsavedIn, string.shots);
+      });
+    }
 
     Future<void> open(Widget screen) async {
       await Navigator.of(context).push(
@@ -92,6 +99,22 @@ class HomeScreen extends ConsumerWidget {
               child: _TimerArea(state: state, playlist: playlist, onOpen: open),
             ),
             const SizedBox(height: 16),
+            NoticePanel(
+              icon: Icons.error_outline,
+              text: switch (state.saveFailure) {
+                null => null,
+                SaveFailure.other => context.tr('errors.saveFailed'),
+                SaveFailure.storageFull => '${context.tr('errors.saveFailed')} '
+                    '${context.tr('errors.storageFull')}',
+              },
+              actionLabel: context.tr('common.tryAgain'),
+              onAction: ref.read(timerProvider.notifier).saveAgain,
+            ),
+            // A start that failed. START, right below, is what tries again.
+            NoticePanel(
+              icon: Icons.error_outline,
+              text: error == null ? null : context.tr(error),
+            ),
             const MicRefusedPanel(),
             _Controls(state: state, playlist: playlist),
           ],
@@ -234,8 +257,12 @@ class _TimerArea extends ConsumerWidget {
                   settings: settings,
                   compact: compact,
                 ),
-              TimerPhase.finished =>
-                _FinishedView(state: state, onOpen: onOpen),
+              TimerPhase.finished => _FinishedView(
+                  state: state,
+                  compact: compact,
+                  showButtons: box.maxHeight >= _buttonsFrom,
+                  onOpen: onOpen,
+                ),
             };
       return _switcher(context, onBreak ? 'break' : state.phase, view);
     });
@@ -244,6 +271,11 @@ class _TimerArea extends ConsumerWidget {
   /// Below this height the running view no longer has room for its top
   /// slot, the number and the stats.
   static const double _compactBelow = 320;
+
+  /// Below this height a result goes without its two buttons, so that the
+  /// time can still be read. It only gets there on a short screen with the
+  /// panel of a failed save, and saving the string comes first then.
+  static const double _buttonsFrom = 220;
 
   /// Fades from one view to the next. A new [key] counts as a new view.
   Widget _switcher(BuildContext context, Object key, Widget view) {
@@ -356,7 +388,8 @@ class _IdleView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final history = ref.watch(historyProvider).value;
+    // Null too when the history could not be read: `value` would throw.
+    final history = ref.watch(historyProvider).valueOrNull;
     final last = history == null || history.isEmpty ? null : history.first;
     // Back on the tab after a drill of a playlist: the big button starts
     // the next drill, so that is the one to describe.
@@ -753,8 +786,15 @@ class _InaudibleNotice extends ConsumerWidget {
 }
 
 class _FinishedView extends ConsumerWidget {
-  const _FinishedView({required this.state, required this.onOpen});
+  const _FinishedView({
+    required this.state,
+    required this.compact,
+    required this.showButtons,
+    required this.onOpen,
+  });
   final TimerState state;
+  final bool compact;
+  final bool showButtons;
   final OpenScreen onOpen;
 
   @override
@@ -813,49 +853,64 @@ class _FinishedView extends ConsumerWidget {
 
     final last = state.lastShot;
     final savedAt = state.savedAt;
+    final time = BigTimeDisplay(
+      timeMs: last?.timeMs ?? 0,
+      label: context.tr('home.total'),
+    );
+    final stats = _StatsRow(
+      shotCount: state.shotCount,
+      firstShotMs: state.firstShotMs,
+      splitMs: state.lastSplitMs,
+    );
     return Column(
       children: [
         Expanded(
           child: Center(
             child: _Fit(
-              child: BigTimeDisplay(
-                timeMs: last?.timeMs ?? 0,
-                label: context.tr('home.total'),
+              // Little room, with a panel below: the stats shrink along.
+              child: compact
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [time, stats],
+                    )
+                  : time,
+            ),
+          ),
+        ),
+        if (!compact) stats,
+        if (showButtons) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton.icon(
+                icon: const Icon(Icons.list_alt),
+                label: Text(context.tr('home.review')),
+                onPressed: state.savedStringId == null
+                    ? null
+                    : () =>
+                        onOpen(ReviewScreen(stringId: state.savedStringId!)),
               ),
+              addShot,
+            ],
+          ),
+        ],
+        // Not with the panel that says the save has failed. A shot added to
+        // a saved string may be what is missing.
+        if (state.saveFailure == null) ...[
+          const SizedBox(height: 8),
+          Text(
+            savedAt == null
+                ? ''
+                : context.tr('home.savedAt', args: {
+                    'time': DateFormat.jm(context.dateLocale)
+                        .format(savedAt.toLocal()),
+                  }),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        ),
-        _StatsRow(
-          shotCount: state.shotCount,
-          firstShotMs: state.firstShotMs,
-          splitMs: state.lastSplitMs,
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: [
-            OutlinedButton.icon(
-              icon: const Icon(Icons.list_alt),
-              label: Text(context.tr('home.review')),
-              onPressed: state.savedStringId == null
-                  ? null
-                  : () => onOpen(ReviewScreen(stringId: state.savedStringId!)),
-            ),
-            addShot,
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          savedAt == null
-              ? ''
-              : context.tr('home.savedAt', args: {
-                  'time': DateFormat.jm(context.dateLocale)
-                      .format(savedAt.toLocal()),
-                }),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        ],
       ],
     );
   }

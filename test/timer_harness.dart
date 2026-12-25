@@ -150,7 +150,17 @@ class FakeEnvironment implements RunEnvironment {
 class MemoryStore implements StringStore {
   final List<TimerString> strings = [];
   Duration insertDelay = Duration.zero;
+  Duration addDelay = Duration.zero;
   bool failInserts = false;
+
+  /// A saved string takes no other shots.
+  bool failReplaces = false;
+
+  /// What a failing write throws.
+  Object failure = StateError('disk full');
+
+  /// How many strings the last insert was told to keep.
+  int? lastCap;
   int _nextId = 0;
 
   @override
@@ -159,7 +169,8 @@ class MemoryStore implements StringStore {
     required int historyCap,
   }) async {
     if (insertDelay > Duration.zero) await Future.delayed(insertDelay);
-    if (failInserts) throw StateError('disk full');
+    if (failInserts) throw failure;
+    lastCap = historyCap;
     final id = ++_nextId;
     final saved = s.copyWith(
       id: id,
@@ -173,7 +184,19 @@ class MemoryStore implements StringStore {
   }
 
   @override
+  Future<List<Shot>> addShots(int stringId, List<Shot> added) async {
+    if (addDelay > Duration.zero) await Future.delayed(addDelay);
+    final held = strings.firstWhere((s) => s.id == stringId).shots;
+    await replaceShots(stringId, orderedShots([
+      ...held,
+      for (final shot in added) shot.copyWith(stringId: stringId),
+    ]));
+    return strings.firstWhere((s) => s.id == stringId).shots;
+  }
+
+  @override
   Future<void> replaceShots(int stringId, List<Shot> shots) async {
+    if (failReplaces) throw failure;
     final i = strings.indexWhere((s) => s.id == stringId);
     strings[i] = strings[i].copyWith(shots: List.of(shots));
   }
