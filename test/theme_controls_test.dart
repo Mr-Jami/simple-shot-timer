@@ -6,7 +6,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simple_shot_timer/models/app_settings.dart';
+import 'package:simple_shot_timer/models/drill_config.dart';
+import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/theme/app_theme.dart';
+import 'package:simple_shot_timer/widgets/run_header.dart';
 
 /// WCAG contrast ratio: 1 for two equal colours, 21 for black and white.
 double _contrast(Color a, Color b) {
@@ -120,6 +124,33 @@ void main() {
         // The steps still to come are dots on it.
         final (_, step) = dots.firstWhere((dot) => dot.$1.dx > rest.left + 24);
         expect(_contrast(Color.alphaBlend(step, unfilled), unfilled), _seen);
+      });
+
+      testWidgets('$name: the line of a run shows how far it is to the beep',
+          (tester) async {
+        await show(
+          tester,
+          RunHeader(
+            config: DrillConfig.fromSettings(const AppSettings(
+              drillMode: DrillMode.par,
+              parDurationMs: 2000,
+            )),
+            elapsedMs: 1000,
+            cycle: 1,
+            compact: true,
+          ),
+        );
+        Iterable<T> parts<T extends Widget>() => tester.widgetList<T>(
+            find.descendant(
+                of: find.byType(RunHeader), matching: find.byType(T)));
+        final [unfilled, filled] = [
+          for (final bar in parts<DecoratedBox>())
+            (bar.decoration as BoxDecoration).color!,
+        ];
+        expect(_contrast(unfilled, scheme.surface), _seen);
+        expect(_contrast(filled, unfilled), _seen);
+        expect(_contrast(parts<ColoredBox>().single.color, scheme.surface),
+            _seen);
       });
 
       testWidgets('$name: a chip that can\'t be picked has the fainter edge',

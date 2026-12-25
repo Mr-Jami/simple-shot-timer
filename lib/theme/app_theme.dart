@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 /// As far from black as from white, about 4.5:1 to either. So it keeps 3:1
 /// to the ink and to every surface, in each of the themes.
-const _middleGrey = Color(0xFF767676);
+const kMiddleGrey = Color(0xFF767676);
 
 /// Builds the app's [ThemeData] for one brightness.
 ///
@@ -99,7 +99,7 @@ ThemeData buildAppTheme(Brightness brightness, {required bool highContrast}) {
     // from a page. The outline won't do either: in high contrast it is the
     // ink of the filled part.
     sliderTheme: SliderThemeData(
-      inactiveTrackColor: _middleGrey,
+      inactiveTrackColor: kMiddleGrey,
       inactiveTickMarkColor: scheme.surface,
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant),

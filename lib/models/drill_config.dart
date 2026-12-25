@@ -115,10 +115,14 @@ class DrillConfig {
 
   /// How long after its start beep a run of this drill beeps for the last
   /// time, or null if it never does.
-  int? get lastBeepMs {
-    final beeps = computeParSchedule(applyTo(const AppSettings()), drillMode);
-    return beeps.isEmpty ? null : beeps.last.timeMs;
-  }
+  int? get lastBeepMs => _beeps.lastOrNull?.timeMs;
+
+  /// How long after the start beep its par or stage beep sounds, in every
+  /// par repetition anew, or null if there is none.
+  int? get beepMs => _beeps.firstOrNull?.timeMs;
+
+  List<ParBeepEvent> get _beeps =>
+      computeParSchedule(applyTo(const AppSettings()), drillMode);
 
   /// Returns [s] with only the drill fields replaced; every other setting
   /// keeps its current value.
@@ -243,9 +247,16 @@ extension DrillConfigLabels on DrillConfig {
   List<String> chipLabels(BuildContext context) => [
         context.tr('home.modeChip', args: {'mode': drillMode.labelFor(context)}),
         _delayLabel(context),
-        if (drillMode == DrillMode.par) _parLabel(context),
-        if (drillMode == DrillMode.stage) _stageLabel(context),
+        if (timeLabel(context) case final time?) time,
       ];
+
+  /// The time that counts in this mode, "Par 2.0s × 4" or "Stage 60s". None
+  /// for a Standard drill.
+  String? timeLabel(BuildContext context) => switch (drillMode) {
+        DrillMode.standard => null,
+        DrillMode.par => _parLabel(context),
+        DrillMode.stage => _stageLabel(context),
+      };
 
   /// Everything the drill stores on a single line: [chipLabels], then the
   /// sensitivity.
