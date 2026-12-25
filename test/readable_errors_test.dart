@@ -66,12 +66,19 @@ class _Db implements DatabaseService {
     return [...strings];
   }
 
+  /// What the timer saves, for a test that opens it in Review.
+  MemoryStore? store;
+
   @override
   Future<TimerString?> getString(int id) async {
     reads++;
     if (failReads) throw _raw;
-    return strings.single;
+    return (store?.strings ?? strings).singleWhere((s) => s.id == id);
   }
+
+  @override
+  Future<void> replaceShots(int stringId, List<Shot> shots) =>
+      store!.replaceShots(stringId, shots);
 
   @override
   Future<void> deleteAll() async {
@@ -293,6 +300,54 @@ void main() {
       expect(find.text(_saveFailed), findsNothing);
       expect(find.textContaining('Saved '), findsOneWidget);
       expect(h.store.strings.single.shots, hasLength(2));
+    });
+
+    testWidgets('trying again keeps what was changed in Review meanwhile',
+        (tester) async {
+      final h = await pump(tester, const HomeScreen());
+      db.store = h.store;
+      await run(tester, h);
+      h.store.failReplaces = true;
+      await h.timer.addShotAfterRun(700);
+      await tester.pumpAndSettle();
+      h.store.failReplaces = false;
+
+      /// Opens Review with the shots in view, below the fields.
+      Future<void> review() async {
+        await tap(tester, 'Review');
+        await tester.drag(find.byType(ListView), const Offset(0, -1000));
+        await tester.pumpAndSettle();
+      }
+
+      // Review shows the string without the shot, and changes the other.
+      await review();
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      await tester.enterText(
+        find.descendant(of: dialog, matching: find.byType(TextField)),
+        '1.50',
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, 'Save');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      int total() =>
+          tester.widget<BigTimeDisplay>(find.byType(BigTimeDisplay)).timeMs;
+      expect(total(), 1500, reason: 'the result follows');
+      expect(find.text(_saveFailed), findsOneWidget);
+
+      await tap(tester, 'Try again');
+      expect(find.text(_saveFailed), findsNothing);
+      expect(total(), 1500);
+      expect([for (final s in h.store.strings.single.shots) s.timeMs],
+          [700, 1500]);
+
+      // Review has the shot now: a change there does not lose it.
+      await review();
+      expect(find.widgetWithText(ListTile, '0.70s'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, '1.50s'), findsOneWidget);
     });
 
     testWidgets('a history that cannot be read does not break the tab',

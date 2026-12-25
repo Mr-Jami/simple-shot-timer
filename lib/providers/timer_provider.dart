@@ -22,6 +22,7 @@ import 'mic_access_provider.dart';
 import 'providers.dart';
 import 'screen_wake_provider.dart';
 import 'settings_provider.dart';
+import 'string_provider.dart';
 
 class TimerNotifier extends Notifier<TimerState> {
   final Stopwatch _clock = Stopwatch();
@@ -78,10 +79,18 @@ class TimerNotifier extends Notifier<TimerState> {
   /// failed, for [saveAgain].
   TimerString? _pendingDraft;
 
+  /// Shots added to the finished run that its row does not hold yet. Only
+  /// these are written to a run that has a row, never all the shots on
+  /// screen: the others may have been changed in Review by then.
+  List<Shot> _added = [];
+
   /// Counts the runs, and goes up too when a result is dropped: a save that
   /// was begun for another result than the one on screen by now leaves the
   /// screen alone.
   int _run = 0;
+
+  /// The run whose result is being saved; see [_saveResult].
+  int? _savingRun;
 
   /// Where the last run stopped: the cycle it was in and the time within
   /// that cycle, as a shot at that moment would have got them. After the
@@ -255,6 +264,7 @@ class TimerNotifier extends Notifier<TimerState> {
     _endsByItself = endsByItself;
     _runLabel = label;
     _run++;
+    _added = [];
     _snapshot = settings;
     _runMode = settings.drillMode;
     _runDelayMode = settings.delayMode;
@@ -412,6 +422,7 @@ class TimerNotifier extends Notifier<TimerState> {
 
   void reset() {
     _run++;
+    _added = [];
     _cleanup();
     _pendingDraft = null;
     state = _idleKeepingCounter();
@@ -423,7 +434,7 @@ class TimerNotifier extends Notifier<TimerState> {
   /// it shows stays too: it is held nowhere else, and the user may be on the
   /// way to look for it there (issue #120).
   void resetIfFinished() {
-    if (state.unsaved || state.saveFailure != null) return;
+    if (state.unsaved || _added.isNotEmpty) return;
     if (state.phase == TimerPhase.finished) {
       reset();
     } else if (state.error != null) {
@@ -460,17 +471,15 @@ class TimerNotifier extends Notifier<TimerState> {
   /// is the cycle [stopTimeMs] counts in, and into its place by time.
   Future<void> addShotAfterRun(int timeMs) async {
     if (state.phase != TimerPhase.finished) return;
-    final updated = orderedShots([
-      ...state.shots,
-      Shot(
-        stringId: state.savedStringId,
-        index: state.shots.length,
-        timeMs: timeMs,
-        manual: true,
-        cycleIndex: _stopCycle,
-      ),
-    ]);
-    state = state.copyWith(shots: updated);
+    final shot = Shot(
+      stringId: state.savedStringId,
+      index: state.shots.length,
+      timeMs: timeMs,
+      manual: true,
+      cycleIndex: _stopCycle,
+    );
+    _added.add(shot);
+    state = state.copyWith(shots: orderedShots([...state.shots, shot]));
     await _saveResult();
   }
 
@@ -480,22 +489,27 @@ class TimerNotifier extends Notifier<TimerState> {
     if (state.saveFailure != null) await _saveResult();
   }
 
-  /// Makes the history hold the finished run as the screen shows it: a run
-  /// without a row gets one, and a saved one gets its shots written again.
-  /// A save that fails sets [TimerState.saveFailure].
+  /// The saved string [id] holds the shots [held] by now: it was changed in
+  /// Review, while a shot added here is still not saved. The result follows
+  /// it, together with that shot.
+  void showHeld(int id, List<Shot> held) {
+    if (id != state.savedStringId || state.saveFailure == null) return;
+    state = state.copyWith(shots: orderedShots([...held, ..._added]));
+  }
+
+  /// Saves what the history does not hold of the finished run: the run, if
+  /// it has no row yet, and after that the shots in [_added]. A save that
+  /// fails sets [TimerState.saveFailure].
   Future<void> _saveResult() async {
+    // One at a time: the save under way takes along what was added since.
+    if (_savingRun == _run) return;
+    final run = _savingRun = _run;
     final store = ref.read(stringStoreProvider);
-    final run = _run;
-    final draft = _pendingDraft;
-    // Neither a row nor a draft: the save that gives the run its row is
-    // under way, and takes along what was added since.
-    if (state.savedStringId == null && draft == null) return;
     try {
-      if (state.savedStringId == null) {
-        _pendingDraft = null; // before the await: no second tap inserts it
-        final shots = state.shots;
+      if (_pendingDraft case final draft?) {
+        final added = _added.length;
         final saved = await store.insertString(
-          draft!.copyWith(shots: shots),
+          draft.copyWith(shots: state.shots),
           // As it is set now: the string may have waited for this while
           // "Keep most recent" was changed.
           historyCap: ref.read(settingsProvider).historyCap,
@@ -503,29 +517,33 @@ class TimerNotifier extends Notifier<TimerState> {
         ref.invalidate(historyProvider);
         // The row exists, the screen has moved on.
         if (run != _run) return;
-        final asSaved = state.shots.length == shots.length;
         // The row is known before anything else can fail, or the next try
         // would add a second one.
+        _pendingDraft = null;
+        _added.removeRange(0, added);
         state = state.copyWith(
-          shots: asSaved
-              ? saved.shots
-              : [for (final s in state.shots) s.copyWith(stringId: saved.id)],
+          shots: orderedShots([...saved.shots, ..._added]),
           savedStringId: saved.id,
           savedAt: saved.createdAt,
-          clearSaveFailure: asSaved,
         );
-        if (asSaved) return;
-        // Shots were added meanwhile. They live only in the state, so the
-        // row follows it, not the other way round.
       }
-      await store.replaceShots(state.savedStringId!, state.shots);
-      ref.invalidate(historyProvider);
-      if (run == _run) state = state.copyWith(clearSaveFailure: true);
+      while (_added.isNotEmpty) {
+        final id = state.savedStringId!;
+        final added = [..._added];
+        final held = await store.addShots(id, added);
+        ref.invalidate(historyProvider);
+        // Review keeps what it has read of a string.
+        ref.invalidate(stringByIdProvider(id));
+        if (run != _run) return;
+        _added.removeRange(0, added.length);
+        state = state.copyWith(shots: orderedShots([...held, ..._added]));
+      }
+      state = state.copyWith(clearSaveFailure: true);
     } catch (error, stack) {
       final failure = _saveFailed(error, stack);
-      if (run != _run) return;
-      if (state.savedStringId == null) _pendingDraft = draft;
-      state = state.copyWith(saveFailure: failure);
+      if (run == _run) state = state.copyWith(saveFailure: failure);
+    } finally {
+      if (_savingRun == run) _savingRun = null;
     }
   }
 

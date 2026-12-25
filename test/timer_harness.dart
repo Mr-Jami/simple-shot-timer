@@ -150,6 +150,7 @@ class FakeEnvironment implements RunEnvironment {
 class MemoryStore implements StringStore {
   final List<TimerString> strings = [];
   Duration insertDelay = Duration.zero;
+  Duration addDelay = Duration.zero;
   bool failInserts = false;
 
   /// A saved string takes no other shots.
@@ -180,6 +181,17 @@ class MemoryStore implements StringStore {
     );
     strings.add(saved);
     return saved;
+  }
+
+  @override
+  Future<List<Shot>> addShots(int stringId, List<Shot> added) async {
+    if (addDelay > Duration.zero) await Future.delayed(addDelay);
+    final held = strings.firstWhere((s) => s.id == stringId).shots;
+    await replaceShots(stringId, orderedShots([
+      ...held,
+      for (final shot in added) shot.copyWith(stringId: stringId),
+    ]));
+    return strings.firstWhere((s) => s.id == stringId).shots;
   }
 
   @override

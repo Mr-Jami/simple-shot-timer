@@ -18,6 +18,7 @@ import '../providers/history_provider.dart';
 import '../providers/playlist_player_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
+import '../providers/string_provider.dart';
 import '../providers/timer_provider.dart';
 import '../utils/motion.dart';
 import '../utils/time_format.dart';
@@ -52,6 +53,17 @@ class HomeScreen extends ConsumerWidget {
     final playlist = ref.watch(playlistPlayerProvider);
 
     final error = state.error;
+
+    // A shot added to a saved string is not saved yet, and Review can still
+    // change the string: the result has to follow.
+    final unsavedIn = state.saveFailure == null ? null : state.savedStringId;
+    if (unsavedIn != null) {
+      ref.listen(stringByIdProvider(unsavedIn), (_, read) {
+        final string = read.isLoading ? null : read.valueOrNull;
+        if (string == null) return;
+        ref.read(timerProvider.notifier).showHeld(unsavedIn, string.shots);
+      });
+    }
 
     Future<void> open(Widget screen) async {
       await Navigator.of(context).push(
