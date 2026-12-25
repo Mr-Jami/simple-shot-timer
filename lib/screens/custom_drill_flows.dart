@@ -66,7 +66,8 @@ Future<CustomDrill?> createDrill(
 /// place in the list and in its playlists.
 ///
 /// The settings are not changed, also not when [drill] is the one they
-/// hold: it then stops being the active drill until it is applied again.
+/// hold: with other values it then stops being the active drill, until the
+/// settings hold those too, as they do once it is applied again.
 /// The editor offers the other direction, taking over what the settings
 /// hold, which is how a sensitivity found by Auto-configure gets into a
 /// saved drill.
@@ -123,7 +124,7 @@ Future<void> applyDrill(
   WidgetRef ref,
   CustomDrill drill,
 ) async {
-  await ref.read(settingsProvider.notifier).applyDrill(drill.config);
+  await ref.read(settingsProvider.notifier).applyDrill(drill);
   if (!context.mounted) return;
   showSnack(
     context,

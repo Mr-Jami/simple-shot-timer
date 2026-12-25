@@ -228,9 +228,8 @@ class _TimerArea extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final p = playlist;
-    // A playlist names its drill itself. The saved drill the settings match
-    // could be another one with the same values.
-    final activeDrillName = p?.current.name ??
+    // A playlist's drill too: it is loaded like one that was tapped.
+    final activeDrillName =
         ref.watch(activeDrillProvider.select((d) => d?.name));
     final onBreak = p != null && p.onBreak;
     return LayoutBuilder(builder: (context, box) {

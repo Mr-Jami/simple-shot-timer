@@ -60,6 +60,17 @@ class _Player extends TimerHarness {
       DrillConfig.fromSettings(container.read(settingsProvider));
   DrillPlaylist get playlist => container.read(drillPlaylistsProvider).single;
 
+  /// The saved drill that is shown as selected.
+  String? get active => container.read(activeDrillProvider)?.name;
+
+  /// A tap on the saved drill [name].
+  void apply(String name, FakeAsync async) {
+    container.read(settingsProvider.notifier).applyDrill(container
+        .read(customDrillsProvider)
+        .singleWhere((d) => d.name == name));
+    async.flushMicrotasks();
+  }
+
   /// Saves A, B and C (and a Standard drill), and a playlist of [drillIds].
   void seed(
     FakeAsync async, {
@@ -116,6 +127,35 @@ void main() {
         expect(s.stepDone, isFalse);
         expect(h.loaded, _a);
         expect(h.phase, TimerPhase.idle);
+      });
+    });
+
+    test(
+        'its drill is the active one, also among drills with the same values '
+        '(#112)', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)
+          ..seed(async, drillIds: [5, 6], autoPlay: false);
+        h.container.read(customDrillsProvider.notifier)
+          ..add('A too', _a)
+          ..add('A three', _a);
+        async.flushMicrotasks();
+        h.apply('A', async);
+
+        h.player.play(h.playlist);
+        expect(h.session!.current.name, 'A too');
+        expect(h.active, 'A too');
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        h.press(h.player.startNext, async);
+        expect(h.session!.current.name, 'A three');
+        expect(h.active, 'A three');
+
+        // It stays loaded, so it stays the active one.
+        h.stopRun(async);
+        h.player.end();
+        async.flushMicrotasks();
+        expect(h.active, 'A three');
       });
     });
 
@@ -762,9 +802,52 @@ void main() {
     test('when another drill is loaded', () {
       fakeAsync((async) {
         final h = playing(async);
-        h.container.read(settingsProvider.notifier).applyDrill(_c);
+        h.apply('C', async);
+        expect(h.session, isNull);
+      });
+    });
+
+    test('also when that drill has the same values (#112)', () {
+      fakeAsync((async) {
+        final h = playing(async);
+        h.container.read(customDrillsProvider.notifier).add('A too', _a);
+        async.flushMicrotasks();
+        expect(h.session, isNotNull);
+        h.apply('A too', async);
+        expect(h.session, isNull);
+        expect(h.active, 'A too');
+      });
+    });
+
+    test('but not when its own drill is loaded once more', () {
+      fakeAsync((async) {
+        final h = playing(async);
+        h.apply('A', async);
+        expect(h.session, isNotNull);
+      });
+    });
+
+    test('when two of its drills with the same values change places (#112)',
+        () {
+      fakeAsync((async) {
+        final h = _Player(prefs);
+        h.container.read(customDrillsProvider.notifier)
+          ..add('A', _a)
+          ..add('A too', _a);
+        async.flushMicrotasks();
+        final playlists = h.container.read(drillPlaylistsProvider.notifier)
+          ..add('Routine');
+        async.flushMicrotasks();
+        playlists
+          ..addDrill(1, 1)
+          ..addDrill(1, 2);
+        h.container.listen(playlistPlayerProvider, (_, __) {});
+        h.player.play(h.playlist);
+        expect(h.session!.current.name, 'A');
+        playlists.moveDrill(1, 0, 1);
         async.flushMicrotasks();
         expect(h.session, isNull);
+        expect(h.active, 'A');
       });
     });
 

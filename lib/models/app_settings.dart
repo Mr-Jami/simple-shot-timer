@@ -23,6 +23,7 @@ class AppSettings {
     this.parIntervalMs = 5000,
     this.stageDurationMs = 60000,
     this.drillMode = DrillMode.standard,
+    this.drillId,
     this.keepScreenAwake = true,
     this.visualFlash = true,
     this.hapticOnBeep = false,
@@ -85,6 +86,13 @@ class AppSettings {
   /// fires at this point. Slider goes in integer seconds.
   final int stageDurationMs;
   final DrillMode drillMode;
+
+  /// The saved drill that was applied last (`CustomDrill.id`), by the user or
+  /// by a playlist, or null for none. It tells apart drills that hold the
+  /// same values (issue #112). It stays when one of the values above is
+  /// changed by hand, so it does not say that they are still those of the
+  /// drill: `activeDrillProvider` does.
+  final int? drillId;
   final bool keepScreenAwake;
   final bool visualFlash;
   final bool hapticOnBeep;
@@ -161,6 +169,8 @@ class AppSettings {
     int? parIntervalMs,
     int? stageDurationMs,
     DrillMode? drillMode,
+    int? drillId,
+    bool clearDrillId = false,
     bool? keepScreenAwake,
     bool? visualFlash,
     bool? hapticOnBeep,
@@ -194,6 +204,7 @@ class AppSettings {
         parIntervalMs: parIntervalMs ?? this.parIntervalMs,
         stageDurationMs: stageDurationMs ?? this.stageDurationMs,
         drillMode: drillMode ?? this.drillMode,
+        drillId: clearDrillId ? null : (drillId ?? this.drillId),
         keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
         visualFlash: visualFlash ?? this.visualFlash,
         hapticOnBeep: hapticOnBeep ?? this.hapticOnBeep,

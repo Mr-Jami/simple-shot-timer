@@ -305,6 +305,21 @@ void main() {
     });
   });
 
+  group('SettingsService applied drill (#112)', () {
+    test('is none at first, round-trips and can be taken away again', () async {
+      final service = SettingsService(prefs);
+      expect(service.load().drillId, isNull);
+      const applied = AppSettings(drillId: 4);
+      await service.save(applied);
+      expect(SettingsService(prefs).load().drillId, 4);
+      // Any other setting leaves it alone.
+      expect(applied.copyWith(beepVolume: 0.1).drillId, 4);
+
+      await service.save(applied.copyWith(clearDrillId: true));
+      expect(SettingsService(prefs).load().drillId, isNull);
+    });
+  });
+
   group('SettingsService beep latency estimate', () {
     test('defaults when absent and round-trips when saved', () async {
       final service = SettingsService(prefs);
@@ -362,6 +377,7 @@ void main() {
         parRepeatCount: 7,
         themeMode: AppThemeMode.dark,
         localeCode: 'fr',
+        drillId: 2,
       ));
       await service.saveDrills(_drills);
       await service.setEncoderColorFix(true);
@@ -375,6 +391,7 @@ void main() {
       expect(loaded.parRepeatCount, defaults.parRepeatCount);
       expect(loaded.themeMode, defaults.themeMode);
       expect(loaded.localeCode, isNull);
+      expect(loaded.drillId, isNull);
       expect(service.encoderColorFix, isNull);
       // Only the drills key is left, proving every settings key was removed.
       expect(prefs.getKeys(), {'custom_drills'});

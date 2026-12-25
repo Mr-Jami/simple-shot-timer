@@ -2,16 +2,7 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
-import 'drill_config.dart';
-
-/// One drill of a play-through: what the Timer tab calls it and what it
-/// runs.
-class PlaylistStep {
-  const PlaylistStep({required this.name, required this.config});
-
-  final String name;
-  final DrillConfig config;
-}
+import 'custom_drill.dart';
 
 /// A playlist being played (issue #89): which one, and the place in it.
 ///
@@ -39,7 +30,7 @@ class PlaylistSession {
   final String name;
 
   /// The playable drills, in order. Never empty.
-  final List<PlaylistStep> steps;
+  final List<CustomDrill> steps;
   final bool autoPlay;
   final int breakSeconds;
 
@@ -62,14 +53,14 @@ class PlaylistSession {
   /// playlist.
   final bool launching;
 
-  PlaylistStep get current => steps[index];
+  CustomDrill get current => steps[index];
   bool get isLast => index == steps.length - 1;
   bool get onBreak => breakRemaining != null;
 
   /// The drill that NEXT runs and a break leads up to: the one after
   /// [current], once that has been run. Null before then, and after the
   /// last drill.
-  PlaylistStep? get upNext => stepDone && !isLast ? steps[index + 1] : null;
+  CustomDrill? get upNext => stepDone && !isLast ? steps[index + 1] : null;
 
   /// Every drill has been run.
   bool get complete => isLast && stepDone;
@@ -83,7 +74,7 @@ class PlaylistSession {
 
   PlaylistSession copyWith({
     String? name,
-    List<PlaylistStep>? steps,
+    List<CustomDrill>? steps,
     bool? autoPlay,
     int? breakSeconds,
     int? index,
