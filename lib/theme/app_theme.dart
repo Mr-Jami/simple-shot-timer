@@ -4,6 +4,10 @@
 
 import 'package:flutter/material.dart';
 
+/// As far from black as from white, about 4.5:1 to either. So it keeps 3:1
+/// to the ink and to every surface, in each of the themes.
+const _middleGrey = Color(0xFF767676);
+
 /// Builds the app's [ThemeData] for one brightness.
 ///
 /// The palette is true monochrome: a pure black/white headline pair, neutral
@@ -89,6 +93,14 @@ ThemeData buildAppTheme(Brightness brightness, {required bool highContrast}) {
             ? null
             : scheme.onSurfaceVariant,
       ),
+    ),
+    // The part of a slider that is not filled. M3 gives it the container
+    // grey, which can't be told from the sheet of Timer setup, and hardly
+    // from a page. The outline won't do either: in high contrast it is the
+    // ink of the filled part.
+    sliderTheme: SliderThemeData(
+      inactiveTrackColor: _middleGrey,
+      inactiveTickMarkColor: scheme.surface,
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant),
     // Bottom tabs: the selected icon sits in an inverted pill, the same
