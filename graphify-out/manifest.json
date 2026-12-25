@@ -5,7 +5,7 @@
     "semantic_hash": ""
   },
   "android/app/build.gradle.kts": {
-    "mtime": 1798195525.2010646,
+    "mtime": 1798198248.6648521,
     "ast_hash": "03b97be7ce12a5031e9389bafb4b5796",
     "semantic_hash": ""
   },
@@ -850,8 +850,8 @@
     "semantic_hash": ""
   },
   "lib/theme/app_theme.dart": {
-    "mtime": 1798140397.6555164,
-    "ast_hash": "799a8c6dc8ae91cffa851027240eb31e",
+    "mtime": 1798198070.7267463,
+    "ast_hash": "4b8d4053aa9d9c7f6d1a810f2e190acb",
     "semantic_hash": ""
   },
   "lib/utils/motion.dart": {
@@ -4525,8 +4525,8 @@
     "semantic_hash": ""
   },
   "test/theme_controls_test.dart": {
-    "mtime": 1798140397.6564863,
-    "ast_hash": "9a62f34179ff17d0de8f35181ebd857a",
+    "mtime": 1798198053.542102,
+    "ast_hash": "799a311079d8acfe032476d26f029f60",
     "semantic_hash": ""
   },
   "lib/providers/mic_access_provider.dart": {
