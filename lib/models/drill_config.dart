@@ -228,7 +228,7 @@ class DrillConfig {
 /// when the change is made, and answers with the changed one. A control
 /// hands this out, not a configuration it has worked out itself, so that
 /// whoever holds the drill applies it to what the drill is by then: the
-/// settings, for the Settings tab, or the draft of the drill editor (issue
+/// settings, for Timer setup, or the draft of the drill editor (issue
 /// #107). The number someone types into a slider's dialog is such a change
 /// made late, long after the control was built.
 typedef DrillConfigChange = DrillConfig Function(DrillConfig config);
@@ -237,7 +237,7 @@ typedef DrillConfigChange = DrillConfig Function(DrillConfig config);
 /// extensions in `enums.dart`.
 extension DrillConfigLabels on DrillConfig {
   /// One short label per timing aspect, e.g. ["Par mode", "Random delay",
-  /// "Par 2.0s x 4"]. Rendered as the home summary chips and leading the
+  /// "Par 2.0s x 4"]. Rendered as the chips of the Timer tab and leading the
   /// list subtitles, so a drill reads the same everywhere. The sensitivity
   /// is left to [summary]: on the Timer tab it would crowd the chips.
   List<String> chipLabels(BuildContext context) => [

@@ -19,11 +19,11 @@ const _kDurationMagnetMs = 500;
 /// or stage time its mode needs. Only what the chosen mode and delay use is
 /// shown; the values of the others are kept for their return.
 ///
-/// The one set of them in the app. The Settings tab shows them over the
-/// settings and the drill editor over its draft (issue #107), so the ranges,
-/// the steps and the rules are the same wherever a drill is made. The
-/// sensitivity, the one drill value with a page of its own in Settings, is
-/// [SensitivitySlider].
+/// The one set of them in the app. Timer setup shows them over the settings
+/// (issue #115) and the drill editor over its draft (issue #107), so the
+/// ranges, the steps and the rules are the same wherever a drill is made.
+/// The sensitivity, the one drill value with a page of its own in Settings,
+/// is [SensitivitySlider].
 ///
 /// Each control reports what it changes through [onChange], as a
 /// [DrillConfigChange] for whoever holds the drill to apply.

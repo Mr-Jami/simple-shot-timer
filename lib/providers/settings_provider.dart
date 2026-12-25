@@ -36,7 +36,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await update((s) => s.copyWith(clearDrillId: true));
   }
 
-  /// What a drill control of the Settings tab does: [change] gets the drill
+  /// What a drill control of Timer setup does: [change] gets the drill
   /// as the settings have it now, and its answer is stored. Every other
   /// setting keeps its value.
   Future<void> updateDrill(DrillConfigChange change) =>

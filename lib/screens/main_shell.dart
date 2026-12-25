@@ -24,6 +24,7 @@ import 'drill_import_host.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
 import 'settings_screen.dart';
+import 'timer_setup_sheet.dart';
 import 'video_screen.dart';
 
 /// Five-tab shell: Timer, Drills, Video, History, Settings. Video shows
@@ -55,9 +56,32 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   int _index = 0;
 
+  /// The tabs that lead to another one. With their callbacks they can't be
+  /// constant like the rest, so they are built once: a rebuild of the shell,
+  /// as on every beep, stops at them too.
+  late final Widget _timerTab = HomeScreen(onShowDrills: _showDrills);
+  late final Widget _settingsTab =
+      SettingsScreen(onOpenTimerSetup: _showTimerSetup);
+
+  /// The drill's name on the Timer tab: to the saved drills, where that
+  /// drill has the checkmark. Not during a run, see [openTimerSetup].
+  void _showDrills() {
+    if (ref.read(runInProgressProvider)) return;
+    ref.read(drillsSectionProvider.notifier).state = DrillsSection.drills;
+    _select(_drillsTab);
+  }
+
+  /// Timer setup from the Settings tab. It belongs to the Timer tab, so
+  /// that is what is there when it closes.
+  void _showTimerSetup() {
+    _select(0);
+    openTimerSetup(context, ref);
+  }
+
   /// Says that a shared drill or playlist is saved and shows it in its
   /// list. From the Timer tab it only goes there while that tab has nothing
-  /// to lose: leaving it takes a finished result off the screen.
+  /// to lose: leaving it takes a finished result off the screen, or the
+  /// timer from under its open Timer setup.
   void _onImported(ImportPlan saved) {
     if (!mounted) return;
     final isDrill = saved is DrillImportPlan;
@@ -68,8 +92,10 @@ class _MainShellState extends ConsumerState<MainShell> {
         args: {'name': saved.name},
       ),
     );
+    final covered = ModalRoute.of(context)?.isCurrent == false;
     if (ref.read(runInProgressProvider) ||
-        (_index == 0 && ref.read(timerProvider).phase != TimerPhase.idle)) {
+        (_index == 0 &&
+            (covered || ref.read(timerProvider).phase != TimerPhase.idle))) {
       return;
     }
     ref.read(drillsSectionProvider.notifier).state =
@@ -134,11 +160,11 @@ class _MainShellState extends ConsumerState<MainShell> {
             body: IndexedStack(
               index: _index,
               children: [
-                const HomeScreen(),
+                _timerTab,
                 const CustomDrillsScreen(),
                 if (showVideo) const VideoScreen(),
                 const HistoryScreen(),
-                const SettingsScreen(),
+                _settingsTab,
               ],
             ),
             bottomNavigationBar: AbsorbPointer(

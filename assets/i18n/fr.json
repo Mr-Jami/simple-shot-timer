@@ -64,6 +64,10 @@
   "home.parSingle": "Par {duration}s",
   "home.parRepeated": "Par {duration}s × {count}",
   "home.stage": "Stage {duration}s",
+  "setup.title": "Réglages du timer",
+  "setup.playlistPlaying": "Une playlist est en cours",
+  "setup.openHint": "Ouvre les réglages du timer",
+  "setup.drillHint": "Ouvre vos exercices enregistrés",
 
   "history.title": "Historique",
   "history.exportAll": "Tout exporter en CSV",

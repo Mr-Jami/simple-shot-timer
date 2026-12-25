@@ -64,6 +64,10 @@
   "home.parSingle": "Par {duration}s",
   "home.parRepeated": "Par {duration}s × {count}",
   "home.stage": "Stage {duration}s",
+  "setup.title": "Timer einstellen",
+  "setup.playlistPlaying": "Eine Playlist läuft",
+  "setup.openHint": "Öffnet „Timer einstellen“",
+  "setup.drillHint": "Öffnet deine gespeicherten Drills",
 
   "history.title": "Verlauf",
   "history.exportAll": "Alles als CSV exportieren",

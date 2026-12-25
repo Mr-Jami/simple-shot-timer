@@ -104,11 +104,12 @@ void main() {
     prefs = await SharedPreferences.getInstance();
     await SettingsService(prefs).save(settings);
     db = _Db(saved);
+    // Never disposed, as in timer_notifier_test: the timer's own cleanup
+    // reads a provider, which a container being disposed refuses.
     container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       databaseProvider.overrideWithValue(db),
     ]);
-    addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: const MaterialApp(
