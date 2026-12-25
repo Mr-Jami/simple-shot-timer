@@ -29,6 +29,10 @@ final _stage = DrillConfig.fromSettings(const AppSettings(
 final _quiet =
     DrillConfig.fromSettings(const AppSettings(sensitivityPercent: 40));
 
+/// A drill to apply where it does not matter that it is not saved.
+CustomDrill _drill(DrillConfig config) =>
+    CustomDrill(id: 7, name: 'Drill', config: config);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -50,6 +54,8 @@ void main() {
   List<CustomDrill> drills() => container.read(customDrillsProvider);
   List<CustomDrill> persisted() => SettingsService(prefs).loadDrills();
   SettingsNotifier settings() => container.read(settingsProvider.notifier);
+  CustomDrill named(String name) => drills().singleWhere((d) => d.name == name);
+  String? active() => container.read(activeDrillProvider)?.name;
 
   group('CustomDrillsNotifier', () {
     test('starts empty', () {
@@ -189,7 +195,7 @@ void main() {
       await settings().update(
         (s) => s.copyWith(beepVolume: 0.2, echoFilterMs: 150),
       );
-      await settings().applyDrill(_par);
+      await settings().applyDrill(_drill(_par));
 
       final s = container.read(settingsProvider);
       expect(DrillConfig.fromSettings(s), _par);
@@ -203,17 +209,29 @@ void main() {
 
     test('sets the sensitivity the drill was saved with', () async {
       await settings().update((s) => s.copyWith(sensitivityPercent: 77));
-      await settings().applyDrill(_quiet);
+      await settings().applyDrill(_drill(_quiet));
 
       expect(container.read(settingsProvider).sensitivityPercent, 40);
       expect(SettingsService(prefs).load().sensitivityPercent, 40);
+    });
+
+    test('stores which drill it was in the same step (#112)', () async {
+      final seen = <(DrillConfig, int?)>[];
+      final sub = container.listen(
+        settingsProvider,
+        (_, s) => seen.add((DrillConfig.fromSettings(s), s.drillId)),
+      );
+      addTearDown(sub.close);
+      await settings().applyDrill(_drill(_par));
+      expect(seen, [(_par, 7)]);
+      expect(SettingsService(prefs).load().drillId, 7);
     });
   });
 
   group('SettingsNotifier.updateDrill (#107)', () {
     test('changes the drill by what it is told and persists it', () async {
       await settings().update((s) => s.copyWith(beepVolume: 0.2));
-      await settings().applyDrill(_par);
+      await settings().applyDrill(_drill(_par));
       await settings().updateDrill((c) => c.copyWith(parRepeatCount: 5));
 
       final s = container.read(settingsProvider);
@@ -226,12 +244,12 @@ void main() {
 
     test('a change made late is applied to the drill as it is by then',
         () async {
-      await settings().applyDrill(_par);
+      await settings().applyDrill(_drill(_par));
       // A control that was built over the Par drill, such as the dialog a
       // number is typed into, reports its change after the drill has moved
       // on.
       DrillConfig typed(DrillConfig c) => c.copyWith(parDurationMs: 4000);
-      await settings().applyDrill(_quiet);
+      await settings().applyDrill(_drill(_quiet));
       await settings().update((s) => s.copyWith(echoFilterMs: 150));
       await settings().updateDrill(typed);
 
@@ -289,14 +307,17 @@ void main() {
     test('names the drill matching the current settings', () async {
       await notifier().add('Par', _par);
       expect(container.read(activeDrillProvider), isNull);
-      await settings().applyDrill(_par);
+      // Also when the values were set by hand and no drill was applied.
+      await settings().updateDrill((_) => _par);
+      expect(container.read(activeDrillProvider)?.name, 'Par');
+      await settings().applyDrill(drills().single);
       expect(container.read(activeDrillProvider)?.name, 'Par');
     });
 
     test('clears when a drill field changes, not when another setting does',
         () async {
       await notifier().add('Par', _par);
-      await settings().applyDrill(_par);
+      await settings().applyDrill(drills().single);
       await settings().update((s) => s.copyWith(beepVolume: 0.1));
       expect(container.read(activeDrillProvider)?.name, 'Par');
       await settings().update((s) => s.copyWith(parRepeatCount: 4));
@@ -306,7 +327,7 @@ void main() {
     test('clears when the sensitivity changes, returns when it is set back',
         () async {
       await notifier().add('Dry fire', _quiet);
-      await settings().applyDrill(_quiet);
+      await settings().applyDrill(drills().single);
       expect(container.read(activeDrillProvider)?.name, 'Dry fire');
       await settings().update((s) => s.copyWith(sensitivityPercent: 41));
       expect(container.read(activeDrillProvider), isNull);
@@ -324,26 +345,9 @@ void main() {
       expect(container.read(activeDrillProvider)?.name, 'Range');
     });
 
-    test('prefers the first of two identical drills', () async {
-      await notifier().add('One', _stage);
-      await notifier().add('Two', _stage);
-      await settings().applyDrill(_stage);
-      expect(container.read(activeDrillProvider)?.name, 'One');
-    });
-
-    test(
-        'of two identical drills the upper one is active, wherever it was '
-        'saved (#108)', () async {
-      await notifier().add('One', _stage);
-      await notifier().add('Two', _stage);
-      await settings().applyDrill(_stage);
-      await notifier().move(1, 0);
-      expect(container.read(activeDrillProvider)?.name, 'Two');
-    });
-
     test('follows a new name and a delete', () async {
       await notifier().add('Par', _par);
-      await settings().applyDrill(_par);
+      await settings().applyDrill(drills().single);
       final id = drills().single.id;
       await notifier().edit(id, name: 'Renamed', config: _par);
       expect(container.read(activeDrillProvider)?.name, 'Renamed');
@@ -355,14 +359,117 @@ void main() {
         'a drill edited into another drill is no longer the active one, and '
         'the settings stay (#107)', () async {
       await notifier().add('Par', _par);
-      await settings().applyDrill(_par);
+      await settings().applyDrill(drills().single);
       final before = container.read(settingsProvider);
       await notifier().edit(drills().single.id, name: 'Par', config: _stage);
       expect(container.read(activeDrillProvider), isNull);
       expect(identical(container.read(settingsProvider), before), isTrue);
       // Applied again, it is the active one once more.
-      await settings().applyDrill(_stage);
+      await settings().applyDrill(drills().single);
       expect(container.read(activeDrillProvider)?.name, 'Par');
+    });
+  });
+
+  group('of drills with the same values (#112)', () {
+    /// Three of them, saved in this order.
+    setUp(() async {
+      for (final name in ['One', 'Two', 'Three']) {
+        await notifier().add(name, _stage);
+      }
+    });
+
+    test('the one that was applied is active, wherever it stands', () async {
+      for (final name in ['Two', 'Three', 'One']) {
+        await settings().applyDrill(named(name));
+        expect(active(), name);
+      }
+      await settings().applyDrill(named('Two'));
+      await notifier().move(1, 0);
+      expect(active(), 'Two');
+      await notifier().move(0, 2);
+      expect(active(), 'Two');
+    });
+
+    test('the applied one is still active after a restart', () async {
+      await settings().applyDrill(named('Two'));
+      final restarted = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(restarted.dispose);
+      expect(restarted.read(activeDrillProvider)?.name, 'Two');
+    });
+
+    test('the applied one is active again once its values are put back',
+        () async {
+      await notifier().add('Par', _par);
+      await settings().applyDrill(named('Two'));
+      await settings().updateDrill((c) => c.copyWith(stageDurationMs: 9000));
+      expect(active(), isNull);
+      // The values of another drill, set by hand: that one is active.
+      await settings().updateDrill((_) => _par);
+      expect(active(), 'Par');
+      await settings().updateDrill((_) => _stage);
+      expect(active(), 'Two');
+    });
+
+    test(
+        'the one saved first is active when none was applied, wherever it '
+        'stands', () async {
+      await settings().updateDrill((_) => _stage);
+      expect(active(), 'One');
+      await notifier().move(0, 2);
+      expect(drills().map((d) => d.name), ['Two', 'Three', 'One']);
+      expect(active(), 'One');
+    });
+
+    test('a new one does not take over from the applied one', () async {
+      await settings().applyDrill(named('Two'));
+      await notifier().add('Four', _stage);
+      expect(active(), 'Two');
+    });
+
+    test('the applied one stays active under a new name', () async {
+      await settings().applyDrill(named('Two'));
+      await notifier().edit(2, name: 'Zwei', config: _stage);
+      expect(active(), 'Zwei');
+    });
+
+    test('another takes over once the applied one is edited into another drill',
+        () async {
+      await settings().applyDrill(named('Two'));
+      await notifier().edit(2, name: 'Two', config: _par);
+      expect(active(), 'One');
+    });
+
+    test(
+        'another takes over once the applied one is deleted, and a drill '
+        'that gets its id does not inherit the place', () async {
+      await settings().applyDrill(named('Three'));
+      await notifier().delete(3);
+      expect(active(), 'One');
+      expect(prefs.getInt('applied_drill_id'), isNull);
+
+      final next = await notifier().add('New', _stage);
+      expect(next!.id, 3, reason: 'the id is handed out again');
+      expect(active(), 'One');
+    });
+
+    test('deleting another one leaves the applied one active', () async {
+      await settings().applyDrill(named('Two'));
+      final before = container.read(settingsProvider);
+      await notifier().delete(1);
+      expect(active(), 'Two');
+      expect(identical(container.read(settingsProvider), before), isTrue);
+    });
+
+    test('a reset forgets which one was applied', () async {
+      await notifier().add('Default', DrillConfig.defaults);
+      await notifier().add('Same', DrillConfig.defaults);
+      await settings().applyDrill(named('Same'));
+      expect(active(), 'Same');
+      await settings().reset();
+      expect(active(), 'Default');
+      expect(SettingsService(prefs).load().drillId, isNull);
     });
   });
 }

@@ -327,7 +327,7 @@ void main() {
     // With the drill of before put back, nothing is left that differs.
     await container
         .read(settingsProvider.notifier)
-        .applyDrill(DrillConfig.fromSettings(before));
+        .updateDrill((_) => DrillConfig.fromSettings(before));
     expect(stored(), storedBefore);
   });
 }

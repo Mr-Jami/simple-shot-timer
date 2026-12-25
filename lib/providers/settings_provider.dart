@@ -5,6 +5,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/app_settings.dart';
+import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
 import 'providers.dart';
 
@@ -22,8 +23,18 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   /// Loads a saved drill: only the drill-configuration fields change (the
   /// sensitivity is one of them), every other setting keeps its value
-  /// (issue #24).
-  Future<void> applyDrill(DrillConfig config) => update(config.applyTo);
+  /// (issue #24). Which drill it was is stored with them, in the same step
+  /// (issue #112).
+  Future<void> applyDrill(CustomDrill drill) => update(
+        (s) => drill.config.applyTo(s).copyWith(drillId: drill.id),
+      );
+
+  /// Forgets that the drill [id] was applied, because it is being deleted.
+  /// The settings stay. Nothing is written when another drill was applied.
+  Future<void> forgetDrill(int id) async {
+    if (state.drillId != id) return;
+    await update((s) => s.copyWith(clearDrillId: true));
+  }
 
   /// What a drill control of the Settings tab does: [change] gets the drill
   /// as the settings have it now, and its answer is stored. Every other
