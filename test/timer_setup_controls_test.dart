@@ -12,17 +12,17 @@ import 'package:simple_shot_timer/i18n/app_localizations.dart';
 import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/drill_config.dart';
 import 'package:simple_shot_timer/models/enums.dart';
-import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
-import 'package:simple_shot_timer/screens/settings_screen.dart';
+import 'package:simple_shot_timer/screens/timer_setup_sheet.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
 
 import 'drill_controls_driver.dart';
+import 'timer_harness.dart';
 
-/// The drill controls of the Settings tab: what each one shows, stores and
-/// leaves alone. Written against the controls as they were built into the
-/// tab, before the drill editor took them over (issue #107), so that the
-/// move changes nothing here.
+/// The drill controls in Timer setup: what each one shows, stores and leaves
+/// alone. Written when they were built into the Settings tab, so that their
+/// moves, into the drill editor (issue #107) and into the sheet (issue
+/// #115), change nothing here.
 
 /// Every setting that is no drill field, away from its default.
 const _other = AppSettings(
@@ -48,9 +48,9 @@ void main() {
 
   AppSettings settings() => container.read(settingsProvider);
 
-  /// Pumps the Settings tab over [initial], tall enough to show every drill
+  /// Opens Timer setup over [initial], tall enough to show every drill
   /// control at once.
-  Future<void> pumpSettings(
+  Future<void> pumpSetup(
     WidgetTester tester, [
     AppSettings initial = const AppSettings(),
   ]) async {
@@ -60,29 +60,37 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     await SettingsService(prefs).save(initial);
-    container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-    );
-    addTearDown(container.dispose);
+    // Never disposed, as in timer_notifier_test: the timer's own cleanup
+    // reads a provider, which a container being disposed refuses.
+    container = TimerHarness(prefs).container;
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: [
+      child: MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: Scaffold(body: SettingsScreen()),
+        home: Scaffold(
+          body: Consumer(
+            builder: (context, ref, _) => TextButton(
+              onPressed: () => openTimerSetup(context, ref),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
       ),
     ));
     // AppLocalizations reads its JSON from the asset bundle: real I/O.
-    for (var i = 0; find.text('Settings').evaluate().isEmpty && i < 200; i++) {
+    for (var i = 0; find.text('Open').evaluate().isEmpty && i < 200; i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump();
     }
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
   }
 
   /// Taps the value of [label], which reads [shown], and types [typed].
@@ -101,7 +109,7 @@ void main() {
 
   testWidgets('the drill mode shows the times it needs and is stored',
       (tester) async {
-    await pumpSettings(tester);
+    await pumpSetup(tester);
     expect(settings().drillMode, DrillMode.standard);
     expect(find.text('PAR TIME'), findsNothing);
     expect(find.text('STAGE TIME'), findsNothing);
@@ -128,7 +136,7 @@ void main() {
   });
 
   testWidgets('the start delay shows the sliders of its kind', (tester) async {
-    await pumpSettings(tester);
+    await pumpSetup(tester);
     expect(settings().delayMode, DelayMode.random);
     expect(readout('Random min', '1.0s'), findsOneWidget);
     expect(readout('Random max', '4.0s'), findsOneWidget);
@@ -154,7 +162,7 @@ void main() {
 
   testWidgets('the random delay never has its shortest above its longest',
       (tester) async {
-    await pumpSettings(tester);
+    await pumpSetup(tester);
 
     // Below the longest, the shortest moves alone.
     await type(tester, 'Random min', '1.0s', '1.5');
@@ -188,7 +196,7 @@ void main() {
 
   testWidgets('more than one par beep brings up the rest between them',
       (tester) async {
-    await pumpSettings(tester, const AppSettings(drillMode: DrillMode.par));
+    await pumpSetup(tester, const AppSettings(drillMode: DrillMode.par));
     expect(find.text('Interval between beeps'), findsNothing);
 
     // The count reads as beeps in its row and as a number where it is typed.
@@ -209,7 +217,7 @@ void main() {
 
   testWidgets('a dragged time settles on half seconds, a count does not',
       (tester) async {
-    await pumpSettings(
+    await pumpSetup(
       tester,
       const AppSettings(
         drillMode: DrillMode.par,
@@ -240,7 +248,7 @@ void main() {
 
   testWidgets('a typed time is kept in tenths and inside its range',
       (tester) async {
-    await pumpSettings(
+    await pumpSetup(
       tester,
       const AppSettings(
         drillMode: DrillMode.par,
@@ -283,7 +291,7 @@ void main() {
   });
 
   testWidgets('the drill controls change no other setting', (tester) async {
-    await pumpSettings(tester, _other);
+    await pumpSetup(tester, _other);
     Map<String, Object?> stored() =>
         {for (final key in prefs.getKeys()) key: prefs.get(key)};
     final before = settings();
@@ -314,11 +322,11 @@ void main() {
         parRepeatCount: 4,
         parIntervalMs: 8000,
         stageDurationMs: 90000,
-        // No control of the Settings tab sets it: it is one page down.
+        // No control here sets it: it is in Settings, under Shot detection.
         sensitivityPercent: 42,
       )),
     );
-    // What is stored is what the tab shows.
+    // What is stored is what the sheet shows.
     expect(
       DrillConfig.fromSettings(SettingsService(prefs).load()),
       DrillConfig.fromSettings(after),

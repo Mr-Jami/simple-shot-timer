@@ -14,6 +14,7 @@ import '../models/enums.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../providers/history_provider.dart';
+import '../providers/playlist_player_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/timer_provider.dart';
 import '../providers/video_providers.dart';
@@ -21,7 +22,6 @@ import '../services/export_service.dart';
 import '../utils/legal.dart';
 import '../utils/slider_units.dart';
 import '../widgets/confirm_dialog.dart';
-import '../widgets/drill_controls.dart';
 import '../widgets/settings_slider.dart';
 import '../widgets/settings_widgets.dart';
 import '../widgets/tab_header.dart';
@@ -41,17 +41,22 @@ String _detectionSummary(BuildContext context, AppSettings s) =>
             'sensitivity': s.sensitivityPercent,
           });
 
-/// Range-day settings: what changes between drills and sessions. Calibration
-/// lives one level down in [DetectionSettingsScreen]; saved drills have a
-/// tab of their own. The drill controls at the top are [DrillControls], the
-/// ones the drill editor shows too (issue #107).
+/// What is set once and stays. Calibration lives one level down in
+/// [DetectionSettingsScreen]; saved drills have a tab of their own. What
+/// changes between strings is set up on the Timer tab (issue #115): the
+/// first row leads there.
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.onOpenTimerSetup});
+
+  /// Goes to the Timer tab and opens Timer setup there.
+  final VoidCallback? onOpenTimerSetup;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
+    final playlistPlaying =
+        ref.watch(playlistPlayerProvider.select((p) => p != null));
     final scheme = Theme.of(context).colorScheme;
 
     return SafeArea(
@@ -63,9 +68,20 @@ class SettingsScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 8),
               children: [
-                DrillControls(
-                  config: DrillConfig.fromSettings(s),
-                  onChange: notifier.updateDrill,
+                ListTile(
+                  // A playlist decides the setup, and a change would end it.
+                  enabled: !playlistPlaying,
+                  leading: const Icon(Icons.timer_outlined),
+                  title: Text(context.tr('setup.title')),
+                  subtitle: Text(
+                    playlistPlaying
+                        ? context.tr('setup.playlistPlaying')
+                        : DrillConfig.fromSettings(s)
+                            .chipLabels(context)
+                            .join(' · '),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: onOpenTimerSetup,
                 ),
                 SettingsSection(context.tr('settings.section.beep')),
                 SettingsDoubleSlider(

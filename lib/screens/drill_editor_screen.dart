@@ -19,7 +19,7 @@ import '../widgets/settings_widgets.dart';
 typedef DrillDraft = ({String name, DrillConfig config});
 
 /// A drill opened for writing (issue #107): its name, then the controls of
-/// the Settings tab over a drill of its own, then the sensitivity. A new
+/// Timer setup over a drill of its own, then the sensitivity. A new
 /// drill and a saved one are edited on the same page.
 ///
 /// The page works on a draft and stores nothing. Save closes it with the

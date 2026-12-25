@@ -64,6 +64,10 @@
   "home.parSingle": "Par {duration}с",
   "home.parRepeated": "Par {duration}с × {count}",
   "home.stage": "Stage {duration}с",
+  "setup.title": "Настройка таймера",
+  "setup.playlistPlaying": "Выполняется плейлист",
+  "setup.openHint": "Открывает настройку таймера",
+  "setup.drillHint": "Открывает сохранённые упражнения",
 
   "history.title": "История",
   "history.exportAll": "Экспортировать всё в CSV",

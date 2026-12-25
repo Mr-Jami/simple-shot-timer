@@ -16,6 +16,10 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   by distinct start/end beeps), and Stage (long single-window timer up
   to 200s for scenario practice).
 - **Start delay** — Instant, fixed, or random within a min/max range.
+- **Timer setup** — The Timer tab shows what START will run: the mode, the
+  start delay and the par or stage time. Tap one of them to change it, before
+  a string or right on its result. The name of a saved drill next to them
+  opens the Drills tab. While a playlist is playing it decides the setup.
 - **Saved drills** — Make a drill on the Drills tab: **New drill** opens
   an editor for its name, mode, start delay, par/stage timing and
   detection sensitivity. It starts from the current settings and leaves

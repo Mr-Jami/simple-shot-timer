@@ -170,7 +170,7 @@ void main() {
       expect(canSave(tester), isFalse);
       // A new drill has nothing of its own to compare the settings with.
       expect(useCurrent, findsNothing);
-      // The controls of the Settings tab, over the settings as they are.
+      // The controls of Timer setup, over the settings as they are.
       expect(chosen(tester, 'Par'), isTrue);
       expect(chosen(tester, 'Fixed'), isTrue);
       expect(readout('Fixed delay', '1.5s'), findsOneWidget);

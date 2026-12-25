@@ -77,6 +77,51 @@ void main() {
             greaterThan(1.5 * _contrast(locked, scheme.surface)));
       });
 
+      testWidgets('$name: a slider shows how far it goes, and how far it is',
+          (tester) async {
+        await show(
+          tester,
+          Slider(value: 0.5, divisions: 4, onChanged: (_) {}),
+        );
+        final track = <(RRect, Color)>[];
+        final dots = <(Offset, Color)>[];
+        expect(
+          find.byType(Slider),
+          paints
+            ..everything((method, arguments) {
+              if (method == #drawRRect) {
+                track.add((
+                  arguments[0] as RRect,
+                  (arguments[1] as Paint).color,
+                ));
+              } else if (method == #drawCircle) {
+                dots.add((
+                  arguments[0] as Offset,
+                  (arguments[2] as Paint).color,
+                ));
+              }
+              return true;
+            }),
+        );
+        track.sort((a, b) => a.$1.left.compareTo(b.$1.left));
+        final (_, filled) = track.first;
+        final (rest, unfilled) = track.last;
+        expect(filled, scheme.primary);
+
+        // On a page, and on the sheet of Timer setup (issue #115).
+        for (final around in [
+          scheme.surface,
+          scheme.surfaceContainerHigh,
+          scheme.surfaceContainerHighest,
+        ]) {
+          expect(_contrast(Color.alphaBlend(unfilled, around), around), _seen);
+        }
+        expect(_contrast(unfilled, filled), _seen);
+        // The steps still to come are dots on it.
+        final (_, step) = dots.firstWhere((dot) => dot.$1.dx > rest.left + 24);
+        expect(_contrast(Color.alphaBlend(step, unfilled), unfilled), _seen);
+      });
+
       testWidgets('$name: a chip that can\'t be picked has the fainter edge',
           (tester) async {
         await show(

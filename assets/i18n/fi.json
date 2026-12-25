@@ -64,6 +64,10 @@
   "home.parSingle": "Par {duration}s",
   "home.parRepeated": "Par {duration}s × {count}",
   "home.stage": "Stage {duration}s",
+  "setup.title": "Ajanoton asetukset",
+  "setup.playlistPlaying": "Soittolista on käynnissä",
+  "setup.openHint": "Avaa ajanoton asetukset",
+  "setup.drillHint": "Avaa tallennetut harjoitteet",
 
   "history.title": "Historia",
   "history.exportAll": "Vie kaikki CSV-tiedostoon",
