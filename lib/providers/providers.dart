@@ -13,6 +13,7 @@ import '../services/database_service.dart';
 import '../services/mic_access_service.dart';
 import '../services/record_pcm_source.dart';
 import '../services/settings_service.dart';
+import '../services/share_sheet.dart';
 import '../services/shot_detector.dart';
 import '../services/timer_ports.dart';
 import '../services/volume_service.dart';
@@ -68,8 +69,8 @@ typedef ShareText = Future<void> Function(
 
 /// A port like the timer's, so a test can see what would have been shared.
 final shareTextProvider = Provider<ShareText>(
-  (ref) => (text, {subject, origin}) =>
-      Share.share(text, subject: subject, sharePositionOrigin: origin),
+  (ref) => (text, {subject, origin}) => oneShareSheet(
+      () => Share.share(text, subject: subject, sharePositionOrigin: origin)),
 );
 
 final shotDetectorProvider = Provider<ShotDetector>((ref) {

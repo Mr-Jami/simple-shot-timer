@@ -10,11 +10,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/timer_string.dart';
+import 'share_sheet.dart';
 
 class ExportService {
   Future<File> writeStringCsv(TimerString s) async {
     final dir = await getTemporaryDirectory();
-    final filename = 'string_${s.id ?? 'draft'}_${s.createdAt.millisecondsSinceEpoch}.csv';
+    final filename =
+        'string_${s.id ?? 'draft'}_${s.createdAt.millisecondsSinceEpoch}.csv';
     final file = File(p.join(dir.path, filename));
     final buffer = StringBuffer()
       ..writeln('shot,cycle,time_s,split_s,manual')
@@ -89,8 +91,8 @@ class ExportService {
   Future<void> deleteExports({Directory? tempDir}) async {
     final root = tempDir ?? await getTemporaryDirectory();
     for (final dir in [root, Directory(p.join(root.path, 'share_plus'))]) {
-      await _delete(dir, (name) =>
-          _exportName.hasMatch(name) || _videoName.hasMatch(name));
+      await _delete(dir,
+          (name) => _exportName.hasMatch(name) || _videoName.hasMatch(name));
     }
   }
 
@@ -113,8 +115,8 @@ class ExportService {
 
   Future<void> share(File file,
       {String? subject, required Rect sharePositionOrigin}) async {
-    await Share.shareXFiles([XFile(file.path)],
-        subject: subject, sharePositionOrigin: sharePositionOrigin);
+    await oneShareSheet(() => Share.shareXFiles([XFile(file.path)],
+        subject: subject, sharePositionOrigin: sharePositionOrigin));
   }
 
   String _csv(String? s) {
