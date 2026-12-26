@@ -343,6 +343,54 @@ void main() {
       });
     });
 
+    for (final onScreen in [false, true]) {
+      test(
+          'a beep heard ${onScreen ? 'after' : 'before'} its round is on '
+          'screen corrects the shots of that round, and no earlier one', () {
+        fakeAsync((async) {
+          final h = TimerHarness(prefs);
+          h.settings(
+            (s) => instant(300)(s).copyWith(
+              drillMode: DrillMode.par,
+              parDurationMs: 1000,
+              parRepeatCount: 2,
+              parIntervalMs: 0,
+            ),
+            async,
+          );
+          final real = Stopwatch()..start();
+          h.startRun(async);
+          h.source.hearBeep(300);
+          h.source.fire(900);
+          async.flushMicrotasks();
+          expect(h.state.shots.single.timeMs, 600);
+
+          async.elapse(const Duration(milliseconds: 1000));
+          expect(h.beeps.parBeeps, 1);
+          // It sounds 200 ms after it was asked for. Until it is heard, a
+          // shot counts from the request.
+          final beepMs = real.elapsedMilliseconds + 200;
+          h.source.fire(beepMs + 500);
+          async.flushMicrotasks();
+          expect(h.state.shots.last.timeMs, greaterThanOrEqualTo(700));
+
+          if (onScreen) async.elapse(const Duration(milliseconds: 300));
+          expect(h.state.currentParIndex, onScreen ? 2 : 1);
+          h.source.hearBeep(beepMs);
+          async.flushMicrotasks();
+
+          h.stopRun(async);
+          expect(
+            [
+              for (final s in h.store.strings.single.shots)
+                (s.cycleIndex, s.timeMs),
+            ],
+            [(1, 600), (2, 500)],
+          );
+        });
+      });
+    }
+
     test('with no rest a round shows its own shots, and its own number', () {
       fakeAsync((async) {
         final h = TimerHarness(prefs);
