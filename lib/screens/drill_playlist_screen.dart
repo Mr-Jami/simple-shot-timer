@@ -241,10 +241,9 @@ class _NotesSection extends StatelessWidget {
   }
 }
 
-/// One drill of the playlist: its place, name and summary, a button that
-/// takes it out and the handle that moves it. Holding the row moves it as
-/// well (issue #108); the handle does so without the wait, and shows that
-/// the drills can be moved.
+/// One drill of the playlist: its place, name and summary, and the button
+/// that takes it out. Holding the row moves it, as in the lists of the
+/// Drills tab (issue #128).
 class _EntryRow extends StatelessWidget {
   const _EntryRow({
     super.key,
@@ -265,9 +264,7 @@ class _EntryRow extends StatelessWidget {
     final drill = this.drill;
     return HoldToMoveRow(
       index: index,
-      handle: true,
       child: ListTile(
-        contentPadding: const EdgeInsetsDirectional.only(start: 16),
         leading: SizedBox(
           width: 24,
           child: Text(
