@@ -33,20 +33,13 @@ class TimerNotifier extends Notifier<TimerState> {
   StreamSubscription<int>? _beepOnsetSub;
   Timer? _onsetTimeoutTimer;
 
-  /// Master-clock `t=0` for the current cycle. Shot timestamps are measured
-  /// from here, so each par cycle reads from 0. Initially provisional (set to
-  /// the beep-playback request time plus the manual offset); once the detector
-  /// reports the *audible* beep onset it is rebased onto that, correcting for
-  /// audio output latency (issue #18).
-  int _cycleStartClockMs = 0;
+  /// The cycle under way: shots are measured in it. For non-par and
+  /// single-cycle runs it stays the first throughout.
+  _Cycle _cycle = _Cycle(number: 1, beepRequestedMs: 0, startMs: 0);
 
-  /// The running time on screen. It follows the measured time without the
-  /// step back that the rebase above would give it (issue #133).
-  final ShownTime _shown = ShownTime();
-
-  /// Clock time at which the current cycle's beep playback was requested — the
-  /// reference the measured onset latency is computed against.
-  int _pendingBeepRequestedMs = 0;
+  /// The cycle on screen: [_cycle], or the one before it until the beep that
+  /// separates the two is due.
+  late _Cycle _shownCycle = _cycle;
 
   /// Whether we're still waiting for the audible onset of the current cycle's
   /// beep. Guards against acting on a stale/duplicate onset event.
@@ -59,10 +52,6 @@ class TimerNotifier extends Notifier<TimerState> {
   /// How long to wait for an onset before giving up for this cycle and keeping
   /// the provisional (request-time + manual offset) base.
   static const int _onsetTimeoutMs = 900;
-
-  /// Currently-active par cycle (1..N). For non-par/single-cycle runs this
-  /// stays at 1 throughout.
-  int _currentCycle = 1;
 
   AppSettings _snapshot = const AppSettings();
   DrillMode _runMode = DrillMode.standard;
@@ -347,8 +336,8 @@ class TimerNotifier extends Notifier<TimerState> {
     }
     // Read before the mic is let go: that takes a moment, and the clock
     // runs on until it is done.
-    _stopCycle = _currentCycle;
-    _stopMs = math.max(0, _clock.elapsedMilliseconds - _cycleStartClockMs);
+    _stopCycle = _cycle.number;
+    _stopMs = math.max(0, _clock.elapsedMilliseconds - _cycle.startMs);
     await _teardownRun(keepAlive: byItself);
 
     final shots = List<Shot>.from(state.shots);
@@ -458,9 +447,9 @@ class TimerNotifier extends Notifier<TimerState> {
     if (state.phase != TimerPhase.running) return;
     final shot = Shot(
       index: state.shots.length,
-      timeMs: math.max(0, _clock.elapsedMilliseconds - _cycleStartClockMs),
+      timeMs: math.max(0, _clock.elapsedMilliseconds - _cycle.startMs),
       manual: true,
-      cycleIndex: _currentCycle,
+      cycleIndex: _cycle.number,
     );
     state = state.copyWith(shots: [...state.shots, shot]);
   }
@@ -660,8 +649,8 @@ class TimerNotifier extends Notifier<TimerState> {
     state = state.copyWith(beepInaudible: true);
   }
 
-  /// Marks the start of a new par cycle: resets the per-cycle clock + state
-  /// so shot timestamps read from 0 and the time on screen starts at 0.
+  /// Marks the start of a new par cycle: shot timestamps read from 0 again,
+  /// and so does the time on screen.
   ///
   /// The base starts *provisional* — anchored to the playback request time plus
   /// the manual offset — and is rebased onto the audible beep by [_onBeepOnset]
@@ -673,17 +662,33 @@ class TimerNotifier extends Notifier<TimerState> {
   /// user's own word on that delay, for output the microphone cannot hear
   /// (Bluetooth): the beep is then expected where the base already stands,
   /// and the time counts from there with no further wait.
-  void _beginCycle(int cycle) {
-    _currentCycle = cycle;
-    _pendingBeepRequestedMs = _clock.elapsedMilliseconds;
+  ///
+  /// Until the beep is due the cycle before stays on screen and goes on
+  /// counting. The first cycle has none before it and is shown at once.
+  void _beginCycle(int number) {
+    final requestedMs = _clock.elapsedMilliseconds;
     final offsetMs = _snapshot.audioLatencyOffsetMs;
-    _cycleStartClockMs = _pendingBeepRequestedMs + offsetMs;
-    _shown.begin(lagMs: offsetMs > 0 ? 0 : _latencyEstimateMs);
-    _armOnsetDetection();
-    state = state.copyWith(
-      elapsedMs: 0,
-      currentParIndex: cycle,
+    final cycle = _cycle = _Cycle(
+      number: number,
+      beepRequestedMs: requestedMs,
+      startMs: requestedMs + offsetMs,
     );
+    cycle.shown.begin(lagMs: offsetMs > 0 ? 0 : _latencyEstimateMs);
+    _armOnsetDetection();
+    if (number == 1) {
+      _show(cycle);
+    } else {
+      _signalTimers.add(Timer(
+        Duration(milliseconds: offsetMs > 0 ? offsetMs : _latencyEstimateMs),
+        () => _show(cycle),
+      ));
+    }
+  }
+
+  /// Puts [cycle] on screen: its number, its shots and its time.
+  void _show(_Cycle cycle) {
+    _shownCycle = cycle;
+    state = state.copyWith(elapsedMs: 0, currentParIndex: cycle.number);
   }
 
   /// Arms acoustic beep-onset detection for the cycle just started, with a
@@ -709,7 +714,8 @@ class TimerNotifier extends Notifier<TimerState> {
   void _endOnsetWait({int movedByMs = 0}) {
     _awaitingOnset = false;
     _onsetTimeoutTimer?.cancel();
-    _shown.settle(nowMs: _clock.elapsedMilliseconds, movedByMs: movedByMs);
+    _cycle.shown
+        .settle(nowMs: _clock.elapsedMilliseconds, movedByMs: movedByMs);
   }
 
   /// Rebases the current cycle's `t=0` onto the moment the beep became audible.
@@ -719,7 +725,7 @@ class TimerNotifier extends Notifier<TimerState> {
   void _onBeepOnset(int onsetMs) {
     if (!_awaitingOnset) return;
     final result = calibrateBase(
-      requestMs: _pendingBeepRequestedMs,
+      requestMs: _cycle.beepRequestedMs,
       onsetMs: onsetMs,
       manualOffsetMs: _snapshot.audioLatencyOffsetMs,
       maxPlausibleLatencyMs: _maxPlausibleLatencyMs,
@@ -731,13 +737,13 @@ class TimerNotifier extends Notifier<TimerState> {
 
     _latencyEstimateMs = blendLatency(_latencyEstimateMs, result.latencyMs);
 
-    final delta = result.newBaseMs - _cycleStartClockMs;
-    _cycleStartClockMs = result.newBaseMs;
+    final delta = result.newBaseMs - _cycle.startMs;
+    _cycle.startMs = result.newBaseMs;
     _endOnsetWait(movedByMs: delta);
     if (delta == 0) return;
     final adjusted = [
       for (final s in state.shots)
-        if (s.cycleIndex == _currentCycle)
+        if (s.cycleIndex == _cycle.number)
           s.copyWith(timeMs: math.max(0, s.timeMs - delta))
         else
           s,
@@ -788,7 +794,6 @@ class TimerNotifier extends Notifier<TimerState> {
             event.cycle < totalCycles) {
           _beginCycle(event.cycle + 1);
         }
-        state = state.copyWith(currentParIndex: event.cycle);
         if (event.kind == ParBeepKind.start) {
           _playStartBeep();
         } else {
@@ -826,26 +831,22 @@ class TimerNotifier extends Notifier<TimerState> {
         // Nothing counts before the start beep: there is no cycle yet
         // whose time could be shown, and the countdown only needs the mic
         // level.
-        elapsedMs: state.phase == TimerPhase.running ? _shownMs() : null,
+        elapsedMs: state.phase == TimerPhase.running
+            ? _shownCycle.shownMsAt(_clock.elapsedMilliseconds)
+            : null,
         micLevel: detector.lastPeak,
       );
     });
   }
 
-  /// The time to show right now for the cycle under way.
-  int _shownMs() {
-    final nowMs = _clock.elapsedMilliseconds;
-    return _shown.at(nowMs: nowMs, measuredMs: nowMs - _cycleStartClockMs);
-  }
-
   void _onDetection(int clockMs) {
     if (state.phase != TimerPhase.running) return;
-    final shotMs = clockMs - _cycleStartClockMs;
+    final shotMs = clockMs - _cycle.startMs;
     if (shotMs < 0) return;
     final shot = Shot(
       index: state.shots.length,
       timeMs: shotMs,
-      cycleIndex: _currentCycle,
+      cycleIndex: _cycle.number,
     );
     state = state.copyWith(shots: [...state.shots, shot]);
   }
@@ -931,6 +932,36 @@ class TimerNotifier extends Notifier<TimerState> {
     env.setForeground(false).catchError((_) {});
     ref.read(shotSourceProvider).stop().catchError((_) {});
   }
+}
+
+/// One par cycle, or the whole of a run without any, from its beep on. All
+/// times are of the run's clock.
+class _Cycle {
+  _Cycle({
+    required this.number,
+    required this.beepRequestedMs,
+    required this.startMs,
+  });
+
+  /// 1..N.
+  final int number;
+
+  /// When the playback of its beep was requested: the reference the measured
+  /// onset latency is computed against.
+  final int beepRequestedMs;
+
+  /// Its `t=0`. Shot timestamps are measured from here, so each cycle reads
+  /// from 0. Initially provisional (the request plus the manual offset); once
+  /// the detector reports the *audible* beep onset it is rebased onto that,
+  /// correcting for audio output latency (issue #18).
+  int startMs;
+
+  /// Its time on screen. It follows the measured time without the step back
+  /// that the rebase of [startMs] would give it (issue #133).
+  final ShownTime shown = ShownTime();
+
+  int shownMsAt(int nowMs) =>
+      shown.at(nowMs: nowMs, measuredMs: nowMs - startMs);
 }
 
 final timerProvider = NotifierProvider<TimerNotifier, TimerState>(

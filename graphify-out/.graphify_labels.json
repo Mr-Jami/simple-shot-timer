@@ -278,7 +278,16 @@
   "276": ".reply",
   "277": "mic_level_meter.dart",
   "278": "BuildContext",
+  "279": "load_failed.dart",
   "280": "CustomPainter",
   "281": "stringStoreProvider",
-  "289": "settings_slider_test.dart"
+  "282": "dart:async",
+  "283": "Directory",
+  "284": "sensitivity_selector.dart",
+  "285": "VideoSession",
+  "286": "screen_wake_provider.dart",
+  "287": "mic_access_service.dart",
+  "288": "VideoImportController",
+  "289": "settings_slider_test.dart",
+  "290": "SettingsService"
 }

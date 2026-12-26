@@ -41,6 +41,10 @@ class TimerState {
   /// measured and never read from here.
   final int elapsedMs;
   final List<Shot> shots;
+
+  /// The par cycle on screen, 1..N (1 throughout for a run without cycles),
+  /// or 0 before the start beep. A new cycle is on screen from the moment
+  /// its beep is due.
   final int currentParIndex;
   final double micLevel;
 

@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -29,6 +31,7 @@ import '../widgets/notice_panel.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/playlist_bar.dart';
 import '../widgets/round_action_button.dart';
+import '../widgets/run_header.dart';
 import '../widgets/setup_chips.dart';
 import '../widgets/shot_time_dialog.dart';
 import 'mic_flows.dart';
@@ -284,6 +287,8 @@ class _TimerArea extends ConsumerWidget {
               TimerPhase.running => _RunningView(
                   state: state,
                   settings: settings,
+                  // The bar of a playlist names its drill already.
+                  drillName: p == null ? activeDrillName : null,
                   compact: compact,
                 ),
               TimerPhase.finished => _FinishedView(
@@ -340,9 +345,11 @@ class _TopSlot extends StatelessWidget {
   final Widget child;
   final bool compact;
 
+  static const double height = 104;
+
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-        constraints: BoxConstraints(minHeight: compact ? 0 : 104),
+        constraints: BoxConstraints(minHeight: compact ? 0 : height),
         child: Align(alignment: Alignment.topCenter, child: child),
       );
 }
@@ -611,6 +618,7 @@ class _BreakView extends StatelessWidget {
           child: Center(
             child: _Fit(
               child: BigTimeDisplay(
+                fontSize: 96,
                 timeMs: (playlist.breakRemaining ?? 0) * 1000,
                 label: context.tr('playlists.breakLabel'),
                 format: formatMinutes,
@@ -638,69 +646,77 @@ class _RunningView extends StatelessWidget {
   const _RunningView({
     required this.state,
     required this.settings,
+    required this.drillName,
     required this.compact,
   });
   final TimerState state;
   final AppSettings settings;
+  final String? drillName;
   final bool compact;
+
+  /// The most the header gets of a view [height] high. With large text it
+  /// needs more, and shrinks: the room is for the time.
+  double _headerRoom(double height) =>
+      compact ? 48 : math.max(_TopSlot.height, height / 4);
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     // Show per-cycle data so the time + stats restart from zero at each par
     // beep — the user wants to see "this cycle's results", not a running
     // tally across cycles.
     final last = state.currentCycleLastShot;
     final displayMs = last?.timeMs ?? state.elapsedMs;
-    final showCycleBanner = settings.drillMode == DrillMode.par &&
-        settings.parRepeatCount > 1;
-    return Column(
-      children: [
-        _TopSlot(
-          compact: compact,
-          child: showCycleBanner
-              ? Text(
-                  context.tr('home.cycleOf', args: {
-                    'current': state.currentParIndex,
-                    'total': settings.parRepeatCount,
-                  }),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    letterSpacing: 2,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-        Expanded(
-          child: Center(
-            child: _Fit(
-              child: BigTimeDisplay(
-                timeMs: displayMs,
-                label: last == null
-                    ? context.tr('home.time')
-                    : context.tr('home.last'),
-                pulseKey: state.shotCount,
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        children: [
+          _TopSlot(
+            compact: compact,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: _headerRoom(box.maxHeight),
+              ),
+              child: _Fit(
+                child: RunHeader(
+                  config: DrillConfig.fromSettings(settings),
+                  elapsedMs: state.elapsedMs,
+                  cycle: state.currentParIndex,
+                  drillName: drillName,
+                  compact: compact,
+                ),
               ),
             ),
           ),
-        ),
-        _RunFooter(
-          notice: state.beepInaudible ? const _InaudibleNotice() : null,
-          stats: _StatsRow(
-            shotCount: state.currentCycleShotCount,
-            firstShotMs: state.currentCycleFirstShotMs,
-            splitMs: state.currentCycleLastSplitMs,
-          ),
-          line: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: MicLevelMeter(
-              level: state.micLevel,
-              threshold: settings.detectionThreshold,
-              compact: true,
+          Expanded(
+            child: Center(
+              child: _Fit(
+                child: BigTimeDisplay(
+                  timeMs: displayMs,
+                  label: last == null
+                      ? context.tr('home.time')
+                      : context.tr('home.last'),
+                  pulseKey: state.shotCount,
+                ),
+              ),
             ),
           ),
-        ),
-      ],
+          _RunFooter(
+            notice: state.beepInaudible ? const _InaudibleNotice() : null,
+            stats: _StatsRow(
+              shotCount: state.currentCycleShotCount,
+              firstShotMs: state.currentCycleFirstShotMs,
+              splitMs: state.currentCycleLastSplitMs,
+            ),
+            line: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: MicLevelMeter(
+                level: state.micLevel,
+                threshold: settings.detectionThreshold,
+                compact: true,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

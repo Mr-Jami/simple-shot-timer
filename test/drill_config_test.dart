@@ -294,4 +294,38 @@ void main() {
       expect(c.stageDurationMs, DrillConfig.defaults.stageDurationMs);
     });
   });
+
+  group('DrillConfig.beepMs', () {
+    int? beepMs(AppSettings s) => DrillConfig.fromSettings(s).beepMs;
+
+    test('is the par time, whatever follows it', () {
+      const par = AppSettings(drillMode: DrillMode.par, parDurationMs: 1500);
+      expect(beepMs(par), 1500);
+      for (final restMs in [0, 4000]) {
+        final repeated = DrillConfig.fromSettings(
+          par.copyWith(parRepeatCount: 3, parIntervalMs: restMs),
+        );
+        expect(repeated.beepMs, 1500);
+        expect(repeated.lastBeepMs, 4500 + 2 * restMs);
+      }
+    });
+
+    test('is the stage time', () {
+      expect(
+        beepMs(const AppSettings(
+          drillMode: DrillMode.stage,
+          stageDurationMs: 90000,
+        )),
+        90000,
+      );
+    });
+
+    test('is null where nothing beeps after the start', () {
+      expect(beepMs(const AppSettings()), isNull);
+      expect(
+        beepMs(const AppSettings(drillMode: DrillMode.par, parDurationMs: 0)),
+        isNull,
+      );
+    });
+  });
 }
