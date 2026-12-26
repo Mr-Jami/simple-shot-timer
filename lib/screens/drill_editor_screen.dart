@@ -23,10 +23,10 @@ typedef DrillDraft = ({String name, DrillConfig config});
 /// drill and a saved one are edited on the same page.
 ///
 /// The page works on a draft and stores nothing. Save closes it with the
-/// draft, for whoever opened it to store; closing it any other way hands
-/// back nothing, and asks first if something was changed. The settings are
-/// read by nobody here and written by nobody, so the timer runs what it ran
-/// before.
+/// draft, for whoever opened it to store, unless [confirmSave] says no;
+/// closing it any other way hands back nothing, and asks first if something
+/// was changed. The settings are read by nobody here and written by nobody,
+/// so the timer runs what it ran before.
 class DrillEditorScreen extends StatefulWidget {
   const DrillEditorScreen({
     super.key,
@@ -34,6 +34,7 @@ class DrillEditorScreen extends StatefulWidget {
     this.initialName = '',
     required this.initialConfig,
     required this.nameTaken,
+    this.confirmSave,
     this.currentSettings,
     this.standardAllowed = true,
   });
@@ -51,6 +52,12 @@ class DrillEditorScreen extends StatefulWidget {
   /// stored. Asked as the name is typed and once more at Save: a drill
   /// someone shared can be added while this page is open.
   final bool Function(String name) nameTaken;
+
+  /// Asked at Save about the drill that is about to be handed back, while
+  /// the page is still open: the place for a question to the user. False
+  /// leaves the page open, with the draft as it is. Null for nothing to ask.
+  final Future<bool> Function(BuildContext context, DrillConfig config)?
+      confirmSave;
 
   /// The drill the settings hold, for a saved drill that is being edited:
   /// the page then offers to take its values over. Null for a new drill,
@@ -99,7 +106,11 @@ class _DrillEditorScreenState extends State<DrillEditorScreen> {
   void _change(DrillConfigChange change) =>
       setState(() => _config = change(_config));
 
-  void _save() {
+  Future<void> _save() async {
+    final confirmSave = widget.confirmSave;
+    if (_canSave && confirmSave != null) {
+      if (!await confirmSave(context, _config) || !mounted) return;
+    }
     // Asked again: the name can have been taken since the last key. If it
     // was, the page is built once more, so that it says so under the name.
     if (!_canSave) {
