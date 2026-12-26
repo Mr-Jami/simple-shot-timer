@@ -84,6 +84,19 @@ void main() {
       tester.getCenter(find.text(lower)).dy -
       tester.getCenter(find.text(upper)).dy;
 
+  /// The actions that the row of [name] brings for a screen reader.
+  Set<String> moves(WidgetTester tester, String name) => {
+        for (final id in tester
+                .getSemantics(find.ancestor(
+                  of: find.text(name),
+                  matching: find.byType(HoldToMoveRow),
+                ))
+                .getSemanticsData()
+                .customSemanticsActionIds ??
+            const <int>[])
+          CustomSemanticsAction.getAction(id)!.label!,
+      };
+
   /// Pumps the Drills tab over four saved drills (two par drills, a stage
   /// drill and a standard one) and [playlists].
   Future<ProviderContainer> pumpDrillsTab(
@@ -184,16 +197,13 @@ void main() {
         container.read(drillPlaylistsProvider).single.drillIds;
     expect(stored(), [1, 2, 4, 1]);
 
-    // Drag the first drill below the second by its handle.
-    final handles = find.byIcon(Icons.drag_handle);
-    final rowHeight =
-        tester.getCenter(handles.at(1)).dy - tester.getCenter(handles.at(0)).dy;
-    await tester.timedDrag(
-      handles.first,
-      Offset(0, rowHeight * 1.2),
-      const Duration(milliseconds: 400),
+    // Hold the first drill and move it below the second.
+    final row = rowHeight(tester, 'Long stage', 'Dot drill');
+    await holdAndMove(
+      tester,
+      find.text('Bill Drill').first,
+      Offset(0, row * 1.2),
     );
-    await tester.pumpAndSettle();
     expect(stored(), [2, 1, 4, 1]);
 
     // Take the last Bill Drill out again, and switch auto-play off.
@@ -369,23 +379,12 @@ void main() {
 
     // For a screen reader each row brings the actions that move it.
     final semantics = tester.ensureSemantics();
-    Set<String> moves(String name) => {
-          for (final id in tester
-                  .getSemantics(find.ancestor(
-                    of: find.text(name),
-                    matching: find.byType(HoldToMoveRow),
-                  ))
-                  .getSemanticsData()
-                  .customSemanticsActionIds ??
-              const <int>[])
-            CustomSemanticsAction.getAction(id)!.label!,
-        };
-    expect(moves('Long stage'), {'Move down', 'Move to the end'});
+    expect(moves(tester, 'Long stage'), {'Move down', 'Move to the end'});
     expect(
-      moves('Free fire'),
+      moves(tester, 'Free fire'),
       {'Move to the start', 'Move up', 'Move down', 'Move to the end'},
     );
-    expect(moves('Dot drill'), {'Move to the start', 'Move up'});
+    expect(moves(tester, 'Dot drill'), {'Move to the start', 'Move up'});
     semantics.dispose();
 
     // A hold that starts on a row's menu button moves the row as well,
@@ -462,8 +461,8 @@ void main() {
   });
 
   testWidgets(
-      'on its page a drill moves when its row is held, and at once by its '
-      'handle (#108)', (tester) async {
+      'on its page a drill moves when its row is held, and only then: the '
+      'remove button is all there is at its end (#108, #128)', (tester) async {
     final container = await pumpDrillsTab(tester, playlists: const [
       DrillPlaylist(id: 1, name: 'Warm-up', drillIds: [1, 2, 4]),
     ]);
@@ -487,20 +486,32 @@ void main() {
     );
     expect(stored(), [2, 4, 1]);
 
-    // The handle needs no hold.
+    // No handle beside it, and a swipe that starts there is no hold: the
+    // drill is neither moved nor removed.
+    expect(find.byIcon(Icons.drag_handle), findsNothing);
     await tester.timedDrag(
-      find.byIcon(Icons.drag_handle).first,
+      find.byTooltip('Remove from playlist').first,
       Offset(0, row * 1.2),
       const Duration(milliseconds: 400),
     );
     await tester.pumpAndSettle();
-    expect(stored(), [4, 2, 1]);
-    expect(haptics, hasLength(3));
+    expect(stored(), [2, 4, 1]);
+    expect(haptics, hasLength(2));
+
+    // A screen reader moves the drills with the actions of their rows.
+    final semantics = tester.ensureSemantics();
+    expect(moves(tester, 'Long stage'), {'Move down', 'Move to the end'});
+    expect(
+      moves(tester, 'Dot drill'),
+      {'Move to the start', 'Move up', 'Move down', 'Move to the end'},
+    );
+    expect(moves(tester, 'Bill Drill'), {'Move to the start', 'Move up'});
+    semantics.dispose();
 
     // A tap on the remove button removes.
     await tester.tap(find.byTooltip('Remove from playlist').first);
     await tester.pumpAndSettle();
-    expect(stored(), [2, 1]);
+    expect(stored(), [4, 1]);
   });
 
   testWidgets(

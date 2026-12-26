@@ -82,54 +82,30 @@ class HoldToMoveList extends StatelessWidget {
 /// One row of a [HoldToMoveList], with the line that parts it from the
 /// next. Holding [child] moves the row, wherever on it the hold starts.
 class HoldToMoveRow extends StatelessWidget {
-  const HoldToMoveRow({
-    super.key,
-    required this.index,
-    required this.child,
-    this.handle = false,
-  });
+  const HoldToMoveRow({super.key, required this.index, required this.child});
 
   /// The row's place in the list.
   final int index;
 
   final Widget child;
 
-  /// Whether the row ends in a handle that moves it without the wait. The
-  /// handle is also what shows that the rows can be moved, for a list that
-  /// has nothing else to say so.
-  final bool handle;
-
   @override
   Widget build(BuildContext context) {
-    // A button's tooltip waits for a hold as well, and would take it from
-    // the row. Inside a row the tooltips give that up; they keep naming
-    // their buttons to a screen reader and under a mouse.
-    final held = TooltipTheme(
-      data: TooltipTheme.of(context).copyWith(
-        triggerMode: TooltipTriggerMode.manual,
-      ),
-      child: ReorderableDelayedDragStartListener(index: index, child: child),
-    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (handle)
-          Row(
-            children: [
-              Expanded(child: held),
-              // Beside what is held, not inside it: there both would
-              // answer the same touch, each with a drag of its own.
-              ReorderableDragStartListener(
-                index: index,
-                child: const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Icon(Icons.drag_handle),
-                ),
-              ),
-            ],
-          )
-        else
-          held,
+        // A button's tooltip waits for a hold as well, and would take it
+        // from the row. Inside a row the tooltips give that up; they keep
+        // naming their buttons to a screen reader and under a mouse.
+        TooltipTheme(
+          data: TooltipTheme.of(context).copyWith(
+            triggerMode: TooltipTriggerMode.manual,
+          ),
+          child: ReorderableDelayedDragStartListener(
+            index: index,
+            child: child,
+          ),
+        ),
         const Divider(height: 1),
       ],
     );
