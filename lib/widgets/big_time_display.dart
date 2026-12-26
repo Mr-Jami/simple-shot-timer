@@ -11,12 +11,17 @@ import '../utils/time_format.dart';
 /// passes the shot count) plays a 120 ms scale tick so a detected shot is
 /// visible without a list: the number itself acknowledges it. [format]
 /// writes the time, as seconds with hundredths unless told otherwise.
+///
+/// It is read from arm's length (issue #127), so it is as large as
+/// [fontSize] and the width allow. A time below 10 seconds has the size of
+/// one with two digits before the point, so that the number does not shrink
+/// when it passes 10 seconds.
 class BigTimeDisplay extends StatefulWidget {
   const BigTimeDisplay({
     super.key,
     required this.timeMs,
     this.label,
-    this.fontSize = 96,
+    this.fontSize = 144,
     this.pulseKey,
     this.format = formatSeconds,
   });
@@ -66,9 +71,24 @@ class _BigTimeDisplayState extends State<BigTimeDisplay>
     super.dispose();
   }
 
+  /// Up to this time the number keeps its size.
+  static const int _steadyToMs = 99990;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    Widget number(int timeMs) => Text(
+          widget.format(timeMs),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: widget.fontSize,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            fontWeight: FontWeight.w700,
+            letterSpacing: -widget.fontSize * 0.02,
+            color: theme.colorScheme.primary,
+            height: 1.0,
+          ),
+        );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -82,16 +102,20 @@ class _BigTimeDisplayState extends State<BigTimeDisplay>
           ),
         ScaleTransition(
           scale: _scale,
-          child: Text(
-            widget.format(widget.timeMs),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: widget.fontSize,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              fontWeight: FontWeight.w700,
-              letterSpacing: -widget.fontSize * 0.02,
-              color: theme.colorScheme.primary,
-              height: 1.0,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Visibility(
+                  visible: false,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: number(_steadyToMs),
+                ),
+                number(widget.timeMs),
+              ],
             ),
           ),
         ),

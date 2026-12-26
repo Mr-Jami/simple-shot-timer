@@ -20,6 +20,10 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   start delay and the par or stage time. Tap one of them to change it, before
   a string or right on its result. The name of a saved drill next to them
   opens the Drills tab. While a playlist is playing it decides the setup.
+- **While a string runs** — The time is as large as the screen is wide, on
+  the result too. Above it stand the saved drill, its par or stage time and
+  a line that fills until that beep; with several par cycles also which one
+  is running.
 - **Saved drills** — Make a drill on the Drills tab: **New drill** opens
   an editor for its name, mode, start delay, par/stage timing and
   detection sensitivity. It starts from the current settings and leaves

@@ -228,16 +228,227 @@ void main() {
         wait(500);
         expect(shownAfterTick(h, async), greaterThan(0));
 
-        // The start beep of the second round, 1.5 s into the run.
+        // The start beep of the second round, 1.5 s into the run, and the
+        // 400 ms the speaker takes.
         async.elapse(const Duration(milliseconds: 1500));
         expect(h.beeps.startBeeps, 2);
+        async.elapse(const Duration(milliseconds: 400));
         expect(h.state.currentParIndex, 2);
         expect(h.state.elapsedMs, 0);
 
         wait(100);
-        expect(shownAfterTick(h, async), 0, reason: 'its beep is not due yet');
+        expect(shownAfterTick(h, async), 0,
+            reason: 'its beep is not due yet by the clock');
         wait(450);
         expect(shownAfterTick(h, async), greaterThan(0));
+      });
+    });
+
+    for (final (rest, beeps) in [(0, 'par'), (500, 'start')]) {
+      test(
+          'with a rest of $rest ms a round and its time stay on screen until '
+          'the next $beeps beep is due, together with the flash', () {
+        fakeAsync((async) {
+          final h = TimerHarness(prefs);
+          h.settings(
+            (s) => instant(300)(s).copyWith(
+              drillMode: DrillMode.par,
+              parDurationMs: 1000,
+              parRepeatCount: 3,
+              parIntervalMs: rest,
+            ),
+            async,
+          );
+          h.press(h.timer.start, async);
+          wait(400);
+          expect(shownAfterTick(h, async), greaterThan(0));
+
+          // 60 ms of the run have passed: START, and the tick above.
+          async.elapse(Duration(milliseconds: 1000 + rest - 60 + 10));
+          expect(h.beeps.startBeeps + h.beeps.parBeeps, rest == 0 ? 2 : 3,
+              reason: 'the beep of the second round is asked for');
+          final flashes = h.flashTick;
+          final before = h.state.elapsedMs;
+          expect(before, greaterThan(0));
+
+          async.elapse(const Duration(milliseconds: 280));
+          expect(h.state.currentParIndex, 1);
+          expect(h.state.elapsedMs, greaterThanOrEqualTo(before));
+          expect(h.flashTick, flashes);
+
+          async.elapse(const Duration(milliseconds: 20));
+          expect(h.state.currentParIndex, 2);
+          expect(h.state.elapsedMs, 0);
+          expect(h.flashTick, flashes + 1);
+        });
+      });
+    }
+
+    test('with a Beep latency offset the next round waits for that instead',
+        () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(
+          (s) => instant(100)(s).copyWith(
+            audioLatencyOffsetMs: 400,
+            drillMode: DrillMode.par,
+            parDurationMs: 1000,
+            parRepeatCount: 2,
+            parIntervalMs: 0,
+          ),
+          async,
+        );
+        h.startRun(async);
+        async.elapse(const Duration(milliseconds: 1000 + 380));
+        expect(h.state.currentParIndex, 1);
+        async.elapse(const Duration(milliseconds: 20));
+        expect(h.state.currentParIndex, 2);
+      });
+    });
+
+    test(
+        'a beep heard before its round is on screen sets that round right, '
+        'and leaves the time on screen alone', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(
+          (s) => instant(300)(s).copyWith(
+            drillMode: DrillMode.par,
+            parDurationMs: 1000,
+            parRepeatCount: 2,
+            parIntervalMs: 0,
+          ),
+          async,
+        );
+        final real = Stopwatch()..start();
+        h.startRun(async);
+        wait(500);
+        final before = shownAfterTick(h, async);
+        expect(before, greaterThanOrEqualTo(150));
+
+        async.elapse(const Duration(milliseconds: 1000 - 60 + 5));
+        expect(h.beeps.parBeeps, 1);
+        // It sounded 200 ms after it was asked for, just now.
+        final beepMs = real.elapsedMilliseconds + 200;
+        h.source.hearBeep(beepMs);
+        h.source.fire(beepMs + 500);
+        async.flushMicrotasks();
+        expect(h.state.shots.single.timeMs, 500);
+        expect(h.state.shots.single.cycleIndex, 2);
+
+        expect(shownAfterTick(h, async), greaterThanOrEqualTo(before));
+        expect(h.state.currentParIndex, 1);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(h.state.currentParIndex, 2);
+      });
+    });
+
+    for (final onScreen in [false, true]) {
+      test(
+          'a beep heard ${onScreen ? 'after' : 'before'} its round is on '
+          'screen corrects the shots of that round, and no earlier one', () {
+        fakeAsync((async) {
+          final h = TimerHarness(prefs);
+          h.settings(
+            (s) => instant(300)(s).copyWith(
+              drillMode: DrillMode.par,
+              parDurationMs: 1000,
+              parRepeatCount: 2,
+              parIntervalMs: 0,
+            ),
+            async,
+          );
+          final real = Stopwatch()..start();
+          h.startRun(async);
+          h.source.hearBeep(300);
+          h.source.fire(900);
+          async.flushMicrotasks();
+          expect(h.state.shots.single.timeMs, 600);
+
+          async.elapse(const Duration(milliseconds: 1000));
+          expect(h.beeps.parBeeps, 1);
+          // It sounds 200 ms after it was asked for. Until it is heard, a
+          // shot counts from the request.
+          final beepMs = real.elapsedMilliseconds + 200;
+          h.source.fire(beepMs + 500);
+          async.flushMicrotasks();
+          expect(h.state.shots.last.timeMs, greaterThanOrEqualTo(700));
+
+          if (onScreen) async.elapse(const Duration(milliseconds: 300));
+          expect(h.state.currentParIndex, onScreen ? 2 : 1);
+          h.source.hearBeep(beepMs);
+          async.flushMicrotasks();
+
+          h.stopRun(async);
+          expect(
+            [
+              for (final s in h.store.strings.single.shots)
+                (s.cycleIndex, s.timeMs),
+            ],
+            [(1, 600), (2, 500)],
+          );
+        });
+      });
+    }
+
+    test('with no rest a round shows its own shots, and its own number', () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(
+          (s) => instant(100)(s).copyWith(
+            drillMode: DrillMode.par,
+            parDurationMs: 1000,
+            parRepeatCount: 3,
+            parIntervalMs: 0,
+          ),
+          async,
+        );
+        h.startRun(async);
+        h.source.fire(700);
+        async.flushMicrotasks();
+        expect(h.state.currentCycleShotCount, 1);
+
+        for (final round in [2, 3]) {
+          async.elapse(const Duration(milliseconds: 1000 + 100));
+          expect(h.state.currentParIndex, round);
+          expect(h.state.currentCycleShots, isEmpty);
+          h.source.fire(700);
+          async.flushMicrotasks();
+          expect(h.state.currentCycleShotCount, 1, reason: 'round $round');
+          expect(h.state.shots.last.cycleIndex, round);
+        }
+
+        // The last par beep begins no round.
+        async.elapse(const Duration(milliseconds: 1500));
+        expect(h.beeps.parBeeps, 3);
+        expect(h.state.currentParIndex, 3);
+      });
+    });
+
+    test('STOP between a beep and the round it begins ends the run as usual',
+        () {
+      fakeAsync((async) {
+        final h = TimerHarness(prefs);
+        h.settings(
+          (s) => instant(300)(s).copyWith(
+            drillMode: DrillMode.par,
+            parDurationMs: 1000,
+            parRepeatCount: 2,
+            parIntervalMs: 0,
+          ),
+          async,
+        );
+        h.startRun(async);
+        h.source.fire(700);
+        async.elapse(const Duration(milliseconds: 1100));
+        expect(h.beeps.parBeeps, 1);
+        expect(h.state.currentParIndex, 1);
+        h.stopRun(async);
+        expect(h.phase, TimerPhase.finished);
+
+        async.elapse(const Duration(seconds: 1));
+        expect(h.phase, TimerPhase.finished);
+        expect(h.state.currentParIndex, 1, reason: 'nothing fires after STOP');
       });
     });
 
