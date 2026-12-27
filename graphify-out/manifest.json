@@ -5,7 +5,7 @@
     "semantic_hash": ""
   },
   "android/app/build.gradle.kts": {
-    "mtime": 1798390739.5992284,
+    "mtime": 1798399966.4860618,
     "ast_hash": "03b97be7ce12a5031e9389bafb4b5796",
     "semantic_hash": ""
   },
@@ -2450,8 +2450,8 @@
     "semantic_hash": ""
   },
   "lib/widgets/video/hud_overlay.dart": {
-    "mtime": 1798389521.8473895,
-    "ast_hash": "81e11d866b9068ef97580622260ae135",
+    "mtime": 1798399607.0079818,
+    "ast_hash": "cde5795ea8f78e081665fc17a17c0368",
     "semantic_hash": ""
   },
   "lib/widgets/video/hud_sample.dart": {
@@ -2470,8 +2470,8 @@
     "semantic_hash": ""
   },
   "test/hud_test.dart": {
-    "mtime": 1798389438.0152054,
-    "ast_hash": "3b547400b0940ba7c835fb154ef761c2",
+    "mtime": 1798399557.7468436,
+    "ast_hash": "8a16729dc6b730f0045334b891063541",
     "semantic_hash": ""
   },
   "test/video_export_test.dart": {
