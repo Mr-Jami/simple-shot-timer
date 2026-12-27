@@ -30,10 +30,10 @@ extension HudLabelsOf on BuildContext {
 /// [reduceMotion] the clock doesn't pulse (the export still does).
 ///
 /// Only the clock's digits change from frame to frame. The rest is kept as
-/// images, drawn again when a shot fires or the overlay changes, and the
-/// overlay repaints without the page around it. Images, not pictures: type
-/// with soft shadows is slow to draw, and every frame of the page draws a
-/// picture anew, also while the overlay stands still (issue #154: under the
+/// images, drawn again when a shot fires or the overlay or its size changes,
+/// and the overlay repaints without the page around it. Images, not pictures:
+/// type with soft shadows is slow to draw, and every frame of the page draws
+/// a picture anew, also while the overlay stands still (issue #154: under the
 /// export's progress it held up the drawing of the export's own images).
 class HudOverlay extends StatefulWidget {
   const HudOverlay({
@@ -74,13 +74,6 @@ class _HudOverlayState extends State<HudOverlay> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Another pixel ratio: another size.
-    _images.clear();
-  }
-
-  @override
   void dispose() {
     _images.clear();
     super.dispose();
@@ -113,9 +106,17 @@ class _HudOverlayState extends State<HudOverlay> {
 /// The layers that change only when a shot fires: the corner overlay without
 /// the clock's digits (for the shots fired so far), and the end card.
 class _HudImages {
+  double? _scale;
   _HudImage? _still;
   int? _fired;
   _HudImage? _card;
+
+  /// Lets go of images drawn at another scale: a window that changes size lays
+  /// the overlay out and paints it again without rebuilding it.
+  void useScale(double scale) {
+    if (scale != _scale) clear();
+    _scale = scale;
+  }
 
   _HudImage still(int fired, _HudImage Function() draw) {
     if (_still == null || fired != _fired) {
@@ -199,6 +200,7 @@ class _HudPainter extends CustomPainter {
     // In the screen's own pixels, so that the images are drawn 1:1.
     final scale = size.width * pixelRatio / frame.width;
     canvas.scale(1 / pixelRatio);
+    images.useScale(scale);
     images
         .still(
           m.fired,
@@ -221,8 +223,7 @@ class _HudPainter extends CustomPainter {
         .draw(canvas, opacity: m.endCard);
   }
 
-  // A new painter comes only with a rebuilt overlay, which also cleared the
-  // images.
+  // A new painter comes only with a rebuilt overlay.
   @override
   bool shouldRepaint(_HudPainter old) => true;
 }

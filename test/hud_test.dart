@@ -609,6 +609,40 @@ void main() {
       before = expected;
     }
   });
+
+  testWidgets('a preview that changes size is drawn at the new one at once',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // While the string runs, and with the end card up.
+    for (final ms in [12300, string.endMs + 900]) {
+      // The very same overlay each time, as when the window is resized: it is
+      // laid out and painted again, but not rebuilt.
+      final overlay = _preview(string, const HudOptions(), labels, () => ms);
+      Widget sized(double width) => Center(
+          child: SizedBox(
+              width: width, height: width * 640 / 360, child: overlay));
+      Future<Uint8List> fresh(double width) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(sized(width));
+        return _shown(tester);
+      }
+
+      final before = await fresh(360);
+      await tester.pumpWidget(sized(270));
+      final smaller = await _shown(tester);
+      expect(_differing(smaller, before), isNonZero, reason: '$ms ms');
+      expect(_differing(smaller, await fresh(270)), 0, reason: '$ms ms');
+      await tester.pumpWidget(sized(360));
+      expect(_differing(await _shown(tester), before), 0, reason: '$ms ms');
+
+      tester.view.devicePixelRatio = 2;
+      await tester.pump();
+      final sharper = await _shown(tester);
+      expect(_differing(sharper, await fresh(360)), 0, reason: '$ms ms, 2x');
+      tester.view.devicePixelRatio = 1;
+    }
+  });
 }
 
 /// The overlay over a 360 x 640 clip, in a box that size.
