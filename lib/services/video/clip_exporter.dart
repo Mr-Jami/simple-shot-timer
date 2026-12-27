@@ -126,6 +126,12 @@ abstract interface class ClipExporter {
   /// one frame, so callers keep the answer.
   Future<bool> encoderNeedsColorFix();
 
+  /// The bytes still free on the storage that holds [folder]. Null where the
+  /// platform doesn't say: iOS, where asking needs a declared reason (see
+  /// ios_project_test.dart). An export that doesn't fit then fails with
+  /// [ExportError.noSpace] once the storage is full.
+  Future<int?> freeBytes(String folder);
+
   /// Whether overlay images must come with straight alpha
   /// ([OverlaySequence.straightAlpha]) rather than premultiplied.
   bool get straightAlpha;
@@ -203,6 +209,17 @@ class ChannelClipExporter implements ClipExporter {
       throw _exception(e);
     } on MissingPluginException {
       throw const ExportException(ExportError.unavailable);
+    }
+  }
+
+  @override
+  Future<int?> freeBytes(String folder) async {
+    try {
+      return await _channel.invokeMethod<int>('freeBytes', {'folder': folder});
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
     }
   }
 

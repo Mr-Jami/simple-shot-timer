@@ -181,6 +181,7 @@ class _FakeAudio implements ClipAudioSource {
     String path, {
     required List<int> timesMs,
     int width = 160,
+    bool exact = false,
     required void Function(int index, Uint8List jpeg) onFrame,
     CancelToken? cancel,
   }) async {

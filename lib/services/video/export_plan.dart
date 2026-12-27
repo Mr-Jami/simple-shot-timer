@@ -81,12 +81,34 @@ class ExportPlan {
   /// The short side to scale to; null keeps the source's size.
   final int? shortSide;
 
-  /// Frames a second of the export (the overlay draws one image each).
+  /// Frames a second of the export (the overlay's clock has an image for
+  /// each while it runs).
   final double fps;
 
   /// Set when the source runs faster than [fpsLimit].
   final double? maxFps;
   final int bitrate;
+
+  /// The part of the export's time that goes into the overlay of [s], for
+  /// the progress: an overlay image, one for each frame while the clock runs,
+  /// takes about as long as a frame of the video (S21 FE, issue #154).
+  double overlayShare(HudString s) {
+    final running = s.endMs - s.startMs;
+    return running / (running + endMs - startMs);
+  }
+
+  /// The storage an export of [s] needs at the very least, in bytes: for the
+  /// overlay images next to the video, then for the video next to its copy
+  /// in Photos (or the one the share sheet gets). Low on purpose, so that it
+  /// never turns down an export that would have fitted: the encoder was seen
+  /// to stay a third below [bitrate] (half of it counts here), and an overlay
+  /// image takes a good 50 KB at 1080 (40 count).
+  int leastBytes(HudString s) {
+    final video = bitrate / 8 * (endMs - startMs) / 1000 / 2;
+    final size = frame.shortestSide / maxShortSide;
+    final images = (s.endMs - s.startMs) / 1000 * fps * 40 * 1024 * size * size;
+    return (video + math.max(video, images)).round();
+  }
 
   /// `SimpleShotTimer_2026-10-23_21.47s.mp4`.
   static String fileName(DateTime date, int totalMs) {

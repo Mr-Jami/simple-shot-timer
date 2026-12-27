@@ -64,9 +64,11 @@ final class ClipAudioChannel: NSObject, @unchecked Sendable {
     case "thumbnails":
       let timesMs = (args["timesMs"] as? [NSNumber])?.map { $0.int64Value } ?? []
       let width = (args["width"] as? NSNumber)?.intValue ?? 160
+      let exact = (args["exact"] as? NSNumber)?.boolValue ?? false
       reply(result, on: light) {
         try self.thumbnails(
-          path: argument(path, "path"), jobId: jobId ?? 0, timesMs: timesMs, width: width)
+          path: argument(path, "path"), jobId: jobId ?? 0, timesMs: timesMs, width: width,
+          exact: exact)
       }
     case "cancel":
       // Answered here, not on the worker: it must not wait behind the decode
@@ -342,18 +344,19 @@ final class ClipAudioChannel: NSObject, @unchecked Sendable {
     return (sampleRate, channels)
   }
 
-  /// Preview frames for the Choose-the-part filmstrip, nearest keyframe to
-  /// each time, sent one by one as `thumbnail` ({jobId, index, bytes}: a
-  /// JPEG [width] wide) so the strip fills from the left. Frames the phone
-  /// can't read are skipped.
+  /// The nearest keyframe to each time (the Choose-the-part filmstrip), or
+  /// with [exact] the frame there (the editor's still during an export), sent
+  /// one by one as `thumbnail` ({jobId, index, bytes}: a JPEG [width] wide)
+  /// so the strip fills from the left. Frames the phone can't read are
+  /// skipped.
   private func thumbnails(
-    path: String, jobId: Int, timesMs: [Int64], width: Int
+    path: String, jobId: Int, timesMs: [Int64], width: Int, exact: Bool
   ) throws -> [String: Any] {
     let generator = AVAssetImageGenerator(asset: try open(path))
     generator.appliesPreferredTrackTransform = true
     generator.maximumSize = CGSize(width: width, height: width * 2)
-    generator.requestedTimeToleranceBefore = .positiveInfinity
-    generator.requestedTimeToleranceAfter = .positiveInfinity
+    generator.requestedTimeToleranceBefore = exact ? .zero : .positiveInfinity
+    generator.requestedTimeToleranceAfter = exact ? .zero : .positiveInfinity
     for (index, ms) in timesMs.enumerated() {
       if takeCancel(jobId) { throw ClipFailure.cancelled }
       autoreleasepool {

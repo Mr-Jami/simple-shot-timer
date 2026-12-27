@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ import '../services/video/clip_signal.dart';
 import '../services/video/export_plan.dart';
 import '../services/video/hud.dart';
 import '../services/video/marker_doc.dart';
+import '../utils/cancel_token.dart';
 import '../utils/motion.dart';
 import '../utils/own_page.dart';
 import '../utils/timeline_math.dart';
@@ -62,8 +64,18 @@ class VideoEditorScreen extends ConsumerStatefulWidget {
 
 class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  late final _player =
-      ClipPlayer(widget.args.session.clipPath, info: widget.args.clip.info);
+  /// The clip's video. An export lets go of it ([_releasePlayer]) and a new
+  /// one takes over afterwards.
+  late ClipPlayer _player = _newPlayer();
+  var _released = false;
+
+  /// Set while the player after an export opens; done once it has (or can't).
+  Completer<void>? _reopening;
+
+  /// The picture the video stands on, in its place while there is no player,
+  /// and over the next one until that shows the same.
+  ui.Image? _still;
+
   late final Ticker _playback = createTicker(_followPlayback);
   late final TimelineController _timeline = TimelineController(
     vsync: this,
@@ -122,16 +134,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
       start == null ? from : math.max(from, start - 1500),
       animate: false,
     );
-    _player.initialize().then((_) {
-      if (!mounted) return;
-      _player.addListener(_onPlayer);
-      final at = _timeline.playheadMs.round();
-      _reportedMs = at;
-      unawaited(_player.settle(at));
-    }, onError: (Object _) {
-      // A video this phone can't play: the markers can still be checked on
-      // the timeline, over a black picture.
-    });
+    unawaited(_openPlayer());
   }
 
   @override
@@ -141,7 +144,109 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     _playback.dispose();
     _timeline.dispose();
     _player.dispose();
+    _still?.dispose();
     super.dispose();
+  }
+
+  // The player ------------------------------------------------------------
+
+  ClipPlayer _newPlayer() =>
+      ClipPlayer(widget.args.session.clipPath, info: widget.args.clip.info);
+
+  /// Opens the video at the playhead, with a new player if the last one was
+  /// let go. A still from before goes once it shows the same.
+  Future<void> _openPlayer() async {
+    if (_released) {
+      _player = _newPlayer();
+      _released = false;
+      _reopening = Completer<void>();
+    }
+    final player = _player;
+    final still = _still;
+    try {
+      await player.initialize();
+      // Closed, or let go for the next export already.
+      if (!mounted || _released) return;
+      player.addListener(_onPlayer);
+      final at = _timeline.playheadMs.round();
+      _reportedMs = at;
+      unawaited(player.settle(at));
+      _endReopening();
+      if (still == null) return;
+      await player.landed();
+      // The picture comes a moment after the seek is reported done.
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    } catch (_) {
+      // A video this phone can't play: the markers can still be checked on
+      // the timeline, over a black picture.
+      _endReopening();
+    }
+    if (mounted && still != null && still == _still) _showStill(null);
+  }
+
+  void _endReopening() {
+    final reopening = _reopening;
+    if (reopening == null || !mounted) return;
+    setState(() => _reopening = null);
+    reopening.complete();
+  }
+
+  /// Lets go of the player while an export makes its video, until [over]. An
+  /// open player keeps its decoder and its pictures, which took 400 MB of the
+  /// S21 FE's memory with a 4K HDR clip (issue #154). A still of the frame it
+  /// stands on takes its place, if there is one in time.
+  Future<void> _releasePlayer(CancelToken over) async {
+    final still = await _stillAt(_timeline.playheadMs.round(), over);
+    if (!mounted || over.isCancelled) {
+      still?.dispose();
+      return;
+    }
+    _showStill(still);
+    // On screen before the video goes; in the background no frame comes.
+    await WidgetsBinding.instance.endOfFrame
+        .timeout(const Duration(milliseconds: 500), onTimeout: () {});
+    if (!mounted) return;
+    if (over.isCancelled) return _showStill(null);
+    setState(() => _released = true);
+    final opened = _player.value.isInitialized;
+    final gone = _player.dispose();
+    // One that couldn't open the clip has nothing to give back, and never
+    // says that it's gone.
+    if (!opened) return gone.ignore();
+    try {
+      await gone;
+    } on Exception {
+      // The export goes on without the room it would have had.
+    }
+  }
+
+  void _showStill(ui.Image? still) {
+    final before = _still;
+    setState(() => _still = still);
+    before?.dispose();
+  }
+
+  /// The clip's frame at [ms], or null if the phone can't make one or takes
+  /// too long over it: the export waits for this.
+  Future<ui.Image?> _stillAt(int ms, CancelToken cancel) async {
+    Uint8List? jpeg;
+    try {
+      await ref
+          .read(clipAudioSourceProvider)
+          .thumbnails(
+            widget.args.session.clipPath,
+            timesMs: [ms],
+            width: 1080,
+            exact: true,
+            onFrame: (_, bytes) => jpeg = bytes,
+            cancel: cancel,
+          )
+          .timeout(const Duration(seconds: 3));
+      final bytes = jpeg;
+      return bytes == null ? null : await decodeImageFromList(bytes);
+    } on Exception {
+      return null;
+    }
   }
 
   @override
@@ -248,6 +353,11 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     // At the end, play the clip (or part) again from its start.
     if (_timeline.playheadMs >= clip.toMs - 100) {
       _timeline.centreOn(clip.fromMs, animate: false);
+    }
+    // Only just back from an export: the player opens first, at this spot.
+    if (_reopening case final reopening?) {
+      await reopening.future;
+      if (!mounted) return;
     }
     // Once the seek to that spot has landed: sooner, the video would play
     // from where the glide last sent it and then jump, and at the end of
@@ -480,12 +590,13 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   /// Exports as the options have it. The string is saved first: exporting
   /// counts as keeping it. Should that fail, the export waits for Try again
   /// or Export anyway. The options stay, with the video paused, until the
-  /// export is over.
+  /// export is over; the player goes meanwhile ([_releasePlayer]).
   Future<void> _export(ExportTarget target, Rect sharePositionOrigin) async {
     final string = _exporting;
     // Without a loop the export has begun: a second tap starts no other.
     if (string == null || _loop == null) return;
     _loop = null;
+    final over = CancelToken();
     try {
       await _player.pause();
       if (!mounted) return;
@@ -505,10 +616,15 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
           logo: ref.read(hudLogoProvider).valueOrNull,
           target: target,
           sharePositionOrigin: sharePositionOrigin,
+          playerReleased: _releasePlayer(over),
         ),
       );
     } finally {
-      if (mounted) _closeExport();
+      over.cancel();
+      if (mounted) {
+        if (_released) unawaited(_openPlayer());
+        _closeExport();
+      }
     }
   }
 
@@ -684,7 +800,8 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
                       LayoutId(
                         id: _Part.video,
                         child: _VideoPane(
-                          player: _player,
+                          player: _released ? null : _player,
+                          still: _still,
                           aspectRatio: widget.args.clip.info.aspectRatio,
                           overlay: _hud(state),
                           showOverlay: _showHud,
@@ -763,6 +880,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
           timeline: _timeline,
           startMs: state.doc.startMs,
           shots: state.doc.activeShots,
+          reopening: _reopening != null,
           onPlay: _togglePlay,
           onPrevious: () => _jump(forward: false),
           onNext: () => _jump(forward: true),
@@ -916,6 +1034,7 @@ class _EditorLayout extends MultiChildLayoutDelegate {
 class _VideoPane extends StatelessWidget {
   const _VideoPane({
     required this.player,
+    required this.still,
     required this.aspectRatio,
     required this.overlay,
     required this.showOverlay,
@@ -929,7 +1048,8 @@ class _VideoPane extends StatelessWidget {
   /// 4 above and below.
   static const double buttonRow = 56;
 
-  final ClipPlayer player;
+  final ClipPlayer? player;
+  final ui.Image? still;
   final double? aspectRatio;
   final Widget? overlay;
   final bool showOverlay;
@@ -951,6 +1071,7 @@ class _VideoPane extends StatelessWidget {
                 child: ClipVideo(
                   player: player,
                   aspectRatio: aspectRatio,
+                  still: still,
                   foreground: overlay,
                 ),
               ),

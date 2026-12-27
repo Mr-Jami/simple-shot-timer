@@ -135,6 +135,24 @@ class VideoSession {
     }
   }
 
+  /// Where export [id] makes its video.
+  Directory exportDir(int id) => Directory('${dir.path}/export_$id');
+
+  /// Deletes the videos the exports so far have made: each can be hundreds
+  /// of megabytes.
+  Future<void> deleteExports() async {
+    try {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is Directory &&
+            p.basename(entity.path).startsWith('export_')) {
+          await entity.delete(recursive: true);
+        }
+      }
+    } on FileSystemException {
+      // What stays goes with the folder.
+    }
+  }
+
   /// Deletes the folder. Safe to call more than once.
   Future<void> dispose() async {
     if (_disposed) return;

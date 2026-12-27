@@ -21,6 +21,7 @@ import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/clip_editor_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
+import 'package:simple_shot_timer/providers/video_export_provider.dart';
 import 'package:simple_shot_timer/providers/video_providers.dart';
 import 'package:simple_shot_timer/screens/video_editor_screen.dart';
 import 'package:simple_shot_timer/screens/video_export_options.dart';
@@ -44,6 +45,7 @@ import 'package:simple_shot_timer/widgets/timeline/shot_timeline.dart';
 import 'package:simple_shot_timer/widgets/timeline/timeline_controller.dart';
 import 'package:simple_shot_timer/widgets/video/clear_area_hint.dart';
 import 'package:simple_shot_timer/widgets/video/hud_overlay.dart';
+import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'clip_fixtures.dart';
@@ -91,6 +93,9 @@ class _Session extends VideoSession {
   String get clipPath => 'clip.mp4';
 
   @override
+  Future<void> deleteExports() async {}
+
+  @override
   Future<void> dispose() async {}
 }
 
@@ -100,18 +105,30 @@ class _PlayingVideo extends VideoPlayerPlatform {
   final _events = <int, StreamController<VideoEvent>>{};
   var _position = Duration.zero;
 
+  /// The players there are: each has a decoder on a phone.
+  final alive = <int>{};
+
   /// What the player was asked for, in order: a seek's ms, or 'play'.
   final asked = <Object>[];
 
   /// While set, seeks land only once it completes, as on a slow decoder.
   Completer<void>? slowSeek;
 
+  /// While set, a player opens only once it completes.
+  Completer<void>? slowOpen;
+
+  /// No clip opens, as with one the phone can't play.
+  var failOpen = false;
+
   @override
   Future<void> init() async {}
 
   @override
   Future<int?> createWithOptions(VideoCreationOptions options) async {
+    await slowOpen?.future;
+    if (failOpen) throw PlatformException(code: 'unplayable');
     final id = _events.length;
+    alive.add(id);
     _events[id] = StreamController<VideoEvent>()
       ..add(VideoEvent(
         eventType: VideoEventType.initialized,
@@ -125,7 +142,10 @@ class _PlayingVideo extends VideoPlayerPlatform {
   Stream<VideoEvent> videoEventsFor(int playerId) => _events[playerId]!.stream;
 
   @override
-  Future<void> dispose(int playerId) async => _events[playerId]!.close();
+  Future<void> dispose(int playerId) async {
+    alive.remove(playerId);
+    await _events[playerId]!.close();
+  }
 
   @override
   Future<void> setLooping(int playerId, bool looping) async {}
@@ -204,7 +224,48 @@ class _NoExporter implements ClipExporter {
   Future<bool> encoderNeedsColorFix() async => false;
 
   @override
+  Future<int?> freeBytes(String folder) async => null;
+
+  @override
   bool get straightAlpha => false;
+}
+
+/// An export at work until it is cancelled.
+class _HeldExport extends VideoExportController {
+  static ExportJob? job;
+
+  @override
+  ExportState build(int arg) => const ExportRunning(0);
+
+  @override
+  Future<void> start(ExportJob job) async => _HeldExport.job = job;
+
+  @override
+  void cancel() => state = const ExportCancelled();
+}
+
+/// Makes stills of a clip: [jpeg], once [ready].
+class _Stills extends Fake implements ClipAudioSource {
+  _Stills(this.jpeg);
+
+  final Uint8List? jpeg;
+  final ready = Completer<void>();
+  final asked = <int>[];
+
+  @override
+  Future<void> thumbnails(
+    String path, {
+    required List<int> timesMs,
+    int width = 160,
+    bool exact = false,
+    required void Function(int index, Uint8List jpeg) onFrame,
+    CancelToken? cancel,
+  }) async {
+    expect(exact, isTrue);
+    asked.addAll(timesMs);
+    await ready.future;
+    if (jpeg != null) onFrame(0, jpeg!);
+  }
 }
 
 void main() {
@@ -389,6 +450,8 @@ void main() {
       [
         runEnvironmentProvider.overrideWithValue(_Awake()),
         clipExporterProvider.overrideWithValue(_NoExporter()),
+        clipAudioSourceProvider
+            .overrideWithValue(_Stills(null)..ready.complete()),
         hudFrameRendererProvider.overrideWithValue((
             {required Directory dir,
             required ExportPlan plan,
@@ -1239,6 +1302,254 @@ void main() {
       expect(timeline.playheadMs, at);
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('while the export makes its video', () {
+    late _PlayingVideo video;
+    late _Stills stills;
+    final still = find.byWidgetPredicate((w) => w is RawImage);
+
+    /// The options open on a playing video, [choose] there, and Save tapped.
+    Future<void> startExport(
+      WidgetTester tester, {
+      bool picture = true,
+      bool playable = true,
+      Size? frame,
+      Future<void> Function()? choose,
+    }) async {
+      final platform = VideoPlayerPlatform.instance;
+      video = _PlayingVideo()..failOpen = !playable;
+      VideoPlayerPlatform.instance = video;
+      addTearDown(() => VideoPlayerPlatform.instance = platform);
+      // Any picture the engine can decode does.
+      final png = await tester.runAsync(() async {
+        final recorder = ui.PictureRecorder();
+        Canvas(recorder).drawPaint(Paint());
+        final image = await recorder.endRecording().toImage(16, 9);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        return bytes!.buffer.asUint8List();
+      });
+      stills = _Stills(picture ? png : null);
+      _HeldExport.job = null;
+      await openEditor(tester, frame: frame, overrides: [
+        clipAudioSourceProvider.overrideWithValue(stills),
+        videoExportProvider.overrideWith(_HeldExport.new),
+      ]);
+      await openExport(tester);
+      await choose?.call();
+      await tester.tap(find.text('Save to Photos'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_HeldExport.job, isNotNull);
+      expect(video.alive, playable ? {0} : isEmpty);
+    }
+
+    /// Lets the still be decoded and players go, which is real work.
+    Future<void> settleStill(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    Future<bool> released(WidgetTester tester) async {
+      var done = false;
+      unawaited(_HeldExport.job!.playerReleased!.then((_) => done = true));
+      await tester.pump();
+      return done;
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('open'), findsOneWidget);
+      await settleStill(tester);
+      expect(video.alive, isEmpty);
+    }
+
+    testWidgets(
+        'the player is gone, a still in its place; then it is back at the '
+        'same spot', (tester) async {
+      await startExport(tester);
+      expect(await released(tester), isFalse);
+      stills.ready.complete();
+      await settleStill(tester);
+      expect(await released(tester), isTrue);
+      expect(video.alive, isEmpty);
+      expect(find.byType(VideoPlayer), findsNothing);
+      expect(still, findsOneWidget);
+
+      // To the background and back: nothing touches the player that's gone.
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      video.asked.clear();
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      await tester.pump();
+      expect(video.alive, {1});
+      expect(video.asked, stills.asked);
+      // The still stays until the new player has its picture.
+      expect(still, findsOneWidget);
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(still, findsNothing);
+      expect(find.byType(VideoPlayer), findsOneWidget);
+
+      // The new player works like the first.
+      await tester.tap(find.byTooltip('Play'));
+      await tester.pump();
+      expect(video.asked.last, 'play');
+      await tester.tap(find.byTooltip('Pause'));
+      await close(tester);
+    });
+
+    testWidgets(
+        'Play stays on while the player comes back, and a tap then plays once '
+        'it is there', (tester) async {
+      await startExport(tester);
+      stills.ready.complete();
+      await settleStill(tester);
+      video.asked.clear();
+      video.slowOpen = Completer<void>();
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final play = find.ancestor(
+          of: find.byIcon(Icons.play_arrow), matching: find.byType(IconButton));
+      expect(tester.widget<IconButton>(play).onPressed, isNotNull);
+      await tester.tap(play);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.asked, isEmpty);
+
+      video.slowOpen!.complete();
+      video.slowOpen = null;
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(video.asked, [stills.asked.single, 'play']);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byTooltip('Pause'));
+      await close(tester);
+    });
+
+    testWidgets('what the apps cover stays faded when the player goes',
+        (tester) async {
+      final hint = find.byType(ClearAreaHint);
+      double opacity() => tester
+          .widget<AnimatedOpacity>(
+              find.descendant(of: hint, matching: find.byType(AnimatedOpacity)))
+          .opacity;
+      await startExport(
+        tester,
+        frame: const Size(1080, 1920),
+        choose: () async {
+          await tester.tap(find.text('Keep clear of Reels and TikTok buttons'));
+          await tester.pump();
+          expect(opacity(), 1);
+          await tester.pump(ClearAreaHint.shownFor);
+          await tester.pump();
+        },
+      );
+      expect(opacity(), 0);
+      stills.ready.complete();
+      await settleStill(tester);
+      expect(await released(tester), isTrue);
+      expect(find.byType(VideoPlayer), findsNothing);
+      expect(opacity(), 0);
+      await tester.tap(find.text('Cancel'));
+      await close(tester);
+    });
+
+    testWidgets('cancelled before the still is there, the player stays',
+        (tester) async {
+      await startExport(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      stills.ready.complete();
+      await settleStill(tester);
+      expect(video.alive, {0});
+      expect(still, findsNothing);
+      expect(find.byType(VideoPlayer), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a phone that can\'t make a still lets go of the player too',
+        (tester) async {
+      await startExport(tester, picture: false);
+      stills.ready.complete();
+      await settleStill(tester);
+      expect(await released(tester), isTrue);
+      expect(video.alive, isEmpty);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(video.alive, {1});
+      await close(tester);
+    });
+
+    testWidgets('a clip the phone can\'t play is exported all the same',
+        (tester) async {
+      await startExport(tester, playable: false);
+      stills.ready.complete();
+      await settleStill(tester);
+      expect(await released(tester), isTrue);
+      expect(still, findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(still, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('a still that never comes holds up the export 3 s at most',
+        (tester) async {
+      await startExport(tester);
+      await tester.pump(const Duration(seconds: 2));
+      expect(await released(tester), isFalse);
+      await tester.pump(const Duration(seconds: 1));
+      await settleStill(tester);
+      expect(await released(tester), isTrue);
+      expect(video.alive, isEmpty);
+      await tester.tap(find.text('Cancel'));
+      await close(tester);
+    });
+
+    testWidgets('a second export right after the first keeps its still',
+        (tester) async {
+      await startExport(tester);
+      stills.ready.complete();
+      await settleStill(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(video.alive, {1});
+
+      // The first still is on screen yet, its player only just open.
+      await tester.tap(find.text('Export video'), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.tap(find.text('Save to Photos'));
+      await tester.pump();
+      await settleStill(tester);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(video.alive, isEmpty);
+      expect(still, findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(video.alive, {2});
+      expect(still, findsNothing);
+      await close(tester);
     });
   });
 

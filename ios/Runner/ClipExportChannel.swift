@@ -24,6 +24,8 @@ import UIKit
 ///   Android's), and the export stops if the app goes to the background.
 /// - `checkEncoderColors`: Apple's encoder converts with the matrix it tags,
 ///   so it never needs Android's `colorFix`.
+/// - Android's `freeBytes` isn't here: Apple wants a declared reason for
+///   reading the free storage (test/ios_project_test.dart).
 final class ClipExportChannel: NSObject, @unchecked Sendable {
   private let channel: FlutterMethodChannel
 
@@ -233,7 +235,7 @@ final class ClipExportChannel: NSObject, @unchecked Sendable {
   }
 
   /// One frame at the clip's own rate, capped at [maxFps]: the rate
-  /// ExportPlan drew one overlay image per frame for.
+  /// ExportPlan drew the overlay's clock for, one image per frame.
   private static func frameDuration(_ track: AVAssetTrack, maxFps: Double?) -> CMTime {
     var fps = track.nominalFrameRate > 0 ? Double(track.nominalFrameRate) : 30
     if let maxFps, maxFps > 0 { fps = min(fps, maxFps) }
