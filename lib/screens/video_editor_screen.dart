@@ -662,7 +662,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         return;
       }
     }
-    await _save(body: 'editor.saveFailedBody', giveUp: 'common.discard');
+    await _save(body: 'editor.saveFailedBody', giveUp: 'editor.leaveUnsaved');
     if (mounted) closeOwnPage(context);
   }
 
@@ -679,7 +679,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         body: context.tr(body),
         cancelLabel: context.tr(giveUp),
         confirmLabel: context.tr('common.tryAgain'),
-        // Only the buttons: a stray tap must not discard the string.
+        // Only the buttons: a stray tap must not lose the string.
         dismissible: false,
       );
       if (!retry) return;
@@ -690,9 +690,10 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     if (ref.read(_provider).savedId != null) {
       final sure = await confirmDialog(
         context,
-        title: context.tr('editor.discardTitle'),
-        body: context.tr('editor.discardBody'),
-        confirmLabel: context.tr('common.discard'),
+        title: context.tr('editor.deleteTitle'),
+        body: context.tr('editor.deleteBody'),
+        confirmLabel: context.tr('common.delete'),
+        destructive: true,
       );
       if (!sure || !mounted) return;
     }
@@ -704,7 +705,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
       _leaving = false;
       if (mounted) {
         _messenger.currentState?.showSnackBar(
-            SnackBar(content: Text(context.tr('editor.discardFailed'))));
+            SnackBar(content: Text(context.tr('editor.deleteFailed'))));
       }
       if (e is Exception) return;
       rethrow;
@@ -1029,7 +1030,7 @@ class _EditorLayout extends MultiChildLayoutDelegate {
 
 /// The clip on black under the status bar, as high as [_EditorLayout]
 /// makes it, with the [overlay] preview on it, and back, the eye (the
-/// preview on or off) and the ⋮ menu (Discard) over it. With the export
+/// preview on or off) and the ⋮ menu (Delete string) over it. With the export
 /// options open there is [onlyBack].
 class _VideoPane extends StatelessWidget {
   const _VideoPane({
@@ -1110,7 +1111,7 @@ class _VideoPane extends StatelessWidget {
                       PopupMenuItem(
                         value: true,
                         child: Text(
-                          context.tr('common.discard'),
+                          context.tr('editor.deleteString'),
                           style: TextStyle(
                               color: Theme.of(context).colorScheme.error),
                         ),

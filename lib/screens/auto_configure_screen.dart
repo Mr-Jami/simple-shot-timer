@@ -377,7 +377,7 @@ class _SuggestionCard extends StatelessWidget {
               children: [
                 TextButton(
                   onPressed: onDiscard,
-                  child: Text(context.tr('common.discard')),
+                  child: Text(context.tr('autoConfig.dismiss')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
