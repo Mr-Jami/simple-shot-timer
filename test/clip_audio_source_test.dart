@@ -234,6 +234,7 @@ void main() {
       final args = calls.single.arguments as Map<Object?, Object?>;
       expect(args['timesMs'], [30000, 90000]);
       expect(args['width'], 120);
+      expect(args['exact'], isFalse, reason: 'keyframes, which are quick');
       await fromPlatform('thumbnail', {
         'jobId': args['jobId'],
         'index': 1,

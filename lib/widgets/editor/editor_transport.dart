@@ -25,6 +25,7 @@ class EditorTransport extends StatelessWidget {
     required this.timeline,
     required this.startMs,
     required this.shots,
+    this.reopening = false,
     required this.onPlay,
     required this.onPrevious,
     required this.onNext,
@@ -36,6 +37,10 @@ class EditorTransport extends StatelessWidget {
 
   /// The string's shots, to number the one the playhead is on.
   final List<EditShot> shots;
+
+  /// The player is about to be open again: Play stays on, not grey for the
+  /// blink of an eye.
+  final bool reopening;
   final VoidCallback onPlay;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
@@ -122,7 +127,7 @@ class EditorTransport extends StatelessWidget {
               tooltip:
                   context.tr(value.isPlaying ? 'editor.pause' : 'editor.play'),
               icon: Icon(value.isPlaying ? Icons.pause : Icons.play_arrow),
-              onPressed: value.isInitialized ? onPlay : null,
+              onPressed: value.isInitialized || reopening ? onPlay : null,
             ),
           ),
           IconButton(

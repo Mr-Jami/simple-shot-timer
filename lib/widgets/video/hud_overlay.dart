@@ -29,9 +29,12 @@ extension HudLabelsOf on BuildContext {
 /// [timeMs] is read on every paint, which [repaint] triggers. With
 /// [reduceMotion] the clock doesn't pulse (the export still does).
 ///
-/// Only the clock's digits change from frame to frame. The rest is kept in
-/// pictures, drawn again when a shot fires or the overlay changes, and the
-/// overlay repaints without the page around it.
+/// Only the clock's digits change from frame to frame. The rest is kept as
+/// images, drawn again when a shot fires or the overlay changes, and the
+/// overlay repaints without the page around it. Images, not pictures: type
+/// with soft shadows is slow to draw, and every frame of the page draws a
+/// picture anew, also while the overlay stands still (issue #154: under the
+/// export's progress it held up the drawing of the export's own images).
 class HudOverlay extends StatefulWidget {
   const HudOverlay({
     super.key,
@@ -59,20 +62,27 @@ class HudOverlay extends StatefulWidget {
 }
 
 class _HudOverlayState extends State<HudOverlay> {
-  final _pictures = _HudPictures();
+  final _images = _HudImages();
 
   // Every rebuild brings a new string, labels and time (they can't be
-  // compared), so the pictures are drawn again; the editor rebuilds on
+  // compared), so the images are drawn again; the editor rebuilds on
   // edits, not while it plays.
   @override
   void didUpdateWidget(HudOverlay old) {
     super.didUpdateWidget(old);
-    _pictures.clear();
+    _images.clear();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Another pixel ratio: another size.
+    _images.clear();
   }
 
   @override
   void dispose() {
-    _pictures.clear();
+    _images.clear();
     super.dispose();
   }
 
@@ -90,7 +100,8 @@ class _HudOverlayState extends State<HudOverlay> {
             timeMs: widget.timeMs,
             logo: widget.logo,
             pulse: !widget.reduceMotion,
-            pictures: _pictures,
+            images: _images,
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
             repaint: widget.repaint,
           ),
         ),
@@ -99,37 +110,60 @@ class _HudOverlayState extends State<HudOverlay> {
   }
 }
 
-/// Pictures of the parts that change only when a shot fires: the shade and
-/// the box without the clock's digits (for the shots fired so far), and the
-/// end card.
-class _HudPictures {
-  ui.Picture? _still;
+/// The layers that change only when a shot fires: the corner overlay without
+/// the clock's digits (for the shots fired so far), and the end card.
+class _HudImages {
+  _HudImage? _still;
   int? _fired;
-  ui.Picture? _card;
+  _HudImage? _card;
 
-  ui.Picture still(int fired, void Function(Canvas canvas) paint) {
+  _HudImage still(int fired, _HudImage Function() draw) {
     if (_still == null || fired != _fired) {
       _still?.dispose();
-      _still = _record(paint);
+      _still = draw();
       _fired = fired;
     }
     return _still!;
   }
 
-  ui.Picture card(void Function(Canvas canvas) paint) =>
-      _card ??= _record(paint);
+  _HudImage card(_HudImage Function() draw) => _card ??= draw();
 
   void clear() {
     _still?.dispose();
     _card?.dispose();
     _still = _card = null;
   }
+}
 
-  static ui.Picture _record(void Function(Canvas canvas) paint) {
+/// What [paint] draws inside [bounds] (both in frame coordinates), as an
+/// image with [scale] pixels of the screen for each of the frame's.
+class _HudImage {
+  factory _HudImage(
+      Rect bounds, double scale, void Function(Canvas canvas) paint) {
+    // Grown to whole pixels.
+    final at = Offset((bounds.left * scale).floorToDouble(),
+        (bounds.top * scale).floorToDouble());
     final recorder = ui.PictureRecorder();
-    paint(Canvas(recorder));
-    return recorder.endRecording();
+    paint(Canvas(recorder)
+      ..translate(-at.dx, -at.dy)
+      ..scale(scale));
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync((bounds.right * scale - at.dx).ceil(),
+        (bounds.bottom * scale - at.dy).ceil());
+    picture.dispose();
+    return _HudImage._(image, at);
   }
+
+  _HudImage._(this._image, this._at);
+
+  final ui.Image _image;
+  final Offset _at;
+
+  /// Draws it on [canvas], whose units are the screen's pixels.
+  void draw(Canvas canvas, {double opacity = 1}) => canvas.drawImage(
+      _image, _at, Paint()..color = Colors.white.withValues(alpha: opacity));
+
+  void dispose() => _image.dispose();
 }
 
 class _HudPainter extends CustomPainter {
@@ -141,7 +175,8 @@ class _HudPainter extends CustomPainter {
     required this.timeMs,
     required this.logo,
     required this.pulse,
-    required this.pictures,
+    required this.images,
+    required this.pixelRatio,
     super.repaint,
   });
 
@@ -152,7 +187,8 @@ class _HudPainter extends CustomPainter {
   final int Function() timeMs;
   final ui.Image? logo;
   final bool pulse;
-  final _HudPictures pictures;
+  final _HudImages images;
+  final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -160,31 +196,33 @@ class _HudPainter extends CustomPainter {
     final layout = HudLayout(frame, options);
     final m =
         HudMoment.at(string, timeMs(), endCard: options.endCard, pulse: pulse);
-    final box = layout.box.topLeft;
+    // In the screen's own pixels, so that the images are drawn 1:1.
+    final scale = size.width * pixelRatio / frame.width;
+    canvas.scale(1 / pixelRatio);
+    images
+        .still(
+          m.fired,
+          () => _HudImage(
+              layout.shade,
+              scale,
+              (c) => paintHudStill(c, layout, string, options, m.fired, labels,
+                  logo: logo)),
+        )
+        .draw(canvas);
     canvas
-      ..scale(size.width / frame.width)
-      ..drawPicture(pictures.still(m.fired, (c) {
-        paintHudShade(c, layout);
-        c.translate(box.dx, box.dy);
-        paintHudBox(c, layout, string, options, m, labels,
-            logo: logo, parts: HudParts.still);
-      }))
       ..save()
-      ..translate(box.dx, box.dy);
-    paintHudBox(canvas, layout, string, options, m, labels,
-        parts: HudParts.clock);
+      ..scale(scale);
+    paintHudClock(canvas, layout, m);
     canvas.restore();
-    paintFaded(
-      canvas,
-      layout.cardShade,
-      m.endCard,
-      () => canvas.drawPicture(pictures
-          .card((c) => paintEndCard(c, layout, string, labels, logo: logo))),
-    );
+    if (m.endCard == 0) return;
+    images
+        .card(() => _HudImage(layout.cardShade, scale,
+            (c) => paintEndCard(c, layout, string, labels, logo: logo)))
+        .draw(canvas, opacity: m.endCard);
   }
 
   // A new painter comes only with a rebuilt overlay, which also cleared the
-  // pictures.
+  // images.
   @override
   bool shouldRepaint(_HudPainter old) => true;
 }

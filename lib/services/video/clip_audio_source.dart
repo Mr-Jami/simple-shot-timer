@@ -167,13 +167,15 @@ abstract interface class ClipAudioSource {
     CancelToken? cancel,
   });
 
-  /// Frames at [timesMs] for the Choose-the-part filmstrip, as JPEGs about
-  /// [width] pixels wide, each handed to [onFrame] once ready. Frames the
-  /// phone can't read are skipped.
+  /// Frames at [timesMs] as JPEGs about [width] pixels wide, each handed to
+  /// [onFrame] once ready: the nearest keyframes (the Choose-the-part
+  /// filmstrip), or with [exact] the very frames, which takes longer. Frames
+  /// the phone can't read are skipped.
   Future<void> thumbnails(
     String path, {
     required List<int> timesMs,
     int width = 160,
+    bool exact = false,
     required void Function(int index, Uint8List jpeg) onFrame,
     CancelToken? cancel,
   });
@@ -282,12 +284,13 @@ class ChannelClipAudioSource implements ClipAudioSource {
     String path, {
     required List<int> timesMs,
     int width = 160,
+    bool exact = false,
     required void Function(int index, Uint8List jpeg) onFrame,
     CancelToken? cancel,
   }) =>
       _job(
         'thumbnails',
-        {'path': path, 'timesMs': timesMs, 'width': width},
+        {'path': path, 'timesMs': timesMs, 'width': width, 'exact': exact},
         cancel: cancel,
         onMessage: (method, args) {
           if (method == 'thumbnail') {

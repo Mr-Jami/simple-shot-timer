@@ -77,6 +77,12 @@ class _FakeExporter implements ClipExporter {
 
   @override
   bool straightAlpha = false;
+
+  /// What is free on the storage; null is a platform that doesn't say.
+  int? free;
+
+  @override
+  Future<int?> freeBytes(String folder) async => free;
 }
 
 class _FakeGallery implements VideoGallery {
@@ -90,8 +96,12 @@ class _FakeGallery implements VideoGallery {
   /// Holds a save until completed.
   Completer<void>? saving;
 
+  /// Runs as a save begins.
+  void Function(String path)? onSave;
+
   @override
   Future<bool> save(String path) async {
+    onSave?.call(path);
     if (saving != null) await saving!.future;
     if (broken) throw Exception('disk full');
     if (allowed) saved.add(path);
@@ -159,6 +169,7 @@ void main() {
   late ExportPlan? renderedPlan;
   Object? renderError;
   bool? renderedStraight;
+  var renderedImages = 1;
 
   final analysis = analyzePcm(
     syntheticClip(extra: (x) => addBeep(x, 1.0, 300)),
@@ -208,6 +219,7 @@ void main() {
     env = _FakeEnvironment();
     renderedPlan = null;
     renderError = null;
+    renderedImages = 1;
     SharedPreferences.setMockInitialValues({});
   });
 
@@ -237,12 +249,14 @@ void main() {
           CancelToken? cancel}) async {
         renderedPlan = plan;
         renderedStraight = straightAlpha;
-        await Directory('${dir.path}/box').create(recursive: true);
+        await Directory('${dir.path}/clock').create(recursive: true);
         if (renderError != null) throw renderError!;
-        onProgress?.call(1);
+        for (var i = 1; i <= renderedImages; i++) {
+          onProgress?.call(i / renderedImages);
+        }
         return [
           OverlaySequence(
-              dir: '${dir.path}/box',
+              dir: '${dir.path}/clock',
               width: 10,
               height: 10,
               timesUs: const [0],
@@ -291,7 +305,8 @@ void main() {
         request?.arguments, containsPair('originHeight', exportOrigin.height));
   });
 
-  ExportJob job(ExportTarget target) => ExportJob(
+  ExportJob job(ExportTarget target, {Future<void>? playerReleased}) =>
+      ExportJob(
         clip: clip,
         session: session,
         string: string,
@@ -300,6 +315,7 @@ void main() {
         labels: labels,
         target: target,
         sharePositionOrigin: exportOrigin,
+        playerReleased: playerReleased,
       );
 
   test('initial video sharing forwards the export anchor', () async {
@@ -335,7 +351,9 @@ void main() {
     expect(renderedPlan!.frame.shortestSide, 1080);
     expect(
         seen.whereType<ExportRunning>().map((s) => (s.progress * 100).round()),
-        containsAllInOrder([0, 20, 60]));
+        // The clock runs for 2 of the 9 s: 2 in 11 for the overlay, then half
+        // of the video.
+        [0, 18, 59]);
     final done = seen.last as ExportDone;
     expect(done.saved, isTrue);
     expect(gallery.saved, [r.output]);
@@ -343,6 +361,97 @@ void main() {
     // The overlay images are gone; the video stays for Share.
     expect(Directory('${session.dir.path}/overlay_1').existsSync(), isFalse);
     expect(File(r.output).existsSync(), isTrue);
+  });
+
+  test(
+      'thousands of overlay images move the progress a percent at a time '
+      '(#154)', () async {
+    final c = await container();
+    renderedImages = 5000;
+    final seen = <ExportState>[];
+    c.listen(videoExportProvider(1), (_, s) => seen.add(s),
+        fireImmediately: true);
+    await c
+        .read(videoExportProvider(1).notifier)
+        .start(job(ExportTarget.photos));
+    final percents = [
+      for (final s in seen.whereType<ExportRunning>())
+        (s.progress * 100).floor()
+    ];
+    expect(percents, [for (var p = 0; p <= 18; p++) p, 59]);
+  });
+
+  test('the video is made only once the editor\'s player is gone', () async {
+    final c = await container();
+    final released = Completer<void>();
+    final running = export(c, 1)
+        .start(job(ExportTarget.photos, playerReleased: released.future));
+    // The overlay doesn't wait for it.
+    for (var i = 0; renderedPlan == null && i < 400; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(renderedPlan, isNotNull);
+    expect(exporter.request, isNull);
+    released.complete();
+    await running;
+    expect(exporter.request, isNotNull);
+    expect(c.read(videoExportProvider(1)), isA<ExportDone>());
+  });
+
+  test('Cancel gets out of the wait for the editor\'s player', () async {
+    final c = await container();
+    final controller = export(c, 1);
+    final running = controller.start(
+        job(ExportTarget.photos, playerReleased: Completer<void>().future));
+    for (var i = 0; renderedPlan == null && i < 400; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    controller.cancel();
+    await running.timeout(const Duration(seconds: 5));
+    expect(c.read(videoExportProvider(1)), isA<ExportCancelled>());
+    expect(exporter.cancel?.isCancelled ?? true, isTrue);
+    expect(gallery.saved, isEmpty);
+    expect(Directory('${session.dir.path}/overlay_1').existsSync(), isFalse);
+  });
+
+  test('the overlay images are gone before the video is copied to Photos',
+      () async {
+    final c = await container();
+    bool? there;
+    gallery.onSave =
+        (_) => there = Directory('${session.dir.path}/overlay_1').existsSync();
+    await export(c, 1).start(job(ExportTarget.photos));
+    expect(there, isFalse);
+  });
+
+  test('a new export deletes the video of the one before', () async {
+    final c = await container();
+    await export(c, 1).start(job(ExportTarget.photos));
+    final first = exporter.request!.output;
+    expect(File(first).existsSync(), isTrue);
+    await export(c, 2).start(job(ExportTarget.photos));
+    expect(File(first).existsSync(), isFalse);
+    expect(File(exporter.request!.output).existsSync(), isTrue);
+    expect(File(session.clipPath).existsSync(), isTrue);
+  });
+
+  test('says at once that the storage is too full, and starts when it isn\'t',
+      () async {
+    final c = await container();
+    final least = job(ExportTarget.photos).plan.leastBytes(string);
+    exporter.free = least - 1;
+    await export(c, 1).start(job(ExportTarget.photos));
+    expect(c.read(videoExportProvider(1)),
+        isA<ExportFailed>().having((s) => s.noSpace, 'noSpace', isTrue));
+    expect(renderedPlan, isNull);
+    expect(exporter.request, isNull);
+    expect(env.awake, [true, false]);
+
+    exporter.free = least;
+    await export(c, 2).start(job(ExportTarget.photos));
+    expect(c.read(videoExportProvider(2)), isA<ExportDone>());
   });
 
   test('asks the encoder about its colours once, then remembers', () async {
@@ -370,7 +479,8 @@ void main() {
     expect(Directory('${session.dir.path}/overlay_1').existsSync(), isFalse);
   });
 
-  test('an export counts as at work until its video is saved, and no longer '
+  test(
+      'an export counts as at work until its video is saved, and no longer '
       '(#92: a shared drill waits for it)', () async {
     final c = await container();
     final atWork = c.read(exportActivityProvider).running;
@@ -686,6 +796,45 @@ void main() {
       expect(fast.bitrate, 16000000);
       expect(ExportPlan.fileName(DateTime(2026, 1, 2), 21470),
           'SimpleShotTimer_2026-01-02_21.47s.mp4');
+    });
+
+    test('the overlay\'s part of the time is that of the running clock', () {
+      final around = ExportPlan(string, clip.info, fromMs: 0, toMs: 30000);
+      expect(around.overlayShare(string), closeTo(2 / 11, 1e-9));
+      // Next to nothing of a long video.
+      expect(ExportPlan.whole(clip.info).overlayShare(string),
+          closeTo(2 / 32, 1e-9));
+      // A single shot on START: no clock to draw.
+      final still = HudString(
+          string.string.copyWith(shots: [Shot(index: 0, timeMs: 0)]),
+          startMs: 10000);
+      expect(around.overlayShare(still), 0);
+    });
+
+    test('the least storage never asks for more than exports were seen to take',
+        () {
+      // Three minutes at 1080 x 1920 and 50 fps on the S21 FE (#154): the
+      // clock ran 168.62 s; 467 MB of overlay images, a 357 MB video.
+      const info = ClipInfo(
+          hasAudio: true,
+          durationMs: 178000,
+          width: 1080,
+          height: 1920,
+          frameRate: 50);
+      final long = HudString(
+          string.string.copyWith(shots: [Shot(index: 0, timeMs: 168620)]),
+          startMs: 1450);
+      final plan = ExportPlan(long, info, fromMs: 0, toMs: 178000);
+      expect(plan.leastBytes(long), inInclusiveRange(500e6, 467e6 + 357e6));
+      // Without much of a clock: the video and its copy in Photos.
+      final hour = ExportPlan.whole(const ClipInfo(
+          hasAudio: true,
+          durationMs: 3600000,
+          width: 1920,
+          height: 1080,
+          frameRate: 60));
+      expect(
+          hour.leastBytes(string), closeTo(2 * hour.bitrate / 2 / 8 * 3600, 1));
     });
 
     test('stays inside the analysed part', () {

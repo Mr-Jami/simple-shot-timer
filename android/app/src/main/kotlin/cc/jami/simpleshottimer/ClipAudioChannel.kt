@@ -77,6 +77,7 @@ class ClipAudioChannel(private val channel: MethodChannel) : MethodChannel.Metho
                     call.argument<Int>("jobId") ?: 0,
                     call.argument<List<Number>>("timesMs")?.map { it.toLong() } ?: emptyList(),
                     call.argument<Int>("width") ?: 160,
+                    call.argument<Boolean>("exact") ?: false,
                 )
             }
             // Answered here, not on the worker: it must not wait behind the
@@ -404,20 +405,29 @@ class ClipAudioChannel(private val channel: MethodChannel) : MethodChannel.Metho
     }
 
     /**
-     * Preview frames for the Choose-the-part filmstrip, nearest keyframe to
-     * each time, sent one by one as `thumbnail` ({jobId, index, bytes}: a
-     * JPEG [width] wide) so the strip fills from the left.
+     * The nearest keyframe to each time (the Choose-the-part filmstrip), or
+     * with [exact] the frame there (the editor's still during an export),
+     * sent one by one as `thumbnail` ({jobId, index, bytes}: a JPEG [width]
+     * wide) so the strip fills from the left.
      */
-    private fun thumbnails(path: String, jobId: Int, timesMs: List<Long>, width: Int): Map<String, Any?> {
+    private fun thumbnails(
+        path: String,
+        jobId: Int,
+        timesMs: List<Long>,
+        width: Int,
+        exact: Boolean,
+    ): Map<String, Any?> {
+        val option =
+            if (exact) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(path)
             for ((index, ms) in timesMs.withIndex()) {
                 if (cancelled.remove(jobId)) throw ClipAudioFailure("cancelled", null)
                 val frame = if (android.os.Build.VERSION.SDK_INT >= 27) {
-                    retriever.getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, width, width * 2)
+                    retriever.getScaledFrameAtTime(ms * 1000, option, width, width * 2)
                 } else {
-                    retriever.getFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let {
+                    retriever.getFrameAtTime(ms * 1000, option)?.let {
                         val scaled = android.graphics.Bitmap.createScaledBitmap(it, width, it.height * width / it.width, true)
                         if (scaled !== it) it.recycle()
                         scaled

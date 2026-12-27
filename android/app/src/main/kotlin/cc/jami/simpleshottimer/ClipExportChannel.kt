@@ -42,6 +42,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 import java.util.zip.Inflater
@@ -67,6 +68,7 @@ import kotlin.math.abs
  *   some encoders (the Galaxy S21 FE's) convert RGB with the BT.601 matrix
  *   while the file says BT.709, which shifts saturated colours; `needsFix`
  *   tells Dart whether to send `colorFix`.
+ * - `freeBytes`: what is still free on the storage that holds `folder`.
  */
 @OptIn(UnstableApi::class)
 class ClipExportChannel(
@@ -106,6 +108,7 @@ class ClipExportChannel(
                 result.success(null)
             }
             "checkEncoderColors" -> checkEncoderColors(result)
+            "freeBytes" -> result.success(File(call.argument<String>("folder")!!).usableSpace)
             else -> result.notImplemented()
         }
     }
@@ -413,9 +416,12 @@ private class FrameSequenceOverlay(
                 var n = 0
                 while (n < pixels.size && !inflater.finished()) {
                     val read = inflater.inflate(pixels, n, pixels.size - n)
-                    if (read == 0 && inflater.needsInput()) break
+                    if (read == 0) break
                     n += read
                 }
+                // A cut-off file: the export fails, as on iOS, instead of
+                // showing what the image before left behind.
+                if (n != pixels.size) throw IOException("overlay $i has $n bytes")
             } finally {
                 inflater.end()
             }

@@ -40,12 +40,17 @@ typedef _Sequence = ({
 
 /// Draws the overlay images an export of [plan] needs, under [dir]:
 ///
-/// - `shade/`: the soft shade behind the corner overlay, one image;
-/// - `box/`: the corner overlay; a still before START, then one image per
-///   video frame while the clock runs and the last shot ticks;
+/// - `still/`: the corner overlay without the clock's digits, one image, and
+///   one more for each shot;
+/// - `clock/`: the digits; 0.00 before START, then one image per video frame
+///   while the clock runs and the last shot ticks;
 /// - `card/` (when the end card shows): nothing, then its fade in, one
 ///   image per frame, until it is fully there; and its fade out when the
 ///   export runs that long (the whole video).
+///
+/// The digits have images of their own because all but a few images are
+/// theirs: with the rest of the overlay in each, drawing took three times as
+/// long and the images twice the storage (issue #154).
 ///
 /// Each image starts half a frame early: frame times arrive rounded, and a
 /// frame must never pick up the previous image. Each sits on whole pixels,
@@ -82,28 +87,36 @@ Future<List<OverlaySequence>> renderHudFrames({
           r.bottom.ceilToDouble())
       .intersect(ui.Offset.zero & plan.frame);
 
-  // Room around the box for the type's soft shadow.
-  final bleed = layout.unit.ceilToDouble();
+  final running = frames(string.startMs, string.endMs + HudMoment.tickMs);
+
+  /// The first frame of each number of shots fired.
+  List<int> shotFrames() {
+    final times = <int>[];
+    var fired = 0;
+    for (final t in running) {
+      final now = HudMoment.at(string, t).fired;
+      if (now > fired) times.add(t);
+      fired = now;
+    }
+    return times;
+  }
+
   final cardFrom = string.endMs + HudMoment.endCardDelayMs;
   final cardOut = cardFrom + HudMoment.endCardShowMs;
   final sequences = <_Sequence>[
     (
-      folder: 'shade',
+      folder: 'still',
       rect: whole(layout.shade),
-      times: [plan.startMs],
-      paint: (canvas, m) => paintHudShade(canvas, layout),
+      times: [plan.startMs, ...shotFrames()],
+      paint: (canvas, m) => paintHudStill(
+          canvas, layout, string, options, m.fired, labels,
+          logo: logo),
     ),
     (
-      folder: 'box',
-      rect: whole(layout.box.inflate(bleed)),
-      times: [
-        plan.startMs,
-        ...frames(string.startMs, string.endMs + HudMoment.tickMs),
-      ],
-      paint: (canvas, m) {
-        canvas.translate(layout.box.left, layout.box.top);
-        paintHudBox(canvas, layout, string, options, m, labels, logo: logo);
-      },
+      folder: 'clock',
+      rect: whole(hudClockBounds(layout, string)),
+      times: [plan.startMs, ...running],
+      paint: (canvas, m) => paintHudClock(canvas, layout, m),
     ),
     if (options.endCard && string.shotCount > 0)
       (
@@ -189,16 +202,23 @@ Future<List<int>> _deflate(Uint8List rgba) =>
     Isolate.run(() => ZLibCodec(level: 1).encode(rgba));
 
 /// Runs [jobs] a few at a time: the rasterising and the encoding run off the
-/// UI thread, so they overlap. Stops starting new ones once [cancel] fires.
+/// UI thread, so they overlap. Stops starting new ones once one has failed
+/// (on a full storage, thousands more would) or [cancel] fires.
 Future<void> _runAll(
   List<Future<void> Function()> jobs, {
   int workers = 4,
   CancelToken? cancel,
 }) async {
   var next = 0;
+  var failed = false;
   Future<void> worker() async {
-    while (next < jobs.length && !(cancel?.isCancelled ?? false)) {
-      await jobs[next++]();
+    while (next < jobs.length && !failed && !(cancel?.isCancelled ?? false)) {
+      try {
+        await jobs[next++]();
+      } catch (_) {
+        failed = true;
+        rethrow;
+      }
     }
   }
 

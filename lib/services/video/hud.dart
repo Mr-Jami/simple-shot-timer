@@ -199,10 +199,21 @@ class HudLayout {
     final whole = Offset.zero & frame;
     final corner =
         Offset(right ? box.right : box.left, bottom ? box.bottom : box.top);
+    // From the corner in: the mark, a gap, then the clock under its label.
+    const brand = brandUnits + brandGapUnits;
+    final clock = Rect.fromLTWH(
+      box.left,
+      bottom
+          ? box.bottom - (brand + clockUnits) * unit
+          : box.top + (brand + labelUnits + labelGapUnits) * unit,
+      box.width,
+      clockUnits * unit,
+    );
     return HudLayout._(
       frame: frame,
       unit: unit,
       box: box,
+      clock: clock,
       card: card,
       shadeCentre: corner,
       shade: Rect.fromCircle(center: corner, radius: shadeUnits * unit)
@@ -217,6 +228,7 @@ class HudLayout {
     required this.frame,
     required this.unit,
     required this.box,
+    required this.clock,
     required this.card,
     required this.shadeCentre,
     required this.shade,
@@ -276,6 +288,9 @@ class HudLayout {
 
   /// The corner overlay: mark and name, clock, splits.
   final Rect box;
+
+  /// The row of the clock's digits in [box]. A long time can reach past it.
+  final Rect clock;
 
   /// The end card.
   final Rect card;

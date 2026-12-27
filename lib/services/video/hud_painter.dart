@@ -55,10 +55,112 @@ class HudLabels {
 // brand yellow for the mark, the labels and one rule; like the stats on a
 // sports app's share card.
 
-/// The soft shade behind the corner overlay ([HudLayout.shade], in frame
-/// coordinates): dark in the corner, gone further out, so white type reads
-/// over bright footage too.
-void paintHudShade(Canvas canvas, HudLayout layout) {
+// The overlay comes in three layers, painted one over the other, all in
+// frame coordinates: paintHudStill, which changes only when a shot fires;
+// paintHudClock, which changes with every frame; and paintEndCard. The
+// preview and the export keep the first and the last as images, so that a
+// frame costs them no more than the clock's few digits.
+
+/// Paints the corner overlay without the clock's digits, inside
+/// [HudLayout.shade], as it is after [fired] shots: the shade, the mark and
+/// name and the TOTAL label; for [HudStyle.full] the shots and the first
+/// shot; and for every style but [HudStyle.clock] the newest splits beside a
+/// yellow rule. The rows run from the corner out, so in bottom corners they
+/// stack upwards and the mark sits in the corner there too.
+void paintHudStill(
+  Canvas canvas,
+  HudLayout layout,
+  HudString s,
+  HudOptions options,
+  int fired,
+  HudLabels labels, {
+  ui.Image? logo,
+}) {
+  _paintShade(canvas, layout);
+  final u = layout.unit;
+  var fromCorner = 0.0;
+
+  /// The top of the next row, [units] high.
+  double row(double units) {
+    final top = layout.alignBottom
+        ? layout.box.height - fromCorner - units * u
+        : fromCorner;
+    fromCorner += units * u;
+    return top;
+  }
+
+  canvas
+    ..save()
+    ..translate(layout.box.left, layout.box.top);
+  _paintBrand(canvas, layout, logo, row(HudLayout.brandUnits));
+  row(HudLayout.brandGapUnits);
+  _paintClockLabel(
+      canvas,
+      layout,
+      labels,
+      row(HudLayout.labelUnits +
+          HudLayout.labelGapUnits +
+          HudLayout.clockUnits));
+  if (options.style == HudStyle.full) {
+    _paintLine(canvas, layout, s, fired, labels, row(HudLayout.lineUnits));
+  }
+  if (options.style != HudStyle.clock) {
+    _paintSplits(canvas, layout, s, fired, row);
+  }
+  canvas.restore();
+}
+
+/// Paints the clock's digits over [paintHudStill]: in [HudLayout.clock],
+/// pulsing on each shot around their outer edge (the side the box hugs) at
+/// the baseline.
+void paintHudClock(Canvas canvas, HudLayout layout, HudMoment m) {
+  final text = _clockText(layout, m.clockMs);
+  final at = _clockAt(layout, text.width);
+  final pivot = Offset(
+      layout.alignRight ? at.dx + text.width : at.dx, layout.clock.bottom);
+  canvas
+    ..save()
+    ..translate(pivot.dx, pivot.dy)
+    ..scale(m.tick)
+    ..translate(-pivot.dx, -pivot.dy);
+  _paintText(canvas, text, at);
+  text.dispose();
+  canvas.restore();
+}
+
+/// What [paintHudClock] covers at most while [s] runs: the last time is the
+/// widest, as all digits are, at the height of its tick, and a unit around
+/// it for the soft shadow.
+Rect hudClockBounds(HudLayout layout, HudString s) {
+  final text = _clockText(layout, s.endMs - s.startMs);
+  final at = _clockAt(layout, text.width);
+  const grown = 1 + HudMoment.tickGrowth;
+  final size = Size(text.width * grown, layout.clock.height * grown);
+  final left = layout.alignRight ? at.dx + text.width - size.width : at.dx;
+  text.dispose();
+  return (Offset(left, layout.clock.bottom - size.height) & size)
+      .inflate(layout.unit);
+}
+
+TextPainter _clockText(HudLayout layout, int ms) =>
+    _layout(formatSeconds(ms), _numberStyle(layout.clock.height, layout.unit));
+
+/// The top left of the clock's digits, [width] wide: a little out from their
+/// row, as big digits stand a little in from their box and should line up
+/// with the label.
+Offset _clockAt(HudLayout layout, double width) {
+  final inset = 0.04 * layout.clock.height;
+  return Offset(
+    layout.alignRight
+        ? layout.clock.right - width + inset
+        : layout.clock.left - inset,
+    layout.clock.top,
+  );
+}
+
+/// The soft shade behind the corner overlay ([HudLayout.shade]): dark in the
+/// corner, gone further out, so white type reads over bright footage too.
+void _paintShade(Canvas canvas, HudLayout layout) {
   canvas.drawRect(
     layout.shade,
     Paint()
@@ -73,58 +175,6 @@ void paintHudShade(Canvas canvas, HudLayout layout) {
         const [0, 0.25, 0.5, 0.72, 0.88, 1],
       ),
   );
-}
-
-/// The parts of the corner overlay [paintHudBox] paints: all of it (the
-/// export), or for the preview everything but the clock's digits ([still],
-/// which changes only when a shot fires) and the digits alone ([clock]).
-enum HudParts { all, still, clock }
-
-/// Paints the corner overlay into its box ([HudLayout.box], with the box's
-/// top left at the canvas origin): the mark and name; the clock under the
-/// TOTAL label (with the shot tick); for [HudStyle.full] the shots and the
-/// first shot; and for every style but [HudStyle.clock] the newest splits
-/// beside a yellow rule. The rows run from the corner out, so in bottom
-/// corners they stack upwards and the mark sits in the corner there too.
-/// [parts] picks what to paint; the clock's digits come last, so the still
-/// parts and then the digits paint the same as all of it.
-void paintHudBox(
-  Canvas canvas,
-  HudLayout layout,
-  HudString s,
-  HudOptions options,
-  HudMoment m,
-  HudLabels labels, {
-  ui.Image? logo,
-  HudParts parts = HudParts.all,
-}) {
-  final u = layout.unit;
-  var fromCorner = 0.0;
-
-  /// The top of the next row, [units] high.
-  double row(double units) {
-    final top = layout.alignBottom
-        ? layout.box.height - fromCorner - units * u
-        : fromCorner;
-    fromCorner += units * u;
-    return top;
-  }
-
-  final brandTop = row(HudLayout.brandUnits);
-  row(HudLayout.brandGapUnits);
-  final clockTop = row(
-      HudLayout.labelUnits + HudLayout.labelGapUnits + HudLayout.clockUnits);
-  if (parts != HudParts.clock) {
-    _paintBrand(canvas, layout, logo, brandTop);
-    _paintClockLabel(canvas, layout, labels, clockTop);
-    if (options.style == HudStyle.full) {
-      _paintLine(canvas, layout, s, m, labels, row(HudLayout.lineUnits));
-    }
-    if (options.style != HudStyle.clock) {
-      _paintSplits(canvas, layout, s, m.fired, row);
-    }
-  }
-  if (parts != HudParts.still) _paintClock(canvas, layout, m, clockTop);
 }
 
 /// The newest splits of the [fired] shots, the newest next to the clock,
@@ -241,8 +291,8 @@ void paintEndCard(
   name.dispose();
 }
 
-// The box's rows, each at the top [y] paintHudBox gives it. [_x] places a
-// row left or right.
+// The box's rows, each at the top [y] paintHudStill gives it, with the box's
+// top left at the canvas origin. [_x] places a row left or right.
 
 /// Left in left corners, right in right corners.
 double _x(HudLayout layout, double width) =>
@@ -274,46 +324,23 @@ void _paintClockLabel(
   label.dispose();
 }
 
-/// The clock under the TOTAL label of the row at [y], pulsing on each shot
-/// around its outer edge (the side the box hugs) at the baseline.
-void _paintClock(Canvas canvas, HudLayout layout, HudMoment m, double y) {
-  final u = layout.unit;
-  final size = HudLayout.clockUnits * u;
-  final text = _layout(formatSeconds(m.clockMs), _numberStyle(size, u));
-  final width = text.width;
-  // Big digits stand a little in from their box: align them with the label.
-  final inset = 0.04 * size;
-  final x =
-      layout.alignRight ? _x(layout, width) + inset : _x(layout, width) - inset;
-  final top = y + (HudLayout.labelUnits + HudLayout.labelGapUnits) * u;
-  final pivot = Offset(layout.alignRight ? x + width : x, top + size);
-  canvas
-    ..save()
-    ..translate(pivot.dx, pivot.dy)
-    ..scale(m.tick)
-    ..translate(-pivot.dx, -pivot.dy);
-  _paintText(canvas, text, Offset(x, top));
-  text.dispose();
-  canvas.restore();
-}
-
 /// [HudStyle.full]'s line: shots so far and the first shot.
 void _paintLine(
   Canvas canvas,
   HudLayout layout,
   HudString s,
-  HudMoment m,
+  int fired,
   HudLabels labels,
   double y,
 ) {
   final u = layout.unit;
-  final first = m.fired > 0 ? formatSeconds(s.string.shots.first.timeMs) : '–';
+  final first = fired > 0 ? formatSeconds(s.string.shots.first.timeMs) : '–';
   final label = _labelStyle(0.34 * u, _dimWhite);
   final value = _numberStyle(0.62 * u, u);
   final line = TextPainter(
     text: TextSpan(children: [
       TextSpan(text: '${labels.shots}  ', style: label),
-      TextSpan(text: '${m.fired}', style: value),
+      TextSpan(text: '$fired', style: value),
       TextSpan(text: '     ${labels.first}  ', style: label),
       TextSpan(text: first, style: value),
     ]),
