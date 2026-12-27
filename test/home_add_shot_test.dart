@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -169,12 +170,43 @@ void main() {
     // The result takes the place of "No shots detected", and can be opened.
     expect(find.text('No shots detected'), findsNothing);
     expect(find.text('TOTAL'), findsOneWidget);
+    // FIRST has the unit that SPLIT has (issue #132).
+    expect(find.text('1.25s'), findsOneWidget);
     expect(
       tester
           .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Review'))
           .onPressed,
       isNotNull,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long time stays on one line at the largest text',
+      (tester) async {
+    final h = await pumpTimer(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await run(tester, h);
+    for (final typed in ['123.45', '247.9']) {
+      await tester.tap(addShot);
+      await tester.pumpAndSettle();
+      await tester.enterText(field, typed);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (label, time) in [('FIRST', '123.45s'), ('SPLIT', '124.45s')]) {
+      final value = tester.renderObject<RenderParagraph>(find.text(time));
+      expect(value.size.width,
+          closeTo(value.getMaxIntrinsicWidth(double.infinity), 1),
+          reason: '$time is broken into two lines');
+      // In its third of the row, under its label.
+      final box = tester.getRect(find.text(time));
+      expect(box.width, lessThanOrEqualTo(360 / 3), reason: time);
+      expect(box.center.dx, closeTo(tester.getCenter(find.text(label)).dx, 1),
+          reason: time);
+    }
     expect(tester.takeException(), isNull);
   });
 

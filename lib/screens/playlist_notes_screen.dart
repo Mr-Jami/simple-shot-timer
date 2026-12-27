@@ -9,6 +9,7 @@ import '../models/drill_playlist.dart';
 import '../utils/insert_limit_formatter.dart';
 import '../utils/own_page.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/fitted_title.dart';
 
 /// The notes of a playlist, opened for writing (issue #108): one field
 /// that fills the page, with a count of how much of it is used.
@@ -74,7 +75,7 @@ class _PlaylistNotesScreenState extends State<PlaylistNotesScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(context.tr('playlists.notes')),
+          title: FittedTitle(context.tr('playlists.notes')),
           actions: [
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),

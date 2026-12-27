@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/enums.dart';
 import '../models/timer_string.dart';
 import '../utils/time_format.dart';
@@ -15,7 +16,7 @@ import '../utils/time_format.dart';
 /// every entry to know which drill produced it.
 String drillSummary(BuildContext context, TimerString s) {
   if (s.isVideo) return context.tr('history.video');
-  String fmt(int ms) => '${(ms / 1000).toStringAsFixed(1)}s';
+  String fmt(int ms) => context.seconds(ms, decimals: 1);
   switch (s.drillMode) {
     case DrillMode.standard:
       return s.drillMode.labelFor(context);
@@ -76,7 +77,7 @@ class StringTile extends StatelessWidget {
         ]),
       ),
       trailing: Text(
-        '${formatSeconds(s.totalTimeMs)}s',
+        context.seconds(s.totalTimeMs),
         style: const TextStyle(
           fontFeatures: [FontFeature.tabularFigures()],
           fontWeight: FontWeight.w600,

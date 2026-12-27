@@ -14,6 +14,7 @@ import '../providers/settings_provider.dart';
 import '../services/pcm_source.dart';
 import '../utils/failures.dart';
 import '../utils/slider_units.dart';
+import '../widgets/fitted_title.dart';
 import '../widgets/mic_level_meter.dart';
 import '../widgets/mic_refused_panel.dart';
 import '../widgets/notice_panel.dart';
@@ -111,7 +112,7 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
       if (!refused) _start();
     });
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('micTest.title'))),
+      appBar: AppBar(title: FittedTitle(context.tr('micTest.title'))),
       // Scrolls: with the panel on top, a short screen has no room for all.
       body: SafeArea(
         top: false,

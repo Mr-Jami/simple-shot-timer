@@ -7,8 +7,8 @@ import 'package:intl/intl.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../i18n/app_localizations.dart';
+import '../../i18n/units.dart';
 import '../../services/video/marker_doc.dart';
-import '../../utils/time_format.dart';
 import '../timeline/timeline_controller.dart';
 
 /// The video editor's time readout (from START, or in the video before
@@ -91,8 +91,8 @@ class EditorTransport extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '${ms < 0 ? '−' : ''}'
-                            '${formatSeconds(ms.abs(), decimals: 3)}s',
+                            (ms < 0 ? '−' : '') +
+                                context.seconds(ms.abs(), decimals: 3),
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontFeatures: const [
                                 FontFeature.tabularFigures()

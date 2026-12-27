@@ -6,13 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
 import '../models/drill_playlist.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../utils/own_page.dart';
-import '../utils/slider_units.dart';
 import '../widgets/collapsible_text.dart';
 import '../widgets/hold_to_move_list.dart';
 import '../widgets/pill_button.dart';
@@ -22,8 +22,6 @@ import 'drill_playlist_flows.dart';
 import 'drill_share_flows.dart';
 
 enum _PlaylistAction { rename, share, delete }
-
-const _breakUnit = ScaledIntUnit(suffix: 's');
 
 /// One playlist (issue #89): what its user wrote about it (issue #108), how
 /// it moves from drill to drill, its drills in order, and PLAY. Every
@@ -113,7 +111,7 @@ class DrillPlaylistScreen extends ConsumerWidget {
                         // takes any.
                         step: 1,
                         magnet: 5,
-                        unit: _breakUnit,
+                        unit: context.secondsUnit(divisor: 1, decimals: 0),
                         onChanged: (v) =>
                             notifier.setBreakSeconds(playlistId, v),
                       ),

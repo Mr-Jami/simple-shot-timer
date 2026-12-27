@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../../i18n/app_localizations.dart';
+import '../../i18n/units.dart';
 import '../../services/video/marker_doc.dart';
 import '../../utils/time_format.dart';
 import '../repeat_button.dart';
@@ -102,7 +103,7 @@ class MarkerPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${formatSeconds(shot.ms - (startMs ?? 0), decimals: 3)}s',
+                      context.seconds(shot.ms - (startMs ?? 0), decimals: 3),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontFeatures: tabular),
                     ),

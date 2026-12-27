@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../utils/shot_time.dart';
 
 /// Asks for the time of a shot in seconds, prefilled with [initialMs].
@@ -73,10 +74,12 @@ class _ShotTimeDialogState extends State<_ShotTimeDialog> {
   @override
   Widget build(BuildContext context) {
     final text = _controller.text.trim();
-    final ms = parseShotTimeMs(text);
+    // The unit of the sliders, so that the range reads as theirs does.
+    final unit = context.secondsUnit(decimals: shotTimeUnit.decimals);
+    final ms = parseShotTimeMs(text, unit: unit);
     final range = context.tr(
       'settings.editRange',
-      args: {'range': shotTimeUnit.rangeHint(0, maxShotTimeMs)},
+      args: {'range': unit.rangeHint(0, maxShotTimeMs)},
     );
     void confirm() {
       if (ms != null) Navigator.pop(context, ms);

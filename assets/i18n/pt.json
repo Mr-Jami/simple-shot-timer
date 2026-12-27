@@ -19,6 +19,11 @@
   "common.showMore": "Mostrar mais",
   "common.showLess": "Mostrar menos",
 
+  "unit.seconds": "{value}s",
+  "unit.milliseconds": "{value}ms",
+  "unit.hertz": "{value} Hz",
+  "unit.kilohertz": "{value} kHz",
+
   "enums.delayMode.instant": "Imediato",
   "enums.delayMode.fixed": "Fixo",
   "enums.delayMode.random": "Aleatório",

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/app_settings.dart';
 import '../models/drill_config.dart';
 import '../models/enums.dart';
@@ -938,13 +939,13 @@ class _StatsRow extends StatelessWidget {
         Flexible(
           child: _Stat(
             label: context.tr('home.stat.first'),
-            value: firstShotMs == null ? '--' : formatSeconds(firstShotMs!),
+            value: context.seconds(firstShotMs),
           ),
         ),
         Flexible(
           child: _Stat(
             label: context.tr('home.stat.split'),
-            value: formatSplit(splitMs),
+            value: context.seconds(splitMs),
           ),
         ),
       ],
@@ -973,10 +974,14 @@ class _Stat extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          value,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
+        // A long time shrinks too, rather than break in the middle.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],
