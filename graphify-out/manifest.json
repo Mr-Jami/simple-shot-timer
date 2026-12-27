@@ -5,7 +5,7 @@
     "semantic_hash": ""
   },
   "android/app/build.gradle.kts": {
-    "mtime": 1798399966.4860618,
+    "mtime": 1798401967.4867463,
     "ast_hash": "03b97be7ce12a5031e9389bafb4b5796",
     "semantic_hash": ""
   },
@@ -2385,8 +2385,8 @@
     "semantic_hash": ""
   },
   "lib/widgets/clip_video.dart": {
-    "mtime": 1798388698.633647,
-    "ast_hash": "56c0e20ca6876f4ae76384b19085233b",
+    "mtime": 1798401779.36176,
+    "ast_hash": "d30150057590df45c66d46e0b364a5ce",
     "semantic_hash": ""
   },
   "lib/widgets/confirm_dialog.dart": {
@@ -2500,8 +2500,8 @@
     "semantic_hash": ""
   },
   "test/video_editor_screen_test.dart": {
-    "mtime": 1798390577.7259169,
-    "ast_hash": "49f340e4cc9258d6c27002e5b90ec93d",
+    "mtime": 1798401766.9368365,
+    "ast_hash": "4a1fb759612eab69d5f5a360791fd765",
     "semantic_hash": ""
   },
   "android/app/src/main/kotlin/cc/jami/simpleshottimer/NoSpace.kt": {
