@@ -385,7 +385,7 @@
   "editor.dragHint": "Перетащите шкалу времени, чтобы сдвинуть выстрел.",
   "editor.deleted": "Выстрел удалён",
   "editor.start": "START",
-  "editor.startAt": "На {seconds}с видео",
+  "editor.shotOf": "Выстрел {number} из {count}, {seconds} секунды",
   "editor.play": "Воспроизвести",
   "editor.pause": "Пауза",
   "editor.previous": "Предыдущая метка",

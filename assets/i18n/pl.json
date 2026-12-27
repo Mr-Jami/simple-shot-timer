@@ -385,7 +385,7 @@
   "editor.dragHint": "Przeciągnij oś czasu, aby przesunąć ten strzał.",
   "editor.deleted": "Strzał usunięty",
   "editor.start": "START",
-  "editor.startAt": "W {seconds}s wideo",
+  "editor.shotOf": "Strzał {number} z {count}, {seconds} sekundy",
   "editor.play": "Odtwórz",
   "editor.pause": "Pauza",
   "editor.previous": "Poprzedni znacznik",

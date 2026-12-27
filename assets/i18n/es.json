@@ -385,7 +385,7 @@
   "editor.dragHint": "Arrastra la línea de tiempo para mover este disparo.",
   "editor.deleted": "Disparo eliminado",
   "editor.start": "START",
-  "editor.startAt": "A los {seconds}s del vídeo",
+  "editor.shotOf": "Disparo {number} de {count}, {seconds} segundos",
   "editor.play": "Reproducir",
   "editor.pause": "Pausa",
   "editor.previous": "Marca anterior",

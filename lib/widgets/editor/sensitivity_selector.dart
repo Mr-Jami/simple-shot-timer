@@ -40,7 +40,7 @@ class SensitivitySelector extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         SegmentedButton<ShotSensitivity>(
           showSelectedIcon: false,
           segments: [

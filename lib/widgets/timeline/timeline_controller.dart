@@ -258,6 +258,8 @@ class TimelineController extends ChangeNotifier {
 
   void _settled() {
     _motion = TimelineMotion.idle;
+    // The last move was reported while still moving: tell that it is over.
+    notifyListeners();
     onSettle?.call(playheadMs.round());
   }
 

@@ -11,7 +11,7 @@
 //   flutter test branding/store-listing/render/editor_shot_test.dart
 //     --dart-define=CLIP=.local/video-shot-timer/clips/user/dji_03.mp4
 //     --dart-define=AT_MS=15060 --dart-define=PLATFORM=android|ios
-//     --dart-define=ZOOM=0.42 --dart-define=SCROLL=186 --dart-define=LOCALE=de
+//     --dart-define=ZOOM=0.42 --dart-define=LOCALE=de
 //     --dart-define=OUT=branding/store-listing/assets/video-editor.png
 import 'dart:async';
 import 'dart:io';
@@ -278,12 +278,6 @@ void main() {
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-    }
-    // Scroll the details so the stats show whole.
-    const scroll = int.fromEnvironment('SCROLL', defaultValue: 110);
-    await tester.drag(find.byType(ListView).last, Offset(0, -scroll.toDouble()));
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
     }
     final timeline =
         tester.widget<ShotTimeline>(find.byType(ShotTimeline)).controller;

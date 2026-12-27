@@ -10,13 +10,13 @@
 #
 # PLATFORM is ios (the default; iPhone size, the text in Segoe UI) or android
 # (Android phone size, Roboto). The clip is a range video without faces; it
-# stays out of the repo. AT_MS, ZOOM and SCROLL choose the editor's moment:
-# the defaults are the App Store's (a frame without a weapon).
+# stays out of the repo. AT_MS and ZOOM choose the editor's moment: the
+# defaults are the App Store's (a frame without a weapon).
 set -euo pipefail
 clip="$1"; shift
 langs=("$@"); [ ${#langs[@]} -gt 0 ] || langs=(en de es fi fr pl pt ru)
 platform="${PLATFORM:-ios}"
-at_ms="${AT_MS:-3680}"; zoom="${ZOOM:-0.42}"; scroll="${SCROLL:-186}"
+at_ms="${AT_MS:-3680}"; zoom="${ZOOM:-0.42}"
 dir=branding/store-listing/render
 out="$PWD/branding/store-listing/renders/$platform"
 font="Segoe UI"; [ "$platform" = ios ] || font=Roboto
@@ -30,6 +30,6 @@ for lang in "${langs[@]}"; do
   flutter test "$dir/editor_shot_test.dart" \
     --dart-define=PLATFORM="$platform" --dart-define=CLIP="$clip" \
     --dart-define=AT_MS="$at_ms" --dart-define=ZOOM="$zoom" \
-    --dart-define=SCROLL="$scroll" --dart-define=LOCALE="$lang" \
+    --dart-define=LOCALE="$lang" \
     --dart-define=OUT="$out/$lang/video.png" | grep -E "passed|failed|wrote" || true
 done

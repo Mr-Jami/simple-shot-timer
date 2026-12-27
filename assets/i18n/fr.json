@@ -385,7 +385,7 @@
   "editor.dragHint": "Faites glisser la timeline pour déplacer ce tir.",
   "editor.deleted": "Tir supprimé",
   "editor.start": "START",
-  "editor.startAt": "À {seconds}s dans la vidéo",
+  "editor.shotOf": "Tir {number} sur {count}, {seconds} secondes",
   "editor.play": "Lire",
   "editor.pause": "Pause",
   "editor.previous": "Repère précédent",

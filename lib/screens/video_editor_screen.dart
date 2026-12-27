@@ -7,7 +7,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,15 +23,12 @@ import '../services/video/hud.dart';
 import '../services/video/marker_doc.dart';
 import '../utils/motion.dart';
 import '../utils/own_page.dart';
-import '../utils/time_format.dart';
 import '../utils/timeline_math.dart';
 import '../widgets/clip_video.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/editor/editor_transport.dart';
 import '../widgets/editor/marker_panel.dart';
 import '../widgets/editor/sensitivity_selector.dart';
-import '../widgets/shot_badge.dart';
-import '../widgets/string_summary_grid.dart';
 import '../widgets/timeline/shot_timeline.dart';
 import '../widgets/timeline/timeline_controller.dart';
 import '../widgets/timeline/timeline_minimap.dart';
@@ -43,8 +39,9 @@ import 'video_export_sheet.dart';
 
 /// The video editor: the clip pinned on top, the time readout and
 /// transport, the timeline (the clip's waveform scrolling under a fixed
-/// playhead, shot badges and splits), the minimap and the marker panel;
-/// sensitivity, stats, shots and notes below.
+/// playhead, shot badges and splits), the minimap and the marker panel, with
+/// the sensitivity of a fresh clip. It is for placing START and the shots
+/// and for exporting; label, notes and penalty are set in Review.
 ///
 /// The markers live in [ClipEditorNotifier]; the playhead lives in a
 /// [TimelineController], so playback and scrolling never rebuild the page.
@@ -76,8 +73,6 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   late final Float32List _loudness =
       loudness(frameLevels(widget.args.clip.analysis.spectrogram));
   late final _provider = clipEditorProvider(widget.args);
-  late final TextEditingController _label;
-  late final TextEditingController _notes;
 
   final _sinceReport = Stopwatch();
   var _reportedMs = 0;
@@ -96,7 +91,6 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   /// The editor's own snack bars: "Shot deleted · Undo" goes with the
   /// editor and never shows, or acts, on the tab below.
   final _messenger = GlobalKey<ScaffoldMessengerState>();
-  final _videoHeight = _KeptHeight();
 
   /// The markers right after the last delete, while its Undo is offered.
   MarkerDoc? _undoable;
@@ -112,11 +106,8 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    final state = ref.read(_provider);
-    _label = TextEditingController(text: state.label ?? '');
-    _notes = TextEditingController(text: state.notes ?? '');
     // Open just before START, so the beep and first shot are a tap away.
-    final start = state.doc.startMs;
+    final start = ref.read(_provider).doc.startMs;
     final from = widget.args.clip.fromMs;
     _timeline.centreOn(
       start == null ? from : math.max(from, start - 1500),
@@ -141,8 +132,6 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     _playback.dispose();
     _timeline.dispose();
     _player.dispose();
-    _label.dispose();
-    _notes.dispose();
     super.dispose();
   }
 
@@ -560,12 +549,6 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         _messenger.currentState?.hideCurrentSnackBar();
       }
     });
-    // While the keyboard is up (label, notes), only the details show, so
-    // the field being typed in stays in view; the rest keeps its state.
-    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final pageIcons = scheme.brightness == Brightness.dark
-        ? Brightness.light
-        : Brightness.dark;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -576,10 +559,13 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         // keeps the page's colour.
         value: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: typing ? pageIcons : Brightness.light,
-          statusBarBrightness: typing ? scheme.brightness : Brightness.dark,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
           systemNavigationBarColor: scheme.surface,
-          systemNavigationBarIconBrightness: pageIcons,
+          systemNavigationBarIconBrightness:
+              scheme.brightness == Brightness.dark
+                  ? Brightness.light
+                  : Brightness.dark,
         ),
         child: ScaffoldMessenger(
           key: _messenger,
@@ -591,92 +577,59 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
                 Expanded(
                   child: CustomMultiChildLayout(
                     delegate: _EditorLayout(
-                      videoHeight: MediaQuery.paddingOf(context).top +
-                          MediaQuery.sizeOf(context).height * 0.3,
-                      typing: typing,
-                      kept: _videoHeight,
+                      leastVideo: MediaQuery.paddingOf(context).top +
+                          _VideoPane.buttonRow,
                     ),
                     children: [
                       LayoutId(
                         id: _Part.video,
-                        child: Offstage(
-                          offstage: typing,
-                          child: _VideoPane(
-                            player: _player,
-                            aspectRatio: widget.args.clip.info.aspectRatio,
-                            overlay: _hud(state),
-                            showOverlay: _showHud,
-                            onToggleOverlay: () =>
-                                setState(() => _showHud = !_showHud),
-                            onBack: _leave,
-                            onDiscard: _discard,
-                          ),
+                        child: _VideoPane(
+                          player: _player,
+                          aspectRatio: widget.args.clip.info.aspectRatio,
+                          overlay: _hud(state),
+                          showOverlay: _showHud,
+                          onToggleOverlay: () =>
+                              setState(() => _showHud = !_showHud),
+                          onBack: _leave,
+                          onDiscard: _discard,
                         ),
                       ),
                       LayoutId(
                         id: _Part.tools,
-                        child: Offstage(
-                          offstage: typing,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: _tools(state, frameMs),
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: _tools(state, frameMs),
                         ),
                       ),
-                      LayoutId(
-                        id: _Part.panel,
-                        child: Offstage(
-                          offstage: typing,
-                          child: _panel(state),
-                        ),
-                      ),
-                      // Never shown, only measured: the room the panel
-                      // takes once a shot is selected.
-                      LayoutId(
-                        id: _Part.tallestPanel,
-                        child: const _Unseen(
-                          child: ExcludeFocus(
-                            child: _PanelFrame(panel: MarkerPanel.tallest()),
-                          ),
-                        ),
-                      ),
-                      LayoutId(
-                        id: _Part.details,
-                        child: SafeArea(
-                          top: typing,
-                          bottom: false,
-                          child: _details(context, state),
-                        ),
-                      ),
+                      LayoutId(id: _Part.panels, child: _panels(state)),
                     ],
                   ),
                 ),
-                if (!typing)
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: Builder(builder: (buttonContext) {
-                        return FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52),
-                          ),
-                          icon: const Icon(Icons.movie_outlined),
-                          label: Text(context.tr('editor.export')),
-                          onPressed: state.doc.isComplete
-                              ? () {
-                                  // The export options sheet closes before
-                                  // sharing. Anchor to the editor's button.
-                                  final box = buttonContext.findRenderObject()!
-                                      as RenderBox;
-                                  _export(box.localToGlobal(Offset.zero) &
-                                      box.size);
-                                }
-                              : null,
-                        );
-                      }),
-                    ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Builder(builder: (buttonContext) {
+                      return FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                        icon: const Icon(Icons.movie_outlined),
+                        label: Text(context.tr('editor.export')),
+                        onPressed: state.doc.isComplete
+                            ? () {
+                                // The export options sheet closes before
+                                // sharing. Anchor to the editor's button.
+                                final box = buttonContext.findRenderObject()!
+                                    as RenderBox;
+                                _export(
+                                    box.localToGlobal(Offset.zero) & box.size);
+                              }
+                            : null,
+                      );
+                    }),
                   ),
+                ),
               ],
             ),
           ),
@@ -685,13 +638,14 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     );
   }
 
-  /// Between the video and the marker panel: the transport, the timeline
-  /// and its minimap.
+  /// Between the video and the panels: the transport, the timeline and its
+  /// minimap.
   List<Widget> _tools(ClipEditorState state, double frameMs) => [
         EditorTransport(
           player: _player,
           timeline: _timeline,
           startMs: state.doc.startMs,
+          shots: state.doc.activeShots,
           onPlay: _togglePlay,
           onPrevious: () => _jump(forward: false),
           onNext: () => _jump(forward: true),
@@ -731,237 +685,110 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         ),
       ];
 
-  Widget _panel(ClipEditorState state) => _PanelFrame(
-        panel: MarkerPanel(
-          selected: state.selected,
-          shots: state.doc.activeShots,
-          startMs: state.doc.startMs,
-          onSetStart: () => _editor.setStart(_timeline.playheadMs.round()),
-          onAddShot: _addShot,
-          onNudgeStart: _editor.beginGesture,
-          onNudge: _nudge,
-          onNudgeEnd: _editor.endGesture,
-          onDelete: _delete,
-          onLastShot: (shot) => _editor.setLastShot(shot.id),
-          onDone: () => _editor.select(null),
-        ),
-      );
-
-  /// Below the marker panel: sensitivity (fresh clips only), stats, the
-  /// shots, then label, notes and penalty.
-  Widget _details(BuildContext context, ClipEditorState state) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+  /// Under the tools, one of two panels: without a selected shot, Set START
+  /// and + Shot with a fresh clip's sensitivity under them; with one, what
+  /// can be done to it, which covers the sensitivity until Done.
+  ///
+  /// The room is as high as the tallest of them needs, whichever shows, so
+  /// nothing moves when a shot is selected, and Done comes up where + Shot
+  /// was.
+  Widget _panels(ClipEditorState state) {
+    final selected = state.selected;
+    return IndexedStack(
+      sizing: StackFit.passthrough,
+      // 1 and 2 never show: they are there for their height.
+      index: selected == null ? 0 : 3,
       children: [
-        if (!state.reopened) ...[
-          SensitivitySelector(
-            value: state.sensitivity,
-            busy: state.sensitivityBusy,
-            onChanged: _editor.setSensitivity,
-          ),
-          const SizedBox(height: 16),
-        ],
-        StringSummaryGrid(string: _editor.draft),
-        const SizedBox(height: 8),
-        ..._shotRows(context, state),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _label,
-          decoration: InputDecoration(
-            labelText: context.tr('review.label'),
-            border: const OutlineInputBorder(),
-          ),
-          onChanged: _editor.setLabel,
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _notes,
-          minLines: 2,
-          maxLines: 4,
-          decoration: InputDecoration(
-            labelText: context.tr('review.notes'),
-            border: const OutlineInputBorder(),
-          ),
-          onChanged: _editor.setNotes,
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: Text(context.tr('review.penalty', args: {
-                'seconds': formatSeconds(state.penaltyMs),
-              })),
-            ),
-            IconButton(
-              onPressed: () => _editor.setPenalty(state.penaltyMs - 1000),
-              tooltip: context.tr('review.penaltyLess'),
-              icon: const Icon(Icons.remove),
-            ),
-            IconButton(
-              onPressed: () => _editor.setPenalty(state.penaltyMs + 1000),
-              tooltip: context.tr('review.penaltyMore'),
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
+        _scrolling(_resting(state, startMs: state.doc.startMs)),
+        _scrolling(const MarkerPanel.tallest()),
+        // On a clip without a beep the hint above Set START goes once START
+        // is set. Its room stays, or the timeline would jump just then.
+        if (widget.args.clip.startMs == null)
+          _scrolling(_resting(state, startMs: null))
+        else
+          const SizedBox.shrink(),
+        if (selected != null)
+          _scrolling(_markerPanel(state,
+              selected: selected, startMs: state.doc.startMs)),
       ],
     );
   }
 
-  List<Widget> _shotRows(BuildContext context, ClipEditorState state) {
-    final theme = Theme.of(context);
-    final start = state.doc.startMs;
-    final shots = state.doc.activeShots;
-    const tabular = [FontFeature.tabularFigures()];
-    return [
-      if (start != null)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.flag_outlined),
-          title: Text(context.tr('editor.start')),
-          subtitle: Text(context.tr('editor.startAt', args: {
-            'seconds': formatSeconds(start, decimals: 3),
-          })),
-          onTap: () {
-            _editor.select(null);
-            _centre(start);
-          },
-        ),
-      for (var i = 0; i < shots.length; i++)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          selected: shots[i].id == state.selectedId,
-          leading: ShotBadge(
-            ordinal: i + 1,
-            manual: shots[i].origin != ShotOrigin.detected,
-          ),
-          title: Text(
-            '${formatSeconds(shots[i].ms - (start ?? 0), decimals: 3)}s',
-            style: theme.textTheme.titleMedium?.copyWith(fontFeatures: tabular),
-          ),
-          subtitle: Text(
-            i == 0
-                ? context.tr('review.splitFirst')
-                : context.tr('review.splitOther', args: {
-                    'seconds': formatSeconds(shots[i].ms - shots[i - 1].ms,
-                        decimals: 3),
-                  }),
-            style: const TextStyle(fontFeatures: tabular),
-          ),
-          onTap: () {
-            _editor.select(shots[i].id);
-            _centre(shots[i].ms);
-          },
-        ),
-    ];
-  }
-}
-
-/// The marker panel and the line under it.
-class _PanelFrame extends StatelessWidget {
-  const _PanelFrame({required this.panel});
-
-  final MarkerPanel panel;
-
-  @override
-  Widget build(BuildContext context) => Column(
+  /// The panel with no shot selected.
+  Widget _resting(ClipEditorState state, {required int? startMs}) => Column(
         mainAxisSize: MainAxisSize.min,
-        children: [panel, const Divider(height: 1)],
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _markerPanel(state, startMs: startMs),
+          if (!state.reopened) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SensitivitySelector(
+                value: state.sensitivity,
+                busy: state.sensitivityBusy,
+                onChanged: _editor.setSensitivity,
+              ),
+            ),
+          ],
+        ],
+      );
+
+  /// Scrolls only where the screen is too short for [child], as with large
+  /// text on a small phone.
+  Widget _scrolling(Widget child) =>
+      SingleChildScrollView(primary: false, child: child);
+
+  Widget _markerPanel(
+    ClipEditorState state, {
+    EditShot? selected,
+    required int? startMs,
+  }) =>
+      MarkerPanel(
+        selected: selected,
+        shots: state.doc.activeShots,
+        startMs: startMs,
+        onSetStart: () => _editor.setStart(_timeline.playheadMs.round()),
+        onAddShot: _addShot,
+        onNudgeStart: _editor.beginGesture,
+        onNudge: _nudge,
+        onNudgeEnd: _editor.endGesture,
+        onDelete: _delete,
+        onLastShot: (shot) => _editor.setLastShot(shot.id),
+        onDone: () => _editor.select(null),
       );
 }
 
-/// Takes the room its child would and shows nothing of it: no painting,
-/// no touches, no semantics. [Offstage] takes no room, and an invisible
-/// [Visibility] leaves its child where widget tests still find it.
-class _Unseen extends SingleChildRenderObjectWidget {
-  const _Unseen({required Widget super.child});
+enum _Part { video, tools, panels }
 
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderUnseen();
-
-  @override
-  SingleChildRenderObjectElement createElement() => _UnseenElement(this);
-}
-
-class _UnseenElement extends SingleChildRenderObjectElement {
-  _UnseenElement(_Unseen super.widget);
-
-  @override
-  void debugVisitOnstageChildren(ElementVisitor visitor) {}
-}
-
-class _RenderUnseen extends RenderProxyBox {
-  @override
-  void paint(PaintingContext context, Offset offset) {}
-
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) {}
-}
-
-enum _Part { video, tools, panel, tallestPanel, details }
-
-/// The video's height from the last layout that showed it.
-class _KeptHeight {
-  double? value;
-}
-
-/// The editor above Export, from the top: the video, the tools, the marker
-/// panel and the details.
-///
-/// The video is [videoHeight] high (status bar included) where the screen
-/// has the room. On a short screen it gives way, and by as much as the
-/// panel at its tallest needs, whichever panel shows: so the timeline and
-/// the panel stay where they are when a shot is selected, and Done comes
-/// up where + Shot was. The details get what is left under the panel.
-///
-/// While [typing] only the details show. The rest is off stage, and the
-/// video keeps the height it had ([kept]) instead of following the room
-/// the keyboard leaves.
+/// The editor above Export, from the top: the video, the tools and the
+/// panels. The tools and the panels take the height they need and the video
+/// gets the rest. It keeps [leastVideo] on a screen too short for that, and
+/// the panels scroll.
 class _EditorLayout extends MultiChildLayoutDelegate {
-  _EditorLayout({
-    required this.videoHeight,
-    required this.typing,
-    required this.kept,
-  });
+  _EditorLayout({required this.leastVideo});
 
-  final double videoHeight;
-  final bool typing;
-  final _KeptHeight kept;
+  final double leastVideo;
 
   @override
   void performLayout(Size size) {
     final wide = BoxConstraints.tightFor(width: size.width);
     final tools = layoutChild(_Part.tools, wide).height;
-    final panel = layoutChild(_Part.panel, wide).height;
-    final tallest = layoutChild(_Part.tallestPanel, wide).height;
-    final double video;
-    if (typing) {
-      video = kept.value ?? videoHeight;
-    } else {
-      video = (size.height - tools - math.max(panel, tallest))
-          .clamp(0.0, videoHeight);
-      kept.value = video;
-    }
+    final room = math.max(0.0, size.height - tools);
+    final panels = layoutChild(
+      _Part.panels,
+      wide.copyWith(maxHeight: math.max(0.0, room - leastVideo)),
+    ).height;
+    final video = room - panels;
     layoutChild(_Part.video, wide.tighten(height: video));
-    // Off stage, the video, the tools and the panel take no room.
-    final top = typing ? 0.0 : video + tools + panel;
-    layoutChild(
-      _Part.details,
-      wide.tighten(height: math.max(0.0, size.height - top)),
-    );
     positionChild(_Part.video, Offset.zero);
     positionChild(_Part.tools, Offset(0, video));
-    positionChild(_Part.panel, Offset(0, video + tools));
-    positionChild(_Part.tallestPanel, Offset(0, video + tools));
-    positionChild(_Part.details, Offset(0, top));
+    positionChild(_Part.panels, Offset(0, video + tools));
   }
 
   @override
   bool shouldRelayout(_EditorLayout oldDelegate) =>
-      oldDelegate.videoHeight != videoHeight || oldDelegate.typing != typing;
+      oldDelegate.leastVideo != leastVideo;
 }
 
 /// The clip on black under the status bar, as high as [_EditorLayout]
@@ -977,6 +804,10 @@ class _VideoPane extends StatelessWidget {
     required this.onBack,
     required this.onDiscard,
   });
+
+  /// The row of buttons over the video, under the status bar: 48 dp, with
+  /// 4 above and below.
+  static const double buttonRow = 56;
 
   final ClipPlayer player;
   final double? aspectRatio;
