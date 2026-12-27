@@ -184,6 +184,8 @@
   "drills.active": "Active: {name}",
   "drills.nameLabel": "Drill name",
   "drills.nameExists": "A drill with this name already exists",
+  "drills.saveStandardTitle": "Save as a Standard drill?",
+  "drills.saveStandardBody": "Playlists with this drill: {count}. They will skip it, because a Standard drill has no last beep to end on.",
   "drills.deleteTitle": "Delete drill?",
   "drills.deleteBody": "“{name}” will be removed. Your current settings are not changed.",
   "drills.deleteBodyInPlaylists": "“{name}” will be removed, from your playlists too. Your current settings are not changed.",

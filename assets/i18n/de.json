@@ -184,6 +184,8 @@
   "drills.active": "Aktiv: {name}",
   "drills.nameLabel": "Name des Drills",
   "drills.nameExists": "Ein Drill mit diesem Namen existiert bereits",
+  "drills.saveStandardTitle": "Als Standard-Drill speichern?",
+  "drills.saveStandardBody": "Playlists mit diesem Drill: {count}. Sie überspringen ihn dann, weil ein Standard-Drill keinen letzten Ton hat, mit dem er endet.",
   "drills.deleteTitle": "Drill löschen?",
   "drills.deleteBody": "„{name}“ wird entfernt. Die aktuellen Einstellungen bleiben unverändert.",
   "drills.deleteBodyInPlaylists": "„{name}“ wird entfernt, auch aus deinen Playlists. Die aktuellen Einstellungen bleiben unverändert.",

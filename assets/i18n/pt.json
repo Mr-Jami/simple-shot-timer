@@ -184,6 +184,8 @@
   "drills.active": "Ativo: {name}",
   "drills.nameLabel": "Nome do exercício",
   "drills.nameExists": "Já existe um exercício com esse nome",
+  "drills.saveStandardTitle": "Salvar como exercício Padrão?",
+  "drills.saveStandardBody": "Playlists com este exercício: {count}. Elas vão ignorá-lo, porque um exercício Padrão não tem um último bipe para terminar.",
   "drills.deleteTitle": "Excluir exercício?",
   "drills.deleteBody": "“{name}” será removido. Seus ajustes atuais não serão alterados.",
   "drills.deleteBodyInPlaylists": "“{name}” será removido, também das suas playlists. Seus ajustes atuais não serão alterados.",

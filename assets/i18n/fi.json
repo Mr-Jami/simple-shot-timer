@@ -184,6 +184,8 @@
   "drills.active": "Käytössä: {name}",
   "drills.nameLabel": "Harjoitteen nimi",
   "drills.nameExists": "Samanniminen harjoite on jo olemassa",
+  "drills.saveStandardTitle": "Tallennetaanko perusharjoitteena?",
+  "drills.saveStandardBody": "Soittolistoja, joissa tämä harjoite on: {count}. Ne ohittavat sen, koska perusharjoitteessa ei ole viimeistä äänimerkkiä, johon se päättyisi.",
   "drills.deleteTitle": "Poistetaanko harjoite?",
   "drills.deleteBody": "”{name}” poistetaan. Nykyiset asetuksesi eivät muutu.",
   "drills.deleteBodyInPlaylists": "”{name}” poistetaan, myös soittolistoiltasi. Nykyiset asetuksesi eivät muutu.",

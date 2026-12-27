@@ -43,6 +43,10 @@ class DrillPlaylistsNotifier extends Notifier<List<DrillPlaylist>> {
     return null;
   }
 
+  /// How many playlists have the drill, however often it is in each.
+  int countWith(int drillId) =>
+      state.where((p) => p.drillIds.contains(drillId)).length;
+
   /// Appends an empty playlist under the normalized [name] and returns it,
   /// or null for a blank name.
   Future<DrillPlaylist?> add(String name) async {

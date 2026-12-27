@@ -26,6 +26,9 @@ Future<bool> confirmDialog(
     builder: (ctx) => PopScope(
       canPop: dismissible,
       child: AlertDialog(
+        // Large text can need more room than the screen has. Without this
+        // the end of [body] is cut off, with nothing to show for it.
+        scrollable: true,
         title: Text(title),
         content: body == null ? null : Text(body),
         actions: [

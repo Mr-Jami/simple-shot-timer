@@ -284,6 +284,16 @@ void main() {
   });
 
   group('playlists and their drills', () {
+    test('countWith counts the playlists, not the entries (#131)', () async {
+      final a = await notifier().add('Warm-up');
+      final b = await notifier().add('Match day');
+      await notifier().add('Empty');
+      for (final (playlist, drill) in [(a, 1), (a, 2), (a, 1), (b, 1)]) {
+        await notifier().addDrill(playlist!.id, drill);
+      }
+      expect([1, 2, 3].map(notifier().countWith), [2, 1, 0]);
+    });
+
     test('deleting a drill takes it out of every playlist', () async {
       await saveDrills(3);
       final a = await notifier().add('A');
