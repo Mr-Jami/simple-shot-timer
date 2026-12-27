@@ -4,8 +4,10 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -21,9 +23,11 @@ import 'package:simple_shot_timer/providers/clip_editor_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/video_providers.dart';
 import 'package:simple_shot_timer/screens/video_editor_screen.dart';
+import 'package:simple_shot_timer/screens/video_export_options.dart';
 import 'package:simple_shot_timer/services/timer_ports.dart';
 import 'package:simple_shot_timer/services/video/analyzed_clip.dart';
 import 'package:simple_shot_timer/services/video/clip_analyzer.dart';
+import 'package:simple_shot_timer/services/video/clip_analyzer_runner.dart';
 import 'package:simple_shot_timer/services/video/clip_audio_source.dart';
 import 'package:simple_shot_timer/services/video/clip_exporter.dart';
 import 'package:simple_shot_timer/services/video/export_plan.dart';
@@ -38,6 +42,7 @@ import 'package:simple_shot_timer/widgets/editor/sensitivity_selector.dart';
 import 'package:simple_shot_timer/widgets/string_summary_grid.dart';
 import 'package:simple_shot_timer/widgets/timeline/shot_timeline.dart';
 import 'package:simple_shot_timer/widgets/timeline/timeline_controller.dart';
+import 'package:simple_shot_timer/widgets/video/clear_area_hint.dart';
 import 'package:simple_shot_timer/widgets/video/hud_overlay.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
@@ -50,9 +55,13 @@ class _MemoryStore implements VideoStringStore {
   /// Fails the next write, as a full disk would.
   var failNext = false;
 
+  /// While set, a write is done only once it completes.
+  Completer<void>? slow;
+
   @override
   Future<TimerString> insertString(TimerString s,
       {required int historyCap}) async {
+    await slow?.future;
     if (failNext) {
       failNext = false;
       throw Exception('disk full');
@@ -157,6 +166,29 @@ class _Awake implements RunEnvironment {
   Future<void> setForeground(bool on) async {}
   @override
   Future<void> vibrate() async {}
+}
+
+/// A detection that takes until [findOneMore].
+class _SlowAnalyzer implements ClipAnalyzerRunner {
+  final _found = Completer<ClipAnalysis>();
+
+  /// It finds the shots of the test clip and another at 5 s.
+  void findOneMore() => _found.complete(analyzePcm(
+        syntheticClip(extra: (x) {
+          addBeep(x, 1.0, 300);
+          addShot(x, 5, referenceNoise());
+        }),
+        clipSampleRate,
+      ));
+
+  @override
+  Future<ClipAnalysis> resense(
+          ClipAnalysis analysis, ShotSensitivity sensitivity) =>
+      _found.future;
+
+  @override
+  Future<ClipAnalysis> analyze(String pcmPath, int sampleRate) =>
+      throw UnimplementedError();
 }
 
 class _NoExporter implements ClipExporter {
@@ -382,6 +414,7 @@ void main() {
         seconds: 12, overrides: exportToOverlay((plan) => exported = plan));
     await tester.tap(find.text('Export video'));
     await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
     expect(find.text('String · 0:08'), findsOneWidget);
     await tester.tap(find.text('Whole video · 0:12'));
     await tester.pumpAndSettle();
@@ -401,6 +434,7 @@ void main() {
         overrides: exportToOverlay((_) {}, onOptions: (o) => exported = o));
     await tester.tap(find.text('Export video'));
     await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
     HudOptions preview() =>
         tester.widget<HudOverlay>(find.byType(HudOverlay)).options;
     expect(preview().clearOfButtons, isFalse);
@@ -417,6 +451,7 @@ void main() {
     await openEditor(tester, frame: const Size(1920, 1080));
     await tester.tap(find.text('Export video'));
     await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
     expect(find.text('End card with totals'), findsOneWidget);
     expect(find.text(clearOfButtons), findsNothing);
   });
@@ -866,6 +901,347 @@ void main() {
     });
   }
 
+  /// Opens the export options, and waits until a tap on Save counts.
+  Future<void> openExport(WidgetTester tester) async {
+    await tester.tap(export);
+    await tester.pump();
+    await tester.pump(kDoubleTapTimeout);
+  }
+
+  final options = find.byType(ExportOptions);
+  final buttons = find.byType(ExportButtons);
+  final picture = find.byType(HudOverlay);
+
+  for (final (size, language) in const [
+    (Size(360, 780), 'en'),
+    (Size(360, 640), 'en'),
+    (Size(360, 640), 'fr'),
+  ]) {
+    testWidgets(
+        'the export options come in place of the tools, in full, under a '
+        'larger video ($size, $language)', (tester) async {
+      await openEditor(tester,
+          language: language, frame: const Size(1080, 1920));
+      await usePhone(tester, size);
+      final before = tester.getRect(picture);
+      await openExport(tester);
+      expect(tester.takeException(), isNull);
+
+      // From the top: the video, the options, the buttons.
+      final video = tester.getRect(picture);
+      expect(video.height, greaterThan(before.height * 1.3));
+      expect(video.top, greaterThanOrEqualTo(statusBar));
+      expect(video.bottom, lessThanOrEqualTo(tester.getRect(options).top));
+      expect(tester.getRect(options).bottom,
+          lessThanOrEqualTo(tester.getRect(buttons).top));
+      expect(tester.getRect(buttons).bottom,
+          lessThanOrEqualTo(size.height - navigationBar));
+      expect(find.byType(ShotTimeline), findsNothing);
+      expect(find.byType(MarkerPanel), findsNothing);
+      expect(export, findsNothing);
+      // Over the video only Back.
+      expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+      expect(find.byType(PopupMenuButton<bool>), findsNothing);
+    });
+  }
+
+  testWidgets(
+      'with the largest text on a small phone the video keeps a good third of '
+      'the screen and the options scroll', (tester) async {
+    await openEditor(tester, language: 'ru', frame: const Size(1080, 1920));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await usePhone(tester, const Size(360, 640));
+    await openExport(tester);
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(picture).bottom, greaterThanOrEqualTo(640 / 3));
+    final last = find.byType(SwitchListTile).last;
+    expect(
+        tester.getRect(last).bottom, greaterThan(tester.getRect(buttons).top),
+        reason: 'the case it is for');
+    await tester.drag(options, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(last).bottom,
+        lessThanOrEqualTo(tester.getRect(buttons).top));
+  });
+
+  testWidgets(
+      'Back leaves the export options for the tools, not the editor, and '
+      'saves nothing', (tester) async {
+    await openEditor(tester);
+    for (final back in [
+      () => tester.tap(find.byTooltip('Back')),
+      () => tester.binding.handlePopRoute(),
+    ]) {
+      await openExport(tester);
+      expect(options, findsOneWidget);
+      await back();
+      await tester.pumpAndSettle();
+      expect(options, findsNothing);
+      expect(find.byType(ShotTimeline), findsOneWidget);
+      expect(store.saved, isEmpty);
+    }
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('a screen reader hears that the export options opened',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openEditor(tester);
+    await openExport(tester);
+    expect(
+      tester.getSemantics(options),
+      isSemantics(label: 'Export video', scopesRoute: true, namesRoute: true),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('the Undo of a deleted shot is over once the export options open',
+      (tester) async {
+    await openEditor(tester);
+    await usePhone(tester, const Size(360, 780));
+    await deleteFirstShot(tester);
+    // The bar covers Export but for its upper edge.
+    final edge = tester.getRect(export).topCenter + const Offset(0, 4);
+    expect(tester.getRect(find.byType(SnackBar)).top, greaterThan(edge.dy));
+    await tester.tapAt(edge);
+    await tester.pumpAndSettle();
+    expect(options, findsOneWidget);
+    expect(undoBar, findsNothing);
+  });
+
+  testWidgets('the export options show the overlay also where it was hidden',
+      (tester) async {
+    await openEditor(tester, frame: const Size(1080, 1920));
+    await tester.tap(find.byTooltip('Hide overlay'));
+    await tester.pumpAndSettle();
+    expect(picture, findsNothing);
+    await openExport(tester);
+    expect(picture, findsOneWidget);
+  });
+
+  testWidgets(
+      'what the apps cover shows with the export options of a tall clip only',
+      (tester) async {
+    await openEditor(tester, frame: const Size(1080, 1920));
+    expect(find.byType(ClearAreaHint), findsNothing);
+    await openExport(tester);
+    expect(find.byType(ClearAreaHint), findsOneWidget);
+    expect(tester.getRect(find.byType(ClearAreaHint)), tester.getRect(picture));
+    await tester.pumpWidget(const SizedBox());
+
+    await openEditor(tester, frame: const Size(1920, 1080));
+    await openExport(tester);
+    expect(find.byType(ClearAreaHint), findsNothing);
+  });
+
+  testWidgets(
+      'a double tap on Export video only opens the options, one on Save '
+      'exports once', (tester) async {
+    var exports = 0;
+    await openEditor(tester, overrides: exportToOverlay((_) => exports++));
+    await usePhone(tester, const Size(360, 780));
+    final at = tester.getCenter(export);
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 80));
+    final save = find.widgetWithText(FilledButton, 'Save to Photos');
+    expect(tester.getRect(save).contains(at), isTrue);
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    expect(exports, 0);
+    expect(options, findsOneWidget);
+
+    await tester.pump(kDoubleTapTimeout);
+    // The second tap comes while the string is being saved.
+    store.slow = Completer<void>();
+    await tester.tap(save);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tap(save);
+    await tester.pump();
+    // Nor does Back undo what has begun: its dialog has Cancel.
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pump();
+    expect(options, findsOneWidget);
+    expect(exports, 0);
+    store.slow!.complete();
+    await tester.pumpAndSettle();
+    expect(exports, 1);
+    // Over (cancelled here): the editor's tools again.
+    expect(options, findsNothing);
+    expect(find.byType(ShotTimeline), findsOneWidget);
+  });
+
+  testWidgets(
+      'shots found for a new sensitivity after the options opened are in the '
+      'export too', (tester) async {
+    final analyzer = _SlowAnalyzer();
+    final state = await openEditor(tester,
+        frame: const Size(1080, 1920),
+        overrides: [clipAnalyzerProvider.overrideWithValue(analyzer)]);
+    List<int> shown() => [
+          for (final s
+              in tester.widget<HudOverlay>(picture).string.string.shots)
+            s.timeMs,
+        ];
+    final before = shown();
+    await tester.tap(find.text('More'));
+    await tester.pump();
+    await openExport(tester);
+    expect(shown(), before);
+
+    // One shot more.
+    analyzer.findOneMore();
+    await tester.pumpAndSettle();
+    expect(options, findsOneWidget);
+    expect(shown(), hasLength(before.length + 1));
+    expect(shown(), [for (final s in state().doc.toShots()) s.timeMs]);
+  });
+
+  group('the export that plays behind the options', () {
+    late _PlayingVideo video;
+    late TimelineController timeline;
+    late HudString string;
+
+    /// The options open on a playing video, before the first shot.
+    Future<void> openPlaying(WidgetTester tester) async {
+      final platform = VideoPlayerPlatform.instance;
+      video = _PlayingVideo();
+      VideoPlayerPlatform.instance = video;
+      addTearDown(() => VideoPlayerPlatform.instance = platform);
+      final state = await openEditor(tester);
+      timeline =
+          tester.widget<ShotTimeline>(find.byType(ShotTimeline)).controller;
+      video.asked.clear();
+      await openExport(tester);
+      final doc = state().doc;
+      string = tester.widget<HudOverlay>(picture).string;
+      expect(string.shotCount, doc.activeShots.length);
+      expect(video.asked.last, 'play');
+      expect(timeline.playheadMs, lessThan(string.shotMs(0)));
+      video.asked.clear();
+    }
+
+    /// Closes the editor while the fake platform is still in place.
+    Future<void> close(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('open'), findsOneWidget);
+    }
+
+    testWidgets('goes to where a changed choice can be seen, then on',
+        (tester) async {
+      await openPlaying(tester);
+      // No shot yet, so no splits: on to the middle of the string.
+      await tester.tap(find.text('Full'));
+      await tester.pump();
+      await tester.pump();
+      final middle = string.shotMs(string.shotCount ~/ 2);
+      expect(video.asked.toSet(), {middle, 'play'});
+      expect(video.asked.last, 'play');
+      video.asked.clear();
+
+      // Seen right here.
+      await tester.tap(find.text('Clock'));
+      await tester.tap(find.byTooltip('Bottom right'));
+      await tester.tap(find.byType(Switch).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.asked, isEmpty);
+      expect(timeline.playheadMs, greaterThanOrEqualTo(middle));
+
+      // The end card turned on again: on to its fade in.
+      await tester.tap(find.byType(Switch).first);
+      await tester.pump();
+      await tester.pump();
+      expect(video.asked.toSet(), {
+        string.endMs + HudMoment.endCardDelayMs - HudMoment.endCardLeadMs,
+        'play',
+      });
+      await close(tester);
+    });
+
+    testWidgets('waits there for a slow seek, whatever the player reports',
+        (tester) async {
+      await openPlaying(tester);
+      video.slowSeek = Completer<void>();
+      await tester.tap(find.text('Full'));
+      await tester.pump();
+      final middle = string.shotMs(string.shotCount ~/ 2);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(timeline.playheadMs, moreOrLessEquals(middle.toDouble()));
+      }
+      video.slowSeek!.complete();
+      video.slowSeek = null;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(timeline.playheadMs, greaterThan(middle));
+      await close(tester);
+    });
+
+    testWidgets('starts over at its end, and for another length',
+        (tester) async {
+      await openPlaying(tester);
+      final from = math.max(0, string.startMs - ExportPlan.leadInMs);
+      await tester.pump(const Duration(seconds: 8));
+      expect(video.asked.toSet(), {from, 'play'});
+      video.asked.clear();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.textContaining('Whole video'));
+      await tester.pump();
+      await tester.pump();
+      expect(video.asked.toSet(), {0, 'play'});
+      await close(tester);
+    });
+
+    testWidgets(
+        'stops in the background, also on its way back to its start, and '
+        'plays on in front', (tester) async {
+      await openPlaying(tester);
+      void go(List<AppLifecycleState> states) =>
+          states.forEach(tester.binding.handleAppLifecycleStateChanged);
+      video.slowSeek = Completer<void>();
+      await tester.tap(find.text('Full'));
+      await tester.pump();
+      go(const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      video.asked.clear();
+      video.slowSeek!.complete();
+      video.slowSeek = null;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.asked, isNot(contains('play')));
+      video.asked.clear();
+      go(const [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.asked, ['play']);
+      await close(tester);
+    });
+
+    testWidgets('stops with the options', (tester) async {
+      await openPlaying(tester);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pump();
+      // At once, not only at the end of the clip.
+      expect(find.byTooltip('Play'), findsOneWidget);
+      final at = timeline.playheadMs;
+      await tester.pumpAndSettle();
+      expect(timeline.playheadMs, at);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+    });
+  });
+
   /// A string saved from this clip, with its label, notes and penalty set
   /// in Review.
   final savedString = TimerString(
@@ -1122,6 +1498,7 @@ void main() {
     store.failNext = true;
     await tester.tap(find.text('Export video'));
     await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
     await tester.tap(find.text('Save to Photos'));
     await tester.pumpAndSettle();
     expect(find.text('Couldn’t save'), findsOneWidget);

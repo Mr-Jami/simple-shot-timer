@@ -211,7 +211,7 @@ void main() {
         Color icon(IconData icon) =>
             IconTheme.of(tester.element(find.byIcon(icon))).color!;
 
-        // On a page, and on the sheet the export's selectors are on.
+        // On a page, and on a sheet.
         for (final around in [scheme.surface, scheme.surfaceContainerHigh]) {
           for (final (content, color) in [
             (find.text('on'), text('on')),

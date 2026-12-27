@@ -75,6 +75,42 @@ void main() {
       expect(HudMoment.at(string, 60000).endCard, 0);
     });
 
+    group('a changed choice that can\'t be seen now takes the preview', () {
+      const before = HudOptions(endCard: false);
+      int? go(HudOptions now, int ms, {HudOptions from = before}) =>
+          HudMoment.whereSeen(string, from, now, ms);
+
+      test('to just before the end card, once that is turned on', () {
+        const now = HudOptions();
+        for (final ms in [8000, 12000, 16000]) {
+          final at = go(now, ms)!;
+          expect(at, greaterThan(string.endMs));
+          expect(HudMoment.at(string, at).endCard, 0);
+          expect(HudMoment.at(string, at + 500).endCard, 1);
+        }
+        expect(go(before, 8000, from: now), isNull, reason: 'turned off');
+      });
+
+      test('to the middle of the string for another style before a shot', () {
+        for (final style in [HudStyle.clock, HudStyle.full]) {
+          final now = HudOptions(style: style, endCard: false);
+          final at = go(now, 11499)!;
+          expect(HudMoment.at(string, at).fired, 2);
+          // There are splits to tell the styles apart by.
+          expect(go(now, 11500), isNull);
+          expect(go(now, 20000), isNull);
+        }
+      });
+
+      test('nowhere for a corner or to keep clear: they show at any time', () {
+        const now = HudOptions(
+            corner: HudCorner.bottomRight,
+            clearOfButtons: true,
+            endCard: false);
+        expect(go(now, 8000), isNull);
+      });
+    });
+
     test('splits run from START, then shot to shot', () {
       expect([for (var i = 0; i < 3; i++) string.splitMs(i)], [1500, 500, 600]);
     });
