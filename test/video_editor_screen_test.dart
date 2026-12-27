@@ -1310,11 +1310,13 @@ void main() {
     late _Stills stills;
     final still = find.byWidgetPredicate((w) => w is RawImage);
 
-    /// The options open on a playing video, and Save tapped.
+    /// The options open on a playing video, [choose] there, and Save tapped.
     Future<void> startExport(
       WidgetTester tester, {
       bool picture = true,
       bool playable = true,
+      Size? frame,
+      Future<void> Function()? choose,
     }) async {
       final platform = VideoPlayerPlatform.instance;
       video = _PlayingVideo()..failOpen = !playable;
@@ -1330,11 +1332,12 @@ void main() {
       });
       stills = _Stills(picture ? png : null);
       _HeldExport.job = null;
-      await openEditor(tester, overrides: [
+      await openEditor(tester, frame: frame, overrides: [
         clipAudioSourceProvider.overrideWithValue(stills),
         videoExportProvider.overrideWith(_HeldExport.new),
       ]);
       await openExport(tester);
+      await choose?.call();
       await tester.tap(find.text('Save to Photos'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -1439,6 +1442,34 @@ void main() {
       expect(video.asked, [stills.asked.single, 'play']);
       await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Pause'));
+      await close(tester);
+    });
+
+    testWidgets('what the apps cover stays faded when the player goes',
+        (tester) async {
+      final hint = find.byType(ClearAreaHint);
+      double opacity() => tester
+          .widget<AnimatedOpacity>(
+              find.descendant(of: hint, matching: find.byType(AnimatedOpacity)))
+          .opacity;
+      await startExport(
+        tester,
+        frame: const Size(1080, 1920),
+        choose: () async {
+          await tester.tap(find.text('Keep clear of Reels and TikTok buttons'));
+          await tester.pump();
+          expect(opacity(), 1);
+          await tester.pump(ClearAreaHint.shownFor);
+          await tester.pump();
+        },
+      );
+      expect(opacity(), 0);
+      stills.ready.complete();
+      await settleStill(tester);
+      expect(await released(tester), isTrue);
+      expect(find.byType(VideoPlayer), findsNothing);
+      expect(opacity(), 0);
+      await tester.tap(find.text('Cancel'));
       await close(tester);
     });
 

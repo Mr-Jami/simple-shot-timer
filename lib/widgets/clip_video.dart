@@ -29,29 +29,27 @@ class ClipVideo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final player = this.player;
-    if (player == null) return _picture(null, null);
-    return ValueListenableBuilder(
-      valueListenable: player,
-      builder: (context, value, _) => _picture(
-        value.isInitialized ? value.aspectRatio : null,
-        // A fresh widget per controller: reusing the platform view for
-        // another controller freezes the picture.
-        value.isInitialized
-            ? VideoPlayer(player, key: ObjectKey(player))
-            : null,
-      ),
+    // The same widgets with a player and without: [foreground] keeps its
+    // state when one goes or comes.
+    return ListenableBuilder(
+      listenable: player ?? Listenable.merge(const []),
+      builder: (context, _) {
+        final ready = player != null && player.value.isInitialized;
+        return AspectRatio(
+          aspectRatio:
+              aspectRatio ?? (ready ? player.value.aspectRatio : 16 / 9),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // A fresh widget per controller: reusing the platform view for
+              // another controller freezes the picture.
+              if (ready) VideoPlayer(player, key: ObjectKey(player)),
+              if (still != null) RawImage(image: still, fit: BoxFit.fill),
+              if (foreground != null) foreground!,
+            ],
+          ),
+        );
+      },
     );
   }
-
-  Widget _picture(double? decoded, Widget? video) => AspectRatio(
-        aspectRatio: aspectRatio ?? decoded ?? 16 / 9,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (video != null) video,
-            if (still != null) RawImage(image: still, fit: BoxFit.fill),
-            if (foreground != null) foreground!,
-          ],
-        ),
-      );
 }
