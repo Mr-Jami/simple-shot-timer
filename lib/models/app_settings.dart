@@ -102,7 +102,7 @@ class AppSettings {
   /// Two-letter language code (e.g. `en`, `de`). `null` follows the device.
   final String? localeCode;
 
-  /// The video overlay's last choices in the export sheet.
+  /// The video overlay's last choices in the export options.
   final HudStyle hudStyle;
   final HudCorner hudCorner;
   final bool hudEndCard;
@@ -111,8 +111,8 @@ class AppSettings {
   /// Shorts and TikTok draw over it.
   final bool hudClearOfButtons;
 
-  /// The export sheet's last length: the whole video, or the string with a
-  /// few seconds around it.
+  /// The last length in the export options: the whole video, or the string
+  /// with a few seconds around it.
   final bool exportWholeVideo;
 
   static const int historyCapMin = 50;

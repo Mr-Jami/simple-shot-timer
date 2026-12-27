@@ -83,6 +83,10 @@ class HudMoment {
   /// string's export, so only the whole video shows it go.
   static const int endCardShowMs = 4000;
 
+  /// How long before the end card's fade in a preview goes there
+  /// ([whereSeen]): after the last shot, so that one isn't heard again.
+  static const int endCardLeadMs = 200;
+
   /// At clip time [ms]: the clock reads 0 before START, runs, and stops on
   /// the last shot; each shot pulses it for [tickMs] unless [pulse] is off
   /// (the preview under reduced motion); the end card fades in
@@ -118,6 +122,22 @@ class HudMoment {
       tick: tick,
       endCard: card,
     );
+  }
+
+  /// Where a preview at clip time [ms] has to go to show a change of the
+  /// overlay's choices from [before] to [now]. Once the end card is turned
+  /// on: to just before it. For another style, as long as no shot has fired:
+  /// to the middle of the string, as only the splits tell the styles apart.
+  /// Null for any other change: it shows at once.
+  static int? whereSeen(
+      HudString s, HudOptions before, HudOptions now, int ms) {
+    if (now.endCard && !before.endCard) {
+      return s.endMs + endCardDelayMs - endCardLeadMs;
+    }
+    if (now.style != before.style && s.shotCount > 0 && ms < s.shotMs(0)) {
+      return s.shotMs(s.shotCount ~/ 2);
+    }
+    return null;
   }
 
   final int clockMs;
