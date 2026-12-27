@@ -75,12 +75,16 @@ class _MemoryStore implements VideoStringStore {
   @override
   Future<void> updateVideoString(TimerString s) async => saved.add(s);
 
+  /// The ids of the strings deleted.
+  final deleted = <int>[];
+
   /// Fails every delete while set.
   var failDelete = false;
 
   @override
   Future<void> deleteString(int id) async {
     if (failDelete) throw Exception('database locked');
+    deleted.add(id);
   }
 }
 
@@ -760,16 +764,37 @@ void main() {
     expect(store.saved, hasLength(1));
   });
 
-  testWidgets('going to the background saves the string', (tester) async {
+  testWidgets('after a failed save, Leave without saving leaves without it',
+      (tester) async {
     await openEditor(tester);
+    store.failNext = true;
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(
+        find.text('This string couldn’t be saved. Try again, or leave without '
+            'saving it.'),
+        findsOneWidget);
+    await tester.tap(find.text('Leave without saving'));
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+    expect(store.saved, isEmpty);
+  });
+
+  /// Out of the app and back, which saves the string.
+  Future<void> leaveAppAndReturn(WidgetTester tester) async {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
-    expect(store.saved, hasLength(1));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  }
+
+  testWidgets('going to the background saves the string', (tester) async {
+    await openEditor(tester);
+    await leaveAppAndReturn(tester);
+    expect(store.saved, hasLength(1));
   });
 
   testWidgets('Next takes the selection along; a drag moves that shot',
@@ -1775,24 +1800,53 @@ void main() {
     expect(store.saved, isEmpty);
   });
 
-  testWidgets('a Discard that fails says so, and Back still works',
-      (tester) async {
-    await openEditor(tester);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await tester.pump();
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    expect(store.saved, hasLength(1));
-    store.failDelete = true;
+  Future<void> tapDeleteString(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Show menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Discard'));
+    await tester.tap(find.text('Delete string'));
     await tester.pumpAndSettle();
-    expect(find.text('Discard this string?'), findsOneWidget);
-    await tester.tap(find.text('Discard'));
+  }
+
+  testWidgets('Delete string asks first, with a red Delete', (tester) async {
+    await openEditor(tester);
+    await leaveAppAndReturn(tester);
+    expect(store.saved, hasLength(1));
+
+    await tapDeleteString(tester);
+    expect(find.text('Delete this string?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(store.deleted, isEmpty);
+    expect(find.text('open'), findsNothing);
+
+    await tapDeleteString(tester);
+    final delete = find.widgetWithText(FilledButton, 'Delete');
+    final scheme = Theme.of(tester.element(delete)).colorScheme;
+    expect(
+        tester.widget<FilledButton>(delete).style?.backgroundColor?.resolve({}),
+        scheme.error);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(store.deleted, [1]);
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('Delete string leaves at once while nothing is saved',
+      (tester) async {
+    await openEditor(tester);
+    await tapDeleteString(tester);
+    expect(find.text('open'), findsOneWidget);
+    expect(store.saved, isEmpty);
+    expect(store.deleted, isEmpty);
+  });
+
+  testWidgets('a delete that fails says so, and Back still works',
+      (tester) async {
+    await openEditor(tester);
+    await leaveAppAndReturn(tester);
+    store.failDelete = true;
+    await tapDeleteString(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(find.text('The string couldn’t be deleted. Try again.'),
         findsOneWidget);

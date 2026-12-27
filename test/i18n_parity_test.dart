@@ -39,6 +39,36 @@ void main() {
     }
   });
 
+  test('a button that deletes or drops something never reads as Cancel', () {
+    // Issue #126: "Удалить эту серию?" was answered with Отмена or Отменить,
+    // two words for "cancel", and the second one deleted the string.
+    String start(String text, int length) =>
+        text.toLowerCase().substring(0, length);
+    for (final locale in kSupportedAppLocales) {
+      final strings = load(locale.code).cast<String, String>();
+      for (final (key, button) in const [
+        ('editor.deleteString', 'common.delete'),
+        ('editor.deleteTitle', 'common.delete'),
+        ('common.discardChanges', 'common.discard'),
+      ]) {
+        expect(
+            strings[key]!.toLowerCase(), contains(start(strings[button]!, 3)),
+            reason: '${locale.code}.json: $key and its button $button '
+                'use different words');
+      }
+      final cancel = start(strings['common.cancel']!, 5);
+      for (final key in [
+        'common.delete',
+        'common.discard',
+        'autoConfig.dismiss',
+        'editor.leaveUnsaved',
+      ]) {
+        expect(strings[key]!.toLowerCase(), isNot(startsWith(cancel)),
+            reason: '${locale.code}.json: $key reads as Cancel');
+      }
+    }
+  });
+
   final plist = File('ios/Runner/Info.plist').readAsStringSync();
   final iosLocalizations = RegExp(r'<string>([^<]+)</string>')
       .allMatches(
