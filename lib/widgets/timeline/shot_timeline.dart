@@ -68,9 +68,9 @@ class ShotTimeline extends StatefulWidget {
     this.carryingShot = false,
   });
 
-  // The editor's top part has a fixed height, so every dp here comes out of
-  // the list under it: the badge and split rows are as tall as what they
-  // hold (a 22 dp badge, a 16 dp line of text) and no taller.
+  // Every dp here comes out of the video above it: the badge and split rows
+  // are as tall as what they hold (a 22 dp badge, a 16 dp line of text) and
+  // no taller.
   static const double badgeHeight = 24;
 
   /// How tall each playhead pointer is, and the room kept for it above the

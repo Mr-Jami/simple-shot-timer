@@ -385,7 +385,7 @@
   "editor.dragHint": "Drag the timeline to move this shot.",
   "editor.deleted": "Shot deleted",
   "editor.start": "START",
-  "editor.startAt": "At {seconds}s in the video",
+  "editor.shotOf": "Shot {number} of {count}, {seconds} seconds",
   "editor.play": "Play",
   "editor.pause": "Pause",
   "editor.previous": "Previous marker",

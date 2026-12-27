@@ -95,8 +95,8 @@ class MarkerPanel extends StatelessWidget {
                   manual: shot.origin != ShotOrigin.detected,
                 ),
               const SizedBox(width: 12),
-              // The split under the time, as in the list of shots: side by
-              // side they wrap next to Done on a narrow screen.
+              // The split under the time, as in Review: side by side they
+              // wrap next to Done on a narrow screen.
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

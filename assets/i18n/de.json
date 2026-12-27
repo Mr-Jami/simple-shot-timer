@@ -385,7 +385,7 @@
   "editor.dragHint": "Zieh die Zeitleiste, um den Schuss zu verschieben.",
   "editor.deleted": "Schuss gelöscht",
   "editor.start": "START",
-  "editor.startAt": "Bei {seconds}s im Video",
+  "editor.shotOf": "Schuss {number} von {count}, {seconds} Sekunden",
   "editor.play": "Abspielen",
   "editor.pause": "Pause",
   "editor.previous": "Vorherige Marke",

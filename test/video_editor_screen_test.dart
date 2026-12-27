@@ -7,12 +7,15 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_shot_timer/i18n/app_localizations.dart';
+import 'package:simple_shot_timer/models/enums.dart';
+import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/clip_editor_provider.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
@@ -29,10 +32,10 @@ import 'package:simple_shot_timer/services/video/hud_painter.dart';
 import 'package:simple_shot_timer/services/video/video_string_store.dart';
 import 'package:simple_shot_timer/services/video/video_work_dir.dart';
 import 'package:simple_shot_timer/utils/cancel_token.dart';
-import 'package:simple_shot_timer/widgets/clip_video.dart';
 import 'package:simple_shot_timer/widgets/editor/editor_transport.dart';
 import 'package:simple_shot_timer/widgets/editor/marker_panel.dart';
-import 'package:simple_shot_timer/widgets/shot_badge.dart';
+import 'package:simple_shot_timer/widgets/editor/sensitivity_selector.dart';
+import 'package:simple_shot_timer/widgets/string_summary_grid.dart';
 import 'package:simple_shot_timer/widgets/timeline/shot_timeline.dart';
 import 'package:simple_shot_timer/widgets/timeline/timeline_controller.dart';
 import 'package:simple_shot_timer/widgets/video/hud_overlay.dart';
@@ -174,7 +177,7 @@ class _NoExporter implements ClipExporter {
 
 void main() {
   // Roboto from the Flutter SDK: the test font's square glyphs overflow the
-  // marker panel and the stats on a 360 dp screen.
+  // marker panel on a 360 dp screen.
   setUpAll(loadRoboto);
 
   setUp(rootBundle.clear);
@@ -188,13 +191,15 @@ void main() {
 
   /// The editor over a page standing in for the Video tab, on the 7 s clip
   /// unless [seconds] asks for a longer one, or one without a [beep]. The
-  /// clip's size is unknown unless [frame] gives it.
+  /// clip's size is unknown unless [frame] gives it. With [saved] it is that
+  /// string, reopened.
   Future<ClipEditorState Function()> openEditor(
     WidgetTester tester, {
     int seconds = 7,
     bool beep = true,
     String language = 'en',
     Size? frame,
+    TimerString? saved,
     List<Override> overrides = const [],
   }) async {
     tester.view.devicePixelRatio = 3;
@@ -231,6 +236,7 @@ void main() {
       ),
       session: _Session(),
       importedAt: DateTime(2026, 10, 23, 14),
+      saved: saved,
     );
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -268,8 +274,19 @@ void main() {
     return () => container.read(clipEditorProvider(args));
   }
 
+  /// Taps the string's shot number [ordinal] on the timeline, half a second
+  /// from the playhead, which then glides to it.
+  Future<void> tapShot(WidgetTester tester, int ordinal) async {
+    final timeline = tester.widget<ShotTimeline>(find.byType(ShotTimeline));
+    final shot = timeline.markers.singleWhere((m) => m.ordinal == ordinal);
+    timeline.controller.centreOn(shot.ms - 500, animate: false);
+    await tester.pump();
+    await tester.tapAt(tester.getCenter(find.byType(ShotTimeline)) +
+        Offset(timeline.controller.pxPerSecond / 2, 0));
+  }
+
   Future<void> selectFirstShot(WidgetTester tester) async {
-    await tester.tap(find.byType(ShotBadge).first);
+    await tapShot(tester, 1);
     await tester.pumpAndSettle();
   }
 
@@ -676,9 +693,9 @@ void main() {
       (tester) async {
     final state = await openEditor(tester);
     final shot = state().doc.activeShots[2];
-    // Its row chooses it and glides the timeline there; the finger lands
-    // a frame later.
-    await tester.tap(find.byType(ShotBadge).at(2));
+    // A tap chooses it and glides the timeline there; the finger lands a
+    // frame later.
+    await tapShot(tester, 3);
     await tester.pump(const Duration(milliseconds: 16));
     expect(state().selectedId, shot.id);
     final timeline =
@@ -757,7 +774,7 @@ void main() {
     expect(state().doc.shots, hasLength(shots + 1));
   });
 
-  testWidgets('a shot chosen in the list gets Done and the hint too',
+  testWidgets('a shot tapped on the timeline gets Done and the hint too',
       (tester) async {
     final state = await openEditor(tester);
     await selectFirstShot(tester);
@@ -791,15 +808,14 @@ void main() {
   final done = find.widgetWithIcon(FilledButton, Icons.check);
   final export = find.widgetWithIcon(FilledButton, Icons.movie_outlined);
 
-  /// The top of the video's foot, the timeline, the panel and the details:
-  /// only the last may move when a shot is selected.
+  /// The video's foot and the tops of the timeline and the panel: nothing of
+  /// it may move when a shot is selected.
   List<double> tops(WidgetTester tester) => [
         videoBottom(tester),
         tester.getTopLeft(find.byType(ShotTimeline)).dy,
-        tester.getTopLeft(find.byType(MarkerPanel).first).dy,
+        tester.getTopLeft(find.byType(MarkerPanel)).dy,
       ];
-  double detailsHeight(WidgetTester tester) =>
-      tester.getSize(find.byType(ListView).last).height;
+  final sensitivity = find.byType(SensitivitySelector);
 
   for (final (size, language) in const [
     (Size(360, 640), 'en'),
@@ -808,23 +824,23 @@ void main() {
     (Size(360, 592), 'de'),
   ]) {
     testWidgets(
-        'on a short screen ($size, $language) the video is smaller, Export '
-        'stays on screen and nothing moves when a shot is selected',
-        (tester) async {
+        'on a short screen ($size, $language) the video is smaller, '
+        'Sensitivity and Export are whole and nothing moves when a shot is '
+        'selected', (tester) async {
       final state = await openEditor(tester, language: language);
       await usePhone(tester, size);
       final bottom = size.height - navigationBar;
       expect(tester.takeException(), isNull);
       expect(tester.getRect(export).bottom, lessThanOrEqualTo(bottom));
-      // Smaller than 30 %, with its row of buttons (Back, the eye, the
-      // menu) whole.
+      // With its row of buttons (Back, the eye, the menu) whole.
       final before = tops(tester);
-      expect(before[0], lessThan(statusBar + size.height * 0.3));
       expect(before[0], greaterThanOrEqualTo(statusBar + 56));
-      final list = detailsHeight(tester);
+      // Right above Export, all of it: nothing to scroll.
+      void expectSensitivity() => expect(tester.getRect(sensitivity).bottom,
+          moreOrLessEquals(tester.getRect(export).top - 8));
+      expectSensitivity();
 
-      // The panel of a selected shot is the tallest there is: the details
-      // make the room for it, not the video.
+      // The panel of a selected shot takes the place of both.
       final shots = state().doc.shots.length;
       final lastShot = state().doc.lastShotId;
       final at = tester.getCenter(addShot);
@@ -832,11 +848,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(done, findsOneWidget);
+      expect(sensitivity, findsNothing);
       expect(tops(tester), before);
-      expect(detailsHeight(tester), lessThan(list));
       expect(tester.getRect(export).bottom, lessThanOrEqualTo(bottom));
-      // The panel's bottom is where the details begin, above Export.
-      expect(tester.getRect(find.byType(MarkerPanel).first).bottom,
+      expect(tester.getRect(find.byType(MarkerPanel)).bottom,
           lessThan(tester.getRect(export).top));
 
       // A second tap on the same spot finds Done there, not Last shot.
@@ -847,63 +862,213 @@ void main() {
       expect(state().doc.shots, hasLength(shots + 1));
       expect(state().doc.lastShotId, lastShot);
       expect(tops(tester), before);
-      expect(detailsHeight(tester), list);
+      expectSensitivity();
     });
   }
 
-  testWidgets('with room to spare the video keeps 30 % of the height',
-      (tester) async {
-    await openEditor(tester, language: 'ru');
+  /// A string saved from this clip, with its label, notes and penalty set
+  /// in Review.
+  final savedString = TimerString(
+    id: 7,
+    createdAt: DateTime(2026, 10, 21),
+    drillMode: DrillMode.standard,
+    delayMode: DelayMode.instant,
+    delayUsedMs: 0,
+    pars: const [],
+    shots: [Shot(index: 0, timeMs: 1500), Shot(index: 1, timeMs: 1900)],
+    label: 'Bill drill',
+    notes: 'slow draw',
+    penaltyMs: 2000,
+    source: StringSource.video,
+    videoStartMs: 1000,
+  );
+
+  testWidgets(
+      'the video gets the room the panels leave, more of it on a reopened '
+      'string, which has no Sensitivity', (tester) async {
+    await openEditor(tester);
     await usePhone(tester, const Size(360, 780));
-    expect(videoBottom(tester), statusBar + 234);
-    final before = tops(tester);
-    await tester.tap(addShot);
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(tops(tester), before);
+    final fresh = videoBottom(tester);
+    // The share it had while the stats were under it.
+    expect(fresh, greaterThan(statusBar + 780 * 0.3));
+    expect(sensitivity, findsOneWidget);
     expect(tester.getRect(export).bottom, 780 - navigationBar - 8);
+
+    await tester.pumpWidget(const SizedBox());
+    await openEditor(tester, saved: savedString);
+    await usePhone(tester, const Size(360, 780));
+    expect(sensitivity, findsNothing);
+    final before = tops(tester);
+    expect(before[0], greaterThan(fresh));
+    await selectFirstShot(tester);
+    expect(tops(tester), before);
+    // The panel of a selected shot ends right above Export.
+    expect(tester.getRect(find.byType(MarkerPanel)).bottom,
+        moreOrLessEquals(tester.getRect(export).top - 8));
   });
 
-  testWidgets('with the keyboard up only the details show', (tester) async {
-    await openEditor(tester);
-    // A short screen, where the video has already given way: the room the
-    // keyboard leaves would have it grow back while it is hidden.
-    await usePhone(tester, const Size(360, 640));
-    final video = tester.getSize(find.byType(ClipVideo, skipOffstage: false));
-    // The list's own scrollable, not one inside a text field.
-    final list = find
-        .descendant(
-            of: find.byType(ListView).last, matching: find.byType(Scrollable))
-        .first;
-    final details = tester.state(list);
+  testWidgets(
+      'nothing above the panel moves when START is set on a clip without a '
+      'beep', (tester) async {
+    final state = await openEditor(tester, beep: false);
+    await usePhone(tester, const Size(360, 780));
+    const hint = 'No beep found. Play to the beep and tap Set START.';
+    expect(find.text(hint), findsOneWidget);
+    final before = tops(tester);
+    await tester.tap(find.text('Set START'));
+    await tester.pumpAndSettle();
+    expect(state().doc.startMs, isNotNull);
+    expect(find.text(hint), findsNothing);
+    expect(tops(tester), before);
+    expect(sensitivity, findsOneWidget);
+  });
 
-    tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
+  testWidgets(
+      'with the largest text on a small phone the buttons over the video stay '
+      'whole and Sensitivity can be scrolled to', (tester) async {
+    await openEditor(tester, language: 'ru');
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await usePhone(tester, const Size(360, 640));
+    expect(tester.takeException(), isNull);
+    expect(videoBottom(tester), greaterThanOrEqualTo(statusBar + 56));
+    expect(tester.getRect(sensitivity).bottom,
+        greaterThan(tester.getRect(export).top),
+        reason: 'the case it is for');
+    await tester.drag(find.byType(MarkerPanel), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(sensitivity).bottom,
+        lessThanOrEqualTo(tester.getRect(export).top));
+
+    await tapShot(tester, 1);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byType(ShotTimeline), findsNothing);
-    expect(find.byType(MarkerPanel), findsNothing);
-    expect(find.text('Export video'), findsNothing);
-    // Off stage the video keeps its size: no resizing for the keyboard.
-    expect(find.byType(ClipVideo), findsNothing);
-    expect(tester.getSize(find.byType(ClipVideo, skipOffstage: false)), video);
-    // The details are the same list (a new one would drop the keyboard),
-    // from under the status bar down to the keyboard.
-    expect(tester.state(list), same(details));
-    expect(tester.getRect(find.byType(ListView).last),
-        const Rect.fromLTRB(0, statusBar, 360, 640 - 300));
-    // The list scrolls to the notes, above the keyboard.
-    final notes = find.widgetWithText(TextField, 'Notes');
-    await tester.dragUntilVisible(
-        notes, find.byType(ListView).last, const Offset(0, -100));
-    await tester.pumpAndSettle();
-    expect(tester.getRect(notes).bottom, lessThanOrEqualTo(640 - 300));
+    expect(done, findsOneWidget);
+  });
 
-    tester.view.resetViewInsets();
+  testWidgets(
+      'no stats, no shot list and nothing to type: only markers, Sensitivity '
+      'and Export', (tester) async {
+    await openEditor(tester);
+    expect(find.byType(StringSummaryGrid), findsNothing);
+    expect(find.byType(ListTile), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byTooltip('Remove 1 s of penalty'), findsNothing);
+    expect(sensitivity, findsOneWidget);
+  });
+
+  testWidgets(
+      'a reopened string keeps its label, notes and penalty, on the end card '
+      'and when it is saved', (tester) async {
+    await openEditor(tester, saved: savedString, frame: const Size(1920, 1080));
+    final shown =
+        tester.widget<HudOverlay>(find.byType(HudOverlay)).string.string;
+    expect(shown.label, 'Bill drill');
+    expect(shown.penaltyMs, 2000);
+
+    await deleteFirstShot(tester);
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.byType(ShotTimeline), findsOneWidget);
-    expect(find.text('Export video'), findsOneWidget);
-    expect(tester.getSize(find.byType(ClipVideo)), video);
-    expect(tester.state(list), same(details));
+    final s = store.saved.last;
+    expect(s.shots, hasLength(1));
+    expect((s.label, s.notes, s.penaltyMs), ('Bill drill', 'slow draw', 2000));
+  });
+
+  /// What a screen reader finds on the time readout.
+  SemanticsNode readout(WidgetTester tester) => tester.getSemantics(find
+      .descendant(of: find.byType(EditorTransport), matching: find.byType(Text))
+      .first);
+
+  testWidgets('a screen reader reads out the marker Next and Previous land on',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    final state = await openEditor(tester);
+    final shots = state().doc.activeShots;
+    final start = state().doc.startMs!;
+    String seconds(int i) => ((shots[i].ms - start) / 1000).toStringAsFixed(3);
+    // Between markers it is the time, and nothing speaks up by itself. The
+    // editor opens at the clip's first frame, START less than 1.5 s on.
+    expect(
+        readout(tester),
+        isSemantics(
+          label: '\u2212${(start / 1000).toStringAsFixed(3)}s\nfrom START',
+          isLiveRegion: false,
+        ));
+
+    await tester.tap(find.byTooltip('Next marker'));
+    await tester.pumpAndSettle();
+    expect(readout(tester), isSemantics(label: 'START', isLiveRegion: true));
+
+    await tester.tap(find.byTooltip('Next marker'));
+    // Not on the way there.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(readout(tester), isSemantics(isLiveRegion: false));
+    await tester.pumpAndSettle();
+    expect(
+        readout(tester),
+        isSemantics(
+          label: 'Shot 1 of ${shots.length}, ${seconds(0)} seconds',
+          isLiveRegion: true,
+        ));
+
+    await tester.tap(find.byTooltip('Next marker'));
+    await tester.pumpAndSettle();
+    expect(readout(tester).label,
+        'Shot 2 of ${shots.length}, ${seconds(1)} seconds');
+    await tester.tap(find.byTooltip('Previous marker'));
+    await tester.pumpAndSettle();
+    expect(readout(tester).label,
+        'Shot 1 of ${shots.length}, ${seconds(0)} seconds');
+    // The buttons select nothing by themselves.
+    expect(state().selectedId, isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('a dragged shot is read out where it is put down, not on the way',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    final state = await openEditor(tester);
+    await selectFirstShot(tester);
+    final from = state().selected!.ms;
+    expect(readout(tester), isSemantics(isLiveRegion: true));
+
+    final finger =
+        await tester.startGesture(tester.getCenter(find.byType(ShotTimeline)));
+    for (var i = 0; i < 3; i++) {
+      await finger.moveBy(const Offset(-20, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      // The shot rides under the playhead: it is on a marker all the way.
+      if (i > 0) expect(readout(tester), isSemantics(isLiveRegion: false));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    final ms = state().selected!.ms;
+    expect(ms, greaterThan(from));
+    final seconds = (ms - state().doc.startMs!) / 1000;
+    expect(
+        readout(tester),
+        isSemantics(
+          label: 'Shot 1 of ${state().doc.activeShots.length}, '
+              '${seconds.toStringAsFixed(3)} seconds',
+          isLiveRegion: true,
+        ));
+    semantics.dispose();
+  });
+
+  testWidgets('the time read out has the language\'s own decimal sign',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    final state = await openEditor(tester, language: 'de');
+    final doc = state().doc;
+    await tapShot(tester, 1);
+    await tester.pumpAndSettle();
+    final ms = doc.activeShots.first.ms - doc.startMs!;
+    expect(
+        readout(tester).label,
+        'Schuss 1 von ${doc.activeShots.length}, '
+        '${(ms / 1000).toStringAsFixed(3).replaceFirst('.', ',')} Sekunden');
+    semantics.dispose();
   });
 
   testWidgets('Back asks first while there is nothing to save', (tester) async {

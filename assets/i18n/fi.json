@@ -385,7 +385,7 @@
   "editor.dragHint": "Siirrä laukausta vetämällä aikajanaa.",
   "editor.deleted": "Laukaus poistettu",
   "editor.start": "LÄHTÖ",
-  "editor.startAt": "Kohdassa {seconds}s",
+  "editor.shotOf": "Laukaus {number}/{count}, {seconds} sekuntia",
   "editor.play": "Toista",
   "editor.pause": "Tauko",
   "editor.previous": "Edellinen merkki",
