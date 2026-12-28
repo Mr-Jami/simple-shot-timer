@@ -237,7 +237,7 @@ void main() {
 
         h.store.failReplaces = true;
         h.press(() => h.timer.addShotAfterRun(700), async);
-        // Leaving the tab does not take the shot away.
+        // Playing a playlist does not take the shot away.
         h.timer.resetIfFinished();
         final shown = times(h.state.shots);
         expect(shown, hasLength(2));
@@ -308,9 +308,13 @@ void main() {
         expect(times(h.state.shots), [700, 1500, 2500]);
         expect(h.state.saveFailure, isNull);
 
-        // Once everything is saved there is nothing to follow.
-        h.timer.showHeld(id, const []);
-        expect(times(h.state.shots), [700, 1500, 2500]);
+        // Saved, it goes on following Review for as long as it shows (issue
+        // #160).
+        h.timer.showHeld(id, edited);
+        expect(times(h.state.shots), [1500, 2500]);
+        h.startRun(async);
+        h.timer.showHeld(id, edited);
+        expect(h.state.shots, isEmpty, reason: 'a string is running');
       });
     });
 
@@ -412,7 +416,7 @@ void main() {
       });
     });
 
-    test('keeps the string on screen when the tab is left', () {
+    test('keeps the string on screen when a playlist is played', () {
       fakeAsync((async) {
         final h = run(async);
         h.timer.resetIfFinished();
@@ -436,7 +440,7 @@ void main() {
       });
     });
 
-    test('is still told when the tab was left while it was under way', () {
+    test('is still told when a playlist was played while it was under way', () {
       fakeAsync((async) {
         final h = TimerHarness(prefs);
         h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);

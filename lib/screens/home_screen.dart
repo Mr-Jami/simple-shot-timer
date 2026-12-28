@@ -41,9 +41,8 @@ import 'review_screen.dart';
 import 'timer_setup_sheet.dart';
 import 'undo_flows.dart';
 
-/// Pushes [screen] from the timer and, on return, lets a finished result
-/// collapse back to idle. Leaving the timer is the natural end of a result;
-/// coming back to a stale "TOTAL" would read as current.
+/// Pushes [screen] from the timer. A result is still there on return: it goes
+/// with the next START (issue #160).
 typedef OpenScreen = Future<void> Function(Widget screen);
 
 /// The Timer tab: no header, the whole height for the string and the one
@@ -69,14 +68,24 @@ class HomeScreen extends ConsumerWidget {
 
     final error = state.error;
 
-    // A shot added to a saved string is not saved yet, and Review can still
-    // change the string: the result has to follow.
-    final unsavedIn = state.saveFailure == null ? null : state.savedStringId;
-    if (unsavedIn != null) {
-      ref.listen(stringByIdProvider(unsavedIn), (_, read) {
+    // The result stays until the next START, and Review can change its
+    // string meanwhile, or History and Review delete it. The result follows.
+    final saved = state.savedStringId;
+    if (saved != null) {
+      ref.listen(stringByIdProvider(saved), (_, read) {
         final string = read.isLoading ? null : read.valueOrNull;
         if (string == null) return;
-        ref.read(timerProvider.notifier).showHeld(unsavedIn, string.shots);
+        ref.read(timerProvider.notifier).showHeld(saved, string.shots);
+      });
+      ref.listen(historyProvider, (before, now) {
+        bool listed(AsyncValue<List<TimerString>>? history) =>
+            history?.valueOrNull?.any((s) => s.id == saved) ?? false;
+        // A read that is under way or has failed says nothing about what was
+        // deleted.
+        if (now.isLoading || now.hasError) return;
+        if (listed(before) && !listed(now)) {
+          ref.read(timerProvider.notifier).stringDeleted(saved);
+        }
       });
     }
 
@@ -86,7 +95,7 @@ class HomeScreen extends ConsumerWidget {
       await Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => screen),
       );
-      ref.read(timerProvider.notifier).resetIfFinished();
+      ref.read(timerProvider.notifier).clearError();
     }
 
     return SafeArea(
@@ -104,6 +113,9 @@ class HomeScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: PlaylistBar(
                         session: playlist,
+                        onGoTo: state.inProgress || playlist.launching
+                            ? null
+                            : ref.read(playlistPlayerProvider.notifier).goTo,
                         // Not during a string, and not while one is on its
                         // way to the timer.
                         onEnd: state.inProgress || playlist.launching
@@ -434,7 +446,7 @@ class _IdleView extends ConsumerWidget {
     // Null too when the history could not be read: `value` would throw.
     final history = ref.watch(historyProvider).valueOrNull;
     final last = history == null || history.isEmpty ? null : history.first;
-    // Back on the tab after a drill of a playlist: the big button starts
+    // The string of a playlist's drill was deleted: the big button starts
     // the next drill, so that is the one to describe.
     final p = playlist;
     final next = p?.upNext;

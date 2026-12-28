@@ -375,13 +375,15 @@ void main() {
       expect(saved.pars.single.durationMs, 2000);
     });
 
-    testWidgets('the name leads to the drill, and the result is over',
+    testWidgets('the name leads to the drill, and the result waits',
         (tester) async {
       final h = await pumpApp(tester);
       await run(tester, h);
       await tap(tester, setupChip('Bill Drill'));
       expect(tab(tester), 1);
-      expect(h.phase, TimerPhase.idle);
+      expect(h.phase, TimerPhase.finished);
+      await tap(tester, find.text('Timer'));
+      expect(find.text('TOTAL'), findsOneWidget);
     });
   });
 

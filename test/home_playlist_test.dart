@@ -14,6 +14,7 @@ import 'package:simple_shot_timer/models/custom_drill.dart';
 import 'package:simple_shot_timer/models/drill_config.dart';
 import 'package:simple_shot_timer/models/drill_playlist.dart';
 import 'package:simple_shot_timer/models/enums.dart';
+import 'package:simple_shot_timer/models/playlist_session.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/history_provider.dart';
 import 'package:simple_shot_timer/providers/playlist_player_provider.dart';
@@ -351,13 +352,131 @@ void main() {
     expect(inert(), isFalse);
   });
 
+  testWidgets('a tap on a mark goes to its drill, which waits for START',
+      (tester) async {
+    // Issue #160.
+    final h = await pumpPlaying(tester, autoPlay: true);
+    PlaylistSession session() => h.container.read(playlistPlayerProvider)!;
+    final first = find.byTooltip('Drill 1 of 2 · Bill Drill');
+    final second = find.byTooltip('Drill 2 of 2 · El Presidente');
+    final bar = tester.getRect(find.byType(PlaylistBar));
+
+    await tester.tap(second);
+    await tester.pumpAndSettle();
+    expect(find.text('Drill 2 of 2 · El Presidente'), findsOneWidget);
+    expect(find.text('START'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 1));
+    expect(h.phase, TimerPhase.idle, reason: 'nothing starts by itself');
+
+    // Not while a string runs.
+    await tap(tester, find.text('START'));
+    expect(h.phase, TimerPhase.running);
+    await tap(tester, first);
+    expect(session().index, 1);
+    expect(h.phase, TimerPhase.running);
+    h.source.fire(700);
+    await tap(tester, find.text('STOP'));
+    await tester.pumpAndSettle();
+    expect(find.text('TOTAL'), findsOneWidget);
+
+    // Back, from the result: that is over then.
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+    expect(find.text('TOTAL'), findsNothing);
+    expect(find.text('Drill 1 of 2 · Bill Drill'), findsOneWidget);
+    expect(find.text('START'), findsOneWidget);
+    expect(h.store.strings, hasLength(1), reason: 'saved as it was');
+    expect(session().ran, {1});
+    expect(tester.getRect(find.byType(PlaylistBar)), bar);
+  });
+
+  testWidgets('the marks can be hit, and never end the playlist',
+      (tester) async {
+    final chosen = <int>[];
+    var ended = 0;
+    final drills = [
+      for (var i = 1; i <= DrillPlaylist.maxDrills; i++)
+        CustomDrill(id: i, name: 'Drill no. $i', config: _par(20)),
+    ];
+    for (final count in [2, 5, DrillPlaylist.maxDrills]) {
+      chosen.clear();
+      await tester.pumpWidget(MaterialApp(
+        key: UniqueKey(),
+        theme: buildAppTheme(Brightness.light, highContrast: false),
+        locale: const Locale('en'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: 328,
+              child: PlaylistBar(
+                session: PlaylistSession(
+                  playId: 1,
+                  playlistId: 1,
+                  name: 'Routine',
+                  steps: drills.take(count).toList(),
+                  autoPlay: false,
+                  breakSeconds: 0,
+                ),
+                onGoTo: chosen.add,
+                onEnd: () => ended++,
+              ),
+            ),
+          ),
+        ),
+      ));
+      for (var i = 0; find.text('Routine').evaluate().isEmpty && i < 200; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump();
+      }
+      final bar = tester.getRect(find.byType(PlaylistBar));
+      expect(bar.height, closeTo(74, 2), reason: 'no room taken from the time');
+      for (var i = 0; i < count; i++) {
+        final mark = tester.getRect(
+            find.byTooltip('Drill ${i + 1} of $count · Drill no. ${i + 1}'));
+        expect(mark.height, 36);
+        // From its top to the edge of the bar.
+        for (final y in [mark.top + 1, mark.center.dy, bar.bottom - 3]) {
+          await tester.tapAt(Offset(mark.center.dx, y));
+        }
+      }
+      await tester.pump();
+      expect(chosen, [
+        for (var i = 0; i < count; i++) ...[i, i, i],
+      ]);
+      expect(ended, 0);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a screen reader hears each mark as a button with its drill',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    final h = await pumpPlaying(tester, autoPlay: false);
+    final mark = find.semantics.byPredicate((node) =>
+        node.getSemanticsData().flagsCollection.isButton &&
+        node.label == 'Drill 2 of 2 · El Presidente');
+    expect(mark, findsOne);
+    tester.semantics.tap(mark);
+    await tester.pumpAndSettle();
+    expect(h.container.read(playlistPlayerProvider)!.index, 1);
+    semantics.dispose();
+  });
+
   testWidgets('back on the tab after a drill, the idle view names the next one',
       (tester) async {
     final h = await pumpPlaying(tester, autoPlay: false);
     await tap(tester, find.text('START'));
     await tap(tester, find.text('STOP'));
 
-    // What leaving the Timer tab does to a finished result.
+    // What deleting its string does to a finished result.
     h.timer.resetIfFinished();
     await tester.pumpAndSettle();
     expect(find.text('Next: El Presidente'), findsOneWidget);
@@ -416,7 +535,7 @@ void main() {
         between(number, bar, find.byIcon(Icons.list_alt));
         between(find.byIcon(Icons.list_alt), bar, find.byType(PillButton));
 
-        // Back on the tab: idle again, naming the next drill.
+        // Its string deleted: idle again, naming the next drill.
         h.timer.resetIfFinished();
         await tester.pumpAndSettle();
         expect(find.byIcon(Icons.skip_next), findsOneWidget);

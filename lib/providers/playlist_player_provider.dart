@@ -76,6 +76,8 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     final steps = _stepsOf(playlist);
     if (steps.isEmpty) return false;
     _stopBreak();
+    // Of another drill, it would pass for one of the playlist.
+    _timer.resetIfFinished();
     _moveTo(PlaylistSession(
       playId: ++_plays,
       playlistId: playlist.id,
@@ -106,7 +108,19 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
   Future<void> startOver() async {
     final s = state;
     if (s == null || _busy) return;
-    await _run(_moveTo(s.at(0)));
+    await _run(_moveTo(s.at(0).copyWith(ran: const {})));
+  }
+
+  /// A tap on the mark of a drill (issue #160): goes to the drill at [index],
+  /// ahead or back, and loads it. START runs it: nothing starts by itself,
+  /// also not under auto-play, and a break that was running is over.
+  void goTo(int index) {
+    final s = state;
+    if (s == null || _busy || index < 0 || index >= s.steps.length) return;
+    if (index == s.index && !s.stepDone) return;
+    _stopBreak();
+    _timer.resetIfFinished();
+    _moveTo(s.at(index));
   }
 
   /// STOP during a break: the next drill no longer starts by itself, and
@@ -173,7 +187,7 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
   void _onTimer(TimerState? previous, TimerState next) {
     final ranBefore = previous?.inProgress ?? false;
     if (!ranBefore || next.phase != TimerPhase.finished) return;
-    final s = state?.copyWith(stepDone: true);
+    final s = state?.afterRun();
     state = s;
     if (s != null &&
         next.endedByItself &&

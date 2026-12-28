@@ -7,7 +7,7 @@ import 'custom_drill.dart';
 /// A playlist being played (issue #89): which one, and the place in it.
 ///
 /// It lives apart from the timer's state, so the place survives a finished
-/// result collapsing back to idle when the user leaves the Timer tab.
+/// result that goes, as one does with its string deleted.
 class PlaylistSession {
   const PlaylistSession({
     required this.playId,
@@ -18,6 +18,7 @@ class PlaylistSession {
     required this.breakSeconds,
     this.index = 0,
     this.stepDone = false,
+    this.ran = const {},
     this.breakRemaining,
     this.launching = false,
   });
@@ -38,9 +39,14 @@ class PlaylistSession {
   /// on START.
   final int index;
 
-  /// Whether the drill at [index] has been run to its end at least once.
-  /// From then on the user can move on or run it again.
+  /// Whether the drill at [index] has been run to its end since the playlist
+  /// got to it. From then on the user can move on or run it again.
   final bool stepDone;
+
+  /// The places in [steps] whose drill has been run to its end in this pass
+  /// through the playlist. Drills that were jumped over are not in it (issue
+  /// #160).
+  final Set<int> ran;
 
   /// Seconds left of the break before the next drill, or null when no break
   /// is running.
@@ -62,15 +68,19 @@ class PlaylistSession {
   /// last drill.
   CustomDrill? get upNext => stepDone && !isLast ? steps[index + 1] : null;
 
-  /// Every drill has been run.
+  /// The end of the playlist: its last drill has been run.
   bool get complete => isLast && stepDone;
 
-  /// How many drills are behind the user.
-  int get doneCount => index + (stepDone ? 1 : 0);
+  /// The place the user is at: of the drill that is running or runs next,
+  /// or past the last one once the playlist is [complete].
+  int get place => index + (stepDone ? 1 : 0);
 
-  /// The session at the drill [index], not yet run.
+  /// The session at the drill [index], waiting for START.
   PlaylistSession at(int index) =>
       copyWith(index: index, stepDone: false, clearBreak: true);
+
+  /// The session with the drill at [index] run to its end.
+  PlaylistSession afterRun() => copyWith(stepDone: true, ran: {...ran, index});
 
   PlaylistSession copyWith({
     String? name,
@@ -79,6 +89,7 @@ class PlaylistSession {
     int? breakSeconds,
     int? index,
     bool? stepDone,
+    Set<int>? ran,
     int? breakRemaining,
     bool clearBreak = false,
     bool? launching,
@@ -92,6 +103,7 @@ class PlaylistSession {
         breakSeconds: breakSeconds ?? this.breakSeconds,
         index: index ?? this.index,
         stepDone: stepDone ?? this.stepDone,
+        ran: ran ?? this.ran,
         breakRemaining:
             clearBreak ? null : (breakRemaining ?? this.breakRemaining),
         launching: launching ?? this.launching,

@@ -419,17 +419,30 @@ class TimerNotifier extends Notifier<TimerState> {
     state = _idleKeepingCounter();
   }
 
-  /// Back to idle when the run is over and the result has been seen, or
-  /// the reason why a start failed. A no-op while a string is in progress,
-  /// so leaving Home mid-run is safe. A result that is not in the history as
-  /// it shows stays too: it is held nowhere else, and the user may be on the
-  /// way to look for it there (issue #120).
+  /// Drops the reason why a start failed, once the Timer tab was left. The
+  /// result of a run stays, for whoever comes back to it (issue #160).
+  void clearError() {
+    if (state.error != null) state = state.copyWith(clearError: true);
+  }
+
+  /// The saved string [id] was deleted, in History or in Review. A result
+  /// that shows it goes with it.
+  void stringDeleted(int id) {
+    if (state.phase == TimerPhase.finished && state.savedStringId == id) {
+      reset();
+    }
+  }
+
+  /// Back to idle when a run is over, to make room for a drill that a
+  /// playlist has just loaded. A no-op while a string is in progress. A
+  /// result that is not in the history as it shows stays too: it is held
+  /// nowhere else (issue #120).
   void resetIfFinished() {
     if (state.unsaved || _added.isNotEmpty) return;
     if (state.phase == TimerPhase.finished) {
       reset();
-    } else if (state.error != null) {
-      state = state.copyWith(clearError: true);
+    } else {
+      clearError();
     }
   }
 
@@ -484,10 +497,10 @@ class TimerNotifier extends Notifier<TimerState> {
   }
 
   /// The saved string [id] holds the shots [held] by now: it was changed in
-  /// Review, while a shot added here is still not saved. The result follows
-  /// it, together with that shot.
+  /// Review. The result follows it, together with a shot that was added here
+  /// and is still not saved.
   void showHeld(int id, List<Shot> held) {
-    if (id != state.savedStringId || state.saveFailure == null) return;
+    if (id != state.savedStringId || state.phase != TimerPhase.finished) return;
     state = state.copyWith(shots: orderedShots([...held, ..._added]));
   }
 
