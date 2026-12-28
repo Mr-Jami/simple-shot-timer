@@ -14,8 +14,7 @@ import '../providers/mic_access_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
 import '../services/auto_configure.dart';
-import '../services/pcm_source.dart';
-import '../utils/failures.dart';
+import '../services/page_microphone.dart';
 import '../utils/own_page.dart';
 import '../widgets/fitted_title.dart';
 import '../widgets/mic_refused_panel.dart';
@@ -36,54 +35,50 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   StreamSubscription<CalibrationShot>? _sub;
   bool _running = false;
   bool _failed = false;
-  Future<void> Function()? _release;
+  late final PageMicrophone _mic;
   CalibrationSuggestion? _suggestion;
 
   /// Captures that survived clustering (treated as shots). Identity-based so
   /// the list view can dim the captures that were discarded as noise.
   Set<CalibrationShot> _usedShots = {};
 
+  @override
+  void initState() {
+    super.initState();
+    _mic = PageMicrophone(
+      ref.read(shotDetectorProvider),
+      onAnswer: ref.read(micRefusedProvider.notifier).answered,
+      // As if Stop was tapped: the shots heard so far make the suggestion.
+      onLeave: _stop,
+    );
+  }
+
   Future<void> _start() async {
-    if (_release != null) return;
+    if (_mic.held) return;
     final detector = ref.read(shotDetectorProvider);
-    final owner = Object();
-    _release = () => detector.release(owner);
     setState(() {
       _shots.clear();
       _suggestion = null;
       _usedShots = {};
       _failed = false;
     });
-    try {
-      await detector.startCalibration(owner: owner);
-    } on MicPermissionDenied {
-      _release = null;
-      if (mounted) _answered(allowed: false);
-      return;
-    } catch (error, stack) {
-      logFailure('Starting the microphone', error, stack);
-      _release = null;
-      if (mounted) setState(() => _failed = true);
-      return;
-    }
+    final opening = await _mic.open(
+      (owner) => detector.startCalibration(owner: owner),
+    );
     if (!mounted) return;
-    _answered(allowed: true);
+    if (opening == MicOpening.failed) setState(() => _failed = true);
+    if (opening != MicOpening.listening) return;
     _sub = detector.calibrationEvents.listen((shot) {
       setState(() => _shots.add(shot));
     });
     setState(() => _running = true);
   }
 
-  void _answered({required bool allowed}) =>
-      ref.read(micRefusedProvider.notifier).answered(allowed: allowed);
-
   Future<void> _stop() async {
-    final release = _release;
-    if (release == null) return;
-    _release = null;
+    if (!_mic.held) return;
     final cancelled = _sub?.cancel();
     _sub = null;
-    await release();
+    await _mic.release();
     await cancelled;
     if (!mounted) return;
     setState(() {
@@ -130,7 +125,7 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   @override
   void dispose() {
     _sub?.cancel();
-    unawaited(_release?.call());
+    _mic.dispose();
     super.dispose();
   }
 
