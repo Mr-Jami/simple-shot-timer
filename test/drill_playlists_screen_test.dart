@@ -23,6 +23,7 @@ import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/screens/custom_drills_screen.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
+import 'package:simple_shot_timer/theme/app_theme.dart';
 import 'package:simple_shot_timer/widgets/hold_to_move_list.dart';
 
 import 'timer_harness.dart';
@@ -102,6 +103,7 @@ void main() {
   Future<ProviderContainer> pumpDrillsTab(
     WidgetTester tester, {
     List<DrillPlaylist> playlists = const [],
+    ThemeData? theme,
   }) async {
     // Tall enough to show a playlist of four drills whole.
     tester.view.devicePixelRatio = 1;
@@ -127,15 +129,16 @@ void main() {
 
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: [
+      child: MaterialApp(
+        theme: theme,
+        locale: const Locale('en'),
+        localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: Scaffold(body: CustomDrillsScreen()),
+        home: const Scaffold(body: CustomDrillsScreen()),
       ),
     ));
     // AppLocalizations reads its JSON from the asset bundle: real I/O.
@@ -146,6 +149,75 @@ void main() {
     }
     return container;
   }
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('a new name is never reported as taken, $platform',
+        (tester) async {
+      // Issue #160: the dialog looked at the name again while it closed, and
+      // found the playlist it had just made.
+      final container = await pumpDrillsTab(
+        tester,
+        playlists: const [DrillPlaylist(id: 1, name: 'Routine', drillIds: [])],
+        theme: buildAppTheme(
+          Brightness.light,
+          highContrast: false,
+          platform: platform,
+        ),
+      );
+      final taken = find.textContaining('already exists');
+      await tester.tap(find.text('Playlists').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('New playlist'));
+      await tester.pumpAndSettle();
+      // The keyboard, which goes with the dialog and has it built again.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+
+      final field = find.byType(EditableText);
+      await tester.enterText(field, 'Routine');
+      await tester.pumpAndSettle();
+      expect(taken, findsOneWidget, reason: 'one that is taken');
+
+      // The last word underlined, as a keyboard with suggestions has it.
+      tester.testTextInput.updateEditingValue(const TextEditingValue(
+        text: 'Warm up',
+        selection: TextSelection.collapsed(offset: 7),
+        composing: TextRange(start: 5, end: 7),
+      ));
+      await tester.pumpAndSettle();
+      expect(taken, findsNothing);
+      await tester.tap(find.text('Add'));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      for (var ms = 0; ms < 800; ms += 16) {
+        expect(taken, findsNothing, reason: '$ms ms after Add');
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(
+        [for (final p in container.read(drillPlaylistsProvider)) p.name],
+        ['Routine', 'Warm up'],
+      );
+    });
+  }
+
+  testWidgets('a drag down on the drills to add closes their sheet',
+      (tester) async {
+    await pumpDrillsTab(
+      tester,
+      playlists: const [
+        DrillPlaylist(id: 1, name: 'Routine', drillIds: [1])
+      ],
+    );
+    await tester.tap(find.text('Playlists'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Routine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add drill'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.fling(find.text('Long stage'), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+  });
 
   testWidgets(
       'a playlist is made, filled, put in order, trimmed and played '

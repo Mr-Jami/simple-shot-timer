@@ -246,7 +246,7 @@ void main() {
       expectNoRawText(tester);
 
       // It goes with the tab, and with a start that works.
-      h.timer.resetIfFinished();
+      h.timer.clearError();
       await tester.pumpAndSettle();
       expect(said, findsNothing);
       h.timer.start();

@@ -222,6 +222,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(sheet, findsNothing);
       expect(tab(tester), 0);
+
+      // Not only by its title (issue #160).
+      await open();
+      await tester.fling(find.text('START DELAY'), const Offset(0, 300), 1000);
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
     });
 
     testWidgets('a change is stored at once, and the chips follow',
@@ -369,13 +375,15 @@ void main() {
       expect(saved.pars.single.durationMs, 2000);
     });
 
-    testWidgets('the name leads to the drill, and the result is over',
+    testWidgets('the name leads to the drill, and the result waits',
         (tester) async {
       final h = await pumpApp(tester);
       await run(tester, h);
       await tap(tester, setupChip('Bill Drill'));
       expect(tab(tester), 1);
-      expect(h.phase, TimerPhase.idle);
+      expect(h.phase, TimerPhase.finished);
+      await tap(tester, find.text('Timer'));
+      expect(find.text('TOTAL'), findsOneWidget);
     });
   });
 
@@ -428,16 +436,61 @@ void main() {
       expect(h.phase, TimerPhase.idle);
       await tester.tap(setupChip('Par 2.0s'));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(sheet, findsOneWidget);
+      expect(sheet, findsNothing);
 
-      // The run is there: the sheet makes way for STOP.
+      // The drill's name leads to another tab, and so does the bar: the run
+      // would be out of reach there, with the bar locked (issue #160).
+      await tester.tap(setupChip('Bill Drill'));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.tap(find.text('History'), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(h.phase, TimerPhase.idle);
+      expect(tab(tester), 0);
+
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 500));
-      await tester.pump(const Duration(milliseconds: 500));
       expect(h.phase, TimerPhase.running);
-      expect(sheet, findsNothing);
+      expect(tab(tester), 0);
       await press(tester, 'STOP');
       expect(h.phase, TimerPhase.finished);
+    });
+
+    testWidgets('nor does the first START run on a tab that was left',
+        (tester) async {
+      // Until the microphone was asked for, START first looks up whether it
+      // is allowed. A tab tapped meanwhile is on screen by then.
+      final h = await pumpApp(tester);
+      h.micAccess.lookupTakes = const Duration(milliseconds: 200);
+      await tester.tap(find.text('START'));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.tap(find.text('History'));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(tab(tester), isNot(0));
+      expect(h.phase, TimerPhase.idle);
+
+      await tap(tester, find.text('Timer'));
+      await tester.tap(find.text('START'));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(h.phase, TimerPhase.running);
+      await press(tester, 'STOP');
+    });
+
+    testWidgets('and START does not run under a sheet a tap has just opened',
+        (tester) async {
+      final h = await pumpApp(tester);
+      final start = tester.getCenter(find.text('START'));
+      await tester.tap(setupChip('Par 2.0s'));
+      await tester.tapAt(start);
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
+      expect(h.phase, TimerPhase.idle);
+      await tap(tester, find.text('Done'));
+      await press(tester, 'START');
+      expect(h.phase, TimerPhase.running);
+      await press(tester, 'STOP');
     });
 
     testWidgets('while a playlist is playing', (tester) async {

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
@@ -11,6 +12,7 @@ import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_state.dart';
+import 'package:simple_shot_timer/providers/app_busy_provider.dart';
 import 'package:simple_shot_timer/providers/mic_access_provider.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
@@ -28,6 +30,63 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
+  });
+
+  test('a start says so from the tap on, until the run shows or nothing '
+      'comes of it', () {
+    // Issue #160: until then the last screen is still up, and whatever its
+    // buttons open would cover the run's STOP.
+    fakeAsync((async) {
+      final h = TimerHarness(prefs);
+      h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+      expect(h.state.starting, isFalse);
+      h.source.permissionDelay = const Duration(milliseconds: 100);
+
+      h.timer.start();
+      expect(h.state.starting, isTrue, reason: 'in the same turn');
+      expect(h.phase, TimerPhase.idle);
+      expect(h.container.read(runInProgressProvider), isTrue);
+      async.elapse(const Duration(milliseconds: 200));
+      expect(h.phase, TimerPhase.running);
+      expect(h.state.starting, isFalse);
+      h.stopRun(async);
+      expect(h.container.read(runInProgressProvider), isFalse);
+
+      // Refused, failed and called off: each gives the screen back.
+      for (final (what, change) in <(String, void Function(bool))>[
+        ('refused', (on) => h.source.permissionGranted = !on),
+        ('no service', (on) => h.env.failForegroundOn = on),
+        ('no microphone', (on) => h.source.failStart = on),
+        ('called off', (on) {
+          if (on) scheduleMicrotask(h.timer.stop);
+        }),
+      ]) {
+        change(true);
+        h.timer.start();
+        expect(h.state.starting, isTrue, reason: what);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(h.state.starting, isFalse, reason: what);
+        expect(h.state.inProgress, isFalse, reason: what);
+        expect(h.container.read(runInProgressProvider), isFalse, reason: what);
+        change(false);
+      }
+    });
+  });
+
+  test('a shot for a run that is no longer there is turned down', () {
+    fakeAsync((async) {
+      final h = TimerHarness(prefs);
+      h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+      final added = <bool>[];
+      Future<void> add() async => added.add(await h.timer.addShotAfterRun(700));
+      h.press(add, async);
+      h.startRun(async);
+      h.press(add, async);
+      h.stopRun(async);
+      h.press(add, async);
+      expect(added, [false, false, true]);
+      expect(h.store.strings.single.shots, hasLength(1));
+    });
   });
 
   group('a run that detected nothing', () {
@@ -178,7 +237,7 @@ void main() {
 
         h.store.failReplaces = true;
         h.press(() => h.timer.addShotAfterRun(700), async);
-        // Leaving the tab does not take the shot away.
+        // Playing a playlist does not take the shot away.
         h.timer.resetIfFinished();
         final shown = times(h.state.shots);
         expect(shown, hasLength(2));
@@ -238,8 +297,9 @@ void main() {
         async.flushMicrotasks();
         // The result follows, with the shot that is still missing. Not
         // what another string holds.
-        h.timer.showHeld(id, edited);
-        h.timer.showHeld(id + 1, const []);
+        final held = h.store.strings.single;
+        h.timer.showHeld(held);
+        h.timer.showHeld(held.copyWith(id: id + 1, shots: const []));
         expect(times(h.state.shots), [700, 1500, 2500]);
         expect([for (final s in h.state.shots) s.index], [0, 1, 2]);
         expect(h.state.saveFailure, SaveFailure.other);
@@ -249,9 +309,21 @@ void main() {
         expect(times(h.state.shots), [700, 1500, 2500]);
         expect(h.state.saveFailure, isNull);
 
-        // Once everything is saved there is nothing to follow.
-        h.timer.showHeld(id, const []);
-        expect(times(h.state.shots), [700, 1500, 2500]);
+        // Saved, it goes on following Review for as long as it shows (issue
+        // #160).
+        final later = held.copyWith(shots: edited, penaltyMs: 2000);
+        h.timer.showHeld(later);
+        expect(times(h.state.shots), [1500, 2500]);
+        expect(h.state.totalMs, later.totalTimeMs);
+        expect(h.state.totalMs, 4500);
+        h.startRun(async);
+        h.timer.showHeld(later);
+        expect(h.state.shots, isEmpty, reason: 'a string is running');
+        // The next string begins without it.
+        h.source.fire(600);
+        async.flushMicrotasks();
+        h.stopRun(async);
+        expect(h.state.penaltyMs, 0);
       });
     });
 
@@ -353,7 +425,7 @@ void main() {
       });
     });
 
-    test('keeps the string on screen when the tab is left', () {
+    test('keeps the string on screen when a playlist is played', () {
       fakeAsync((async) {
         final h = run(async);
         h.timer.resetIfFinished();
@@ -377,7 +449,7 @@ void main() {
       });
     });
 
-    test('is still told when the tab was left while it was under way', () {
+    test('is still told when a playlist was played while it was under way', () {
       fakeAsync((async) {
         final h = TimerHarness(prefs);
         h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);

@@ -61,6 +61,10 @@ class _DrillNameDialog extends StatefulWidget {
 class _DrillNameDialogState extends State<_DrillNameDialog> {
   late final TextEditingController _controller;
 
+  /// The name was accepted, and the dialog is closing. It is not checked
+  /// again: by now it is in the list it is checked against (issue #160).
+  var _confirmed = false;
+
   @override
   void initState() {
     super.initState();
@@ -82,13 +86,16 @@ class _DrillNameDialogState extends State<_DrillNameDialog> {
 
   String get _normalized => CustomDrill.normalizeName(_controller.text);
 
-  String? get _error =>
-      _normalized.isEmpty ? null : widget.validate?.call(_normalized);
+  String? get _error => _confirmed || _normalized.isEmpty
+      ? null
+      : widget.validate?.call(_normalized);
 
   bool get _canConfirm => _normalized.isNotEmpty && _error == null;
 
   void _confirm() {
-    if (_canConfirm) Navigator.pop(context, _normalized);
+    if (_confirmed || !_canConfirm) return;
+    _confirmed = true;
+    Navigator.pop(context, _normalized);
   }
 
   @override

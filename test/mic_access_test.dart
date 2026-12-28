@@ -253,6 +253,28 @@ void main() {
       await tap(tester, 'STOP');
     });
 
+    testWidgets('does not run under what a tap has opened meanwhile',
+        (tester) async {
+      // Issue #160: whether the microphone is allowed takes a moment to look
+      // up, and the screen of before is still there to be tapped.
+      final h = await pump(tester, const HomeScreen());
+      h.micAccess.lookupTakes = const Duration(milliseconds: 200);
+      await tester.tap(find.text('START'));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.tap(find.text('Instant start'));
+      await tester.pumpAndSettle();
+      expect(find.text('Timer setup'), findsOneWidget);
+      expect(h.phase, TimerPhase.idle);
+
+      await tap(tester, 'Done');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('START'));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(h.phase, TimerPhase.running);
+      await tap(tester, 'STOP');
+    });
+
     testWidgets('says nothing where the platform cannot tell', (tester) async {
       final h = await pump(tester, const HomeScreen());
       h.micAccess.allowed = null;

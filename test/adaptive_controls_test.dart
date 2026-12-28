@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -510,6 +511,82 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets(
+        'on a page a tap beside it closes the keyboard, not in a dialog',
+        (tester) async {
+      // Issue #160.
+      for (final platform in _platforms) {
+        for (final page in [true, false]) {
+          final reason = '$platform, on a page: $page';
+          final one = TextEditingController();
+          final two = TextEditingController();
+          addTearDown(one.dispose);
+          addTearDown(two.dispose);
+          var tapped = 0;
+          await pump(
+            tester,
+            platform,
+            (_) => Column(
+              children: [
+                AppTextField(controller: one, boxed: page),
+                AppTextField(controller: two, boxed: page, maxLines: 3),
+                const SizedBox(height: 40, child: Text('Beside')),
+                TextButton(
+                  onPressed: () => tapped++,
+                  child: const Text('Button'),
+                ),
+              ],
+            ),
+          );
+          final field = find.byType(EditableText);
+          await tap(tester, field.first);
+          expect(tester.testTextInput.isVisible, isTrue, reason: reason);
+          // From one field to the next it stays up.
+          await tester.tap(field.last);
+          expect(tester.testTextInput.isVisible, isTrue, reason: reason);
+          await tester.pumpAndSettle();
+          expect(tester.testTextInput.isVisible, isTrue, reason: reason);
+
+          await tap(tester, find.text('Beside'));
+          expect(tester.testTextInput.isVisible, !page, reason: reason);
+
+          // And a button beside it still takes the tap.
+          await tap(tester, field.first);
+          await tap(tester, find.text('Button'));
+          expect(tapped, 1, reason: reason);
+          expect(tester.testTextInput.isVisible, !page, reason: reason);
+        }
+      }
+    });
+
+    testWidgets("on Android a back swipe's touch leaves the keyboard to it",
+        (tester) async {
+      // The system takes the touch over, and the app sees it cancelled. Back
+      // then closes the keyboard; with that gone already it would leave the
+      // page.
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await pump(
+        tester,
+        _android,
+        (_) => AppTextField(controller: controller, boxed: true),
+      );
+      await tap(tester, find.byType(TextField));
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      final finger = await tester.startGesture(const Offset(2, 500));
+      await tester.pump(const Duration(milliseconds: 50));
+      await finger.moveBy(const Offset(12, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await finger.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      await tester.tapAt(const Offset(2, 500));
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgets('its edge is seen on a page', (tester) async {
       for (final brightness in Brightness.values) {
         final controller = TextEditingController();
@@ -826,41 +903,147 @@ void main() {
         }
       });
 
-      testWidgets('on iPhone is moved by its thumb only', (tester) async {
-        for (final platform in _platforms) {
-          final reason = '$platform';
-          final moves = platform == _iPhone ? isEmpty : isNotEmpty;
-          await show(tester, platform);
-          final middle = tester.getCenter(find.byType(AppSlider));
-          await tester.tapAt(middle + const Offset(60, 0));
-          await tester.pumpAndSettle();
-          expect(values, moves, reason: '$reason, tap');
-          // On its edge: it does not jump to the finger either.
-          await show(tester, platform);
-          await tester.tapAt(middle + const Offset(15, 0));
-          await tester.pumpAndSettle();
-          expect(values.where((v) => v != 50), moves, reason: '$reason, edge');
-          await show(tester, platform);
-          // Towards the thumb, and across it.
-          await drag(tester, grip: -60, speed: 300);
-          expect(values, moves, reason: '$reason, drag');
+      testWidgets('on iPhone is moved by its thumb, which need not be hit',
+          (tester) async {
+        // Issue #160: 44 to each side of its middle will do.
+        for (final (direction, value) in [
+          for (final direction in TextDirection.values)
+            for (final value in [0, 50, 100]) (direction, value),
+        ]) {
+          for (final beside in [-60, -48, -40, -20, 0, 20, 40, 48, 60]) {
+            for (final way in [-1, 1]) {
+              await show(tester, _iPhone, direction: direction, value: value);
+              final track = tester.getSize(find.byType(AppSlider)).width - 44;
+              final right = direction == TextDirection.ltr ? 1 : -1;
+              final thumb = (value - 50) / 100 * track * right;
+              final up = way * right;
+              final reason = '$direction, from $value, $beside beside the '
+                  'thumb, way $way';
+              await drag(tester,
+                  grip: thumb + beside, speed: 300, distance: 120.0 * way);
+              // At an end there is no way further, and no slider beside it.
+              if (beside.abs() > 44 ||
+                  value + up < 0 ||
+                  value + up > 100 ||
+                  (thumb + beside).abs() > track / 2 + 22) {
+                expect(values, isEmpty, reason: reason);
+                continue;
+              }
+              // By the distance dragged: no jump to the finger.
+              expect((values.last - value) * up, closeTo(120 / track * 100, 5),
+                  reason: reason);
+              expect((values.first - value) * up, inInclusiveRange(1, 6),
+                  reason: reason);
+            }
+          }
         }
       });
 
-      testWidgets('is taken where its thumb is', (tester) async {
-        for (final (direction, value, side) in [
-          (TextDirection.ltr, 0, -1),
-          (TextDirection.ltr, 100, 1),
-          (TextDirection.rtl, 0, 1),
-          (TextDirection.rtl, 100, -1),
-        ]) {
-          await show(tester, _iPhone, direction: direction, value: value);
-          final end = tester.getSize(find.byType(AppSlider)).width / 2 - 22;
-          await drag(tester,
-              grip: end * side, speed: 300, distance: -120.0 * side);
-          expect(values, isNotEmpty, reason: '$direction, $value');
-          expect(values.last, isNot(value), reason: '$direction, $value');
+      testWidgets('on iPhone a tap or a scroll changes nothing',
+          (tester) async {
+        for (final platform in _platforms) {
+          final changes = platform == _iPhone ? isEmpty : isNotEmpty;
+          for (final grip in [-60.0, 15.0, 30.0, 60.0]) {
+            await show(tester, platform);
+            final at =
+                tester.getCenter(find.byType(AppSlider)) + Offset(grip, 0);
+            await tester.tapAt(at);
+            await tester.pumpAndSettle();
+            expect(values, changes, reason: '$platform, tap at $grip');
+          }
         }
+        // Resting a moment first, as a thumb does before it scrolls.
+        await show(tester, _iPhone);
+        final finger = await tester.startGesture(
+            tester.getCenter(find.byType(AppSlider)) + const Offset(30, 0));
+        await tester.pump(const Duration(milliseconds: 300));
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(const Offset(1, -10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await finger.up();
+        await tester.pumpAndSettle();
+        expect(values, isEmpty);
+      });
+
+      testWidgets('on iPhone a tap does not pull a value to the half second',
+          (tester) async {
+        final changes = <int>[];
+        final ends = <int>[];
+        await pump(
+          tester,
+          _iPhone,
+          (_) => SettingsIntSlider(
+            label: 'Fixed delay',
+            // Comes back from Flutter's slider as 1400.0000000000002, which
+            // counts as a change there.
+            value: 1400,
+            min: 0,
+            max: 10000,
+            step: 100,
+            unit: countUnit,
+            magnet: 500,
+            onChanged: changes.add,
+            onChangeEnd: ends.add,
+          ),
+        );
+        final box = tester.getRect(find.byType(AppSlider));
+        final thumb = Offset(
+          box.left + 22 + 0.14 * (box.width - 44),
+          box.center.dy,
+        );
+        for (final beside in [0.0, 30.0]) {
+          await tester.tapAt(thumb + Offset(beside, 0));
+          await tester.pumpAndSettle();
+        }
+        expect(changes, isEmpty);
+        expect(ends, isEmpty);
+        // Dragged, it is: and the end is told once.
+        await tester.dragFrom(thumb, const Offset(80, 0));
+        await tester.pumpAndSettle();
+        expect(changes, isNotEmpty);
+        expect(ends, hasLength(1));
+      });
+
+      testWidgets('on iPhone goes back to where a drag began', (tester) async {
+        final values = <double>[];
+        var value = 50.0;
+        await pump(
+          tester,
+          _iPhone,
+          (_) => StatefulBuilder(
+            builder: (_, set) => AppSlider(
+              value: value,
+              min: 0,
+              max: 100,
+              divisions: 100,
+              onChanged: (v) => set(() => values.add(value = v)),
+            ),
+          ),
+        );
+        final finger = await tester.startGesture(
+            tester.getCenter(find.byType(AppSlider)) + const Offset(30, 0));
+        for (final step in [20.0, 40.0, 40.0, -40.0, -40.0, -20.0]) {
+          await finger.moveBy(Offset(step, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await finger.up();
+        await tester.pumpAndSettle();
+        expect(values.first, greaterThan(50));
+        expect(values.last, 50);
+      });
+
+      testWidgets('a screen reader still moves it in steps', (tester) async {
+        final semantics = tester.ensureSemantics();
+        for (final platform in _platforms) {
+          await show(tester, platform);
+          tester.semantics
+              .increase(find.semantics.byAction(SemanticsAction.increase));
+          await tester.pump();
+          expect(values, isNotEmpty, reason: '$platform');
+          expect(values.last, greaterThan(50), reason: '$platform');
+        }
+        semantics.dispose();
       });
     });
 

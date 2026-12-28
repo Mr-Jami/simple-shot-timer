@@ -145,6 +145,8 @@ class TimerNotifier extends Notifier<TimerState> {
     } finally {
       _starting = false;
       _cancelRequested = false;
+      // Still set when no run came of it.
+      if (state.starting) state = state.copyWith(starting: false);
     }
   }
 
@@ -206,7 +208,7 @@ class TimerNotifier extends Notifier<TimerState> {
     }
     // What the last start reported is over. A start that fails the same way
     // a second time has to be seen, and heard, to have failed again.
-    if (state.error != null) state = state.copyWith(clearError: true);
+    state = state.copyWith(starting: true, clearError: true);
     final settings = ref.read(settingsProvider);
     final detector = ref.read(shotSourceProvider);
     final micAllowed = await detector.hasPermission();
@@ -417,17 +419,30 @@ class TimerNotifier extends Notifier<TimerState> {
     state = _idleKeepingCounter();
   }
 
-  /// Back to idle when the run is over and the result has been seen, or
-  /// the reason why a start failed. A no-op while a string is in progress,
-  /// so leaving Home mid-run is safe. A result that is not in the history as
-  /// it shows stays too: it is held nowhere else, and the user may be on the
-  /// way to look for it there (issue #120).
+  /// Drops the reason why a start failed, once the Timer tab was left. The
+  /// result of a run stays, for whoever comes back to it (issue #160).
+  void clearError() {
+    if (state.error != null) state = state.copyWith(clearError: true);
+  }
+
+  /// The saved string [id] was deleted, in History or in Review. A result
+  /// that shows it goes with it.
+  void stringDeleted(int id) {
+    if (state.phase == TimerPhase.finished && state.savedStringId == id) {
+      reset();
+    }
+  }
+
+  /// Back to idle when a run is over, to make room for a drill that a
+  /// playlist has just loaded. A no-op while a string is in progress. A
+  /// result that is not in the history as it shows stays too: it is held
+  /// nowhere else (issue #120).
   void resetIfFinished() {
     if (state.unsaved || _added.isNotEmpty) return;
     if (state.phase == TimerPhase.finished) {
       reset();
-    } else if (state.error != null) {
-      state = state.copyWith(clearError: true);
+    } else {
+      clearError();
     }
   }
 
@@ -458,8 +473,10 @@ class TimerNotifier extends Notifier<TimerState> {
   /// time is the shooter's: the app has none to give once the run is over
   /// (issue #118). The shot goes into the cycle the run stopped in, which
   /// is the cycle [stopTimeMs] counts in, and into its place by time.
-  Future<void> addShotAfterRun(int timeMs) async {
-    if (state.phase != TimerPhase.finished) return;
+  ///
+  /// False if that run is no longer there to add it to.
+  Future<bool> addShotAfterRun(int timeMs) async {
+    if (state.phase != TimerPhase.finished) return false;
     final shot = Shot(
       stringId: state.savedStringId,
       index: state.shots.length,
@@ -470,6 +487,7 @@ class TimerNotifier extends Notifier<TimerState> {
     _added.add(shot);
     state = state.copyWith(shots: orderedShots([...state.shots, shot]));
     await _saveResult();
+    return true;
   }
 
   /// Tries once more to save the finished string on screen, as it is: no
@@ -478,12 +496,17 @@ class TimerNotifier extends Notifier<TimerState> {
     if (state.saveFailure != null) await _saveResult();
   }
 
-  /// The saved string [id] holds the shots [held] by now: it was changed in
-  /// Review, while a shot added here is still not saved. The result follows
-  /// it, together with that shot.
-  void showHeld(int id, List<Shot> held) {
-    if (id != state.savedStringId || state.saveFailure == null) return;
-    state = state.copyWith(shots: orderedShots([...held, ..._added]));
+  /// What the history holds of a string by now: it was changed in Review.
+  /// The result follows it, in its shots and its penalty, together with a
+  /// shot that was added here and is still not saved.
+  void showHeld(TimerString held) {
+    if (held.id != state.savedStringId || state.phase != TimerPhase.finished) {
+      return;
+    }
+    state = state.copyWith(
+      shots: orderedShots([...held.shots, ..._added]),
+      penaltyMs: held.penaltyMs,
+    );
   }
 
   /// Saves what the history does not hold of the finished run: the run, if

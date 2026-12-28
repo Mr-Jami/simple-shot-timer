@@ -48,8 +48,12 @@ class AppTextField extends StatelessWidget {
   /// A unit after the text.
   final String? suffix;
 
-  /// On Android: a box around the field, as on a page. Without it there is a
-  /// line under it, as in a dialog. An iPhone field always has its box.
+  /// For a field on a page, not in a dialog. On Android it has a box around
+  /// it then, in place of the line under it; an iPhone field always has its
+  /// box.
+  ///
+  /// A tap beside it closes the keyboard (issue #160). Not in a dialog: that
+  /// moves once the keyboard goes, and its buttons with it.
   final bool boxed;
   final bool autofocus;
   final bool autocorrect;
@@ -70,6 +74,11 @@ class AppTextField extends StatelessWidget {
 
   /// How many lines of [hint], [helper] or [error] show.
   static const int _noteLines = 3;
+
+  /// For a tap beside a field on a page. Another text field, and the menu
+  /// over a selection, are not "beside".
+  void Function(PointerEvent)? get _closeKeyboard =>
+      boxed ? (_) => FocusManager.instance.primaryFocus?.unfocus() : null;
 
   @override
   Widget build(BuildContext context) =>
@@ -102,6 +111,10 @@ class AppTextField extends StatelessWidget {
         ),
         onChanged: onChanged,
         onSubmitted: onSubmitted,
+        // Once the finger is lifted, not as it comes down: a back swipe
+        // begins with a touch too, until Android takes it over. It closes the
+        // keyboard by itself, and with that gone it would leave the page.
+        onTapUpOutside: _closeKeyboard,
       );
 
   Widget _apple(BuildContext context) {
@@ -152,6 +165,10 @@ class AppTextField extends StatelessWidget {
         textAlignVertical: expands ? TextAlignVertical.top : null,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
+        // As the finger comes down: this field does nothing with
+        // onTapUpOutside, and on iPhone no keyboard stands in the way of a
+        // back swipe.
+        onTapOutside: _closeKeyboard,
       ),
     );
 

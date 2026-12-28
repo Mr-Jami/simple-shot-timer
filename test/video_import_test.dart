@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -76,16 +77,20 @@ class _FakePicker implements ClipPicker {
 
   /// A Photos pick copying for this long, without progress.
   Duration pickTime = Duration.zero;
+
+  /// Whether it says that a video was chosen, as the one on iPhone does.
+  bool saysWhenChosen = false;
   CancelToken? lastCancel;
 
   @override
   Future<String?> pick(
     ClipSource source,
     VideoSession session, {
-    void Function(double fraction)? onCopyProgress,
+    void Function(double? fraction)? onCopyProgress,
     CancelToken? cancel,
   }) async {
     lastCancel = cancel;
+    if (saysWhenChosen) onCopyProgress?.call(null);
     for (var t = Duration.zero; t < copyTime; t += _copyStep) {
       onCopyProgress?.call(t.inMilliseconds / copyTime.inMilliseconds);
       await Future<void>.delayed(_copyStep);
@@ -344,6 +349,38 @@ void main() {
       expect(working.step, ImportStep.reading);
       async.elapse(const Duration(seconds: 2));
       expect(seen.last, isA<ImportReady>());
+    });
+  });
+
+  group('on iPhone', () {
+    setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test('Analyzing shows as soon as the picker has closed', () {
+      // Issue #160: the video is still copied, or on its way from iCloud,
+      // and nothing tells how far that is.
+      picker
+        ..pickTime = const Duration(seconds: 6)
+        ..saysWhenChosen = true;
+      run((async, c, seen) {
+        async.elapse(const Duration(milliseconds: 350));
+        final working = seen.last as ImportWorking;
+        expect(working.visible, isTrue);
+        expect(working.step, ImportStep.reading);
+        expect(working.progress, isNull);
+        async.elapse(const Duration(seconds: 6));
+        expect(seen.last, isA<ImportReady>());
+      });
+    });
+
+    test('the app coming back over an open picker shows nothing', () {
+      picker.pickTime = const Duration(seconds: 6);
+      run((async, c, seen) {
+        c.read(videoImportProvider(0).notifier).resumedFromPicker();
+        async.elapse(const Duration(seconds: 5));
+        expect(everVisible(seen), isFalse);
+        async.elapse(const Duration(seconds: 2));
+      });
     });
   });
 

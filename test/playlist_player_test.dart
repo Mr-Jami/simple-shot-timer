@@ -176,6 +176,21 @@ void main() {
       });
     });
 
+    test('takes the result of the run before off the screen (#160)', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async);
+        h.apply('A', async);
+        h.startRun(async);
+        h.source.fire(700);
+        async.flushMicrotasks();
+        h.stopRun(async);
+        expect(h.phase, TimerPhase.finished);
+        h.player.play(h.playlist);
+        expect(h.phase, TimerPhase.idle);
+        expect(h.store.strings, hasLength(1));
+      });
+    });
+
     test('each PLAY counts, also on the playlist already playing', () {
       fakeAsync((async) {
         final h = _Player(prefs)..seed(async);
@@ -183,6 +198,137 @@ void main() {
         final first = h.session!.playId;
         h.player.play(h.playlist);
         expect(h.session!.playId, isNot(first));
+      });
+    });
+  });
+
+  group('a tap on a mark (#160)', () {
+    test('goes ahead and back, and the drill waits for START', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.play(h.playlist);
+        h.player.goTo(2);
+        async.flushMicrotasks();
+        expect(h.session!.index, 2);
+        expect(h.session!.stepDone, isFalse);
+        expect(h.loaded, _c);
+        expect(h.active, 'C');
+        async.elapse(const Duration(minutes: 1));
+        expect(h.phase, TimerPhase.idle);
+
+        // Only what was run counts as done, not what was jumped over.
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        expect(h.session!.ran, {2});
+        expect(h.session!.complete, isTrue);
+
+        h.player.goTo(0);
+        async.flushMicrotasks();
+        expect(h.loaded, _a);
+        expect(h.session!.complete, isFalse);
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        expect(h.session!.ran, {0, 2});
+        // NEXT goes on in the order of the playlist from there.
+        h.press(h.player.startNext, async);
+        expect(h.session!.index, 1);
+        h.stopRun(async);
+        expect(h.session!.ran, {0, 1, 2});
+      });
+    });
+
+    test('the drill just run can be tapped to get ready for it again', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.play(h.playlist);
+        final waiting = h.session;
+        h.player.goTo(0);
+        expect(h.session, same(waiting), reason: 'it waits for START already');
+
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        h.player.goTo(0);
+        async.flushMicrotasks();
+        expect(h.phase, TimerPhase.idle);
+        expect(h.session!.stepDone, isFalse);
+        expect(h.session!.ran, {0});
+      });
+    });
+
+    test('ends a break and lets go of everything held for it', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async);
+        h.player.play(h.playlist);
+        h.press(h.player.start, async);
+        for (var s = 0; s < 60 && !h.session!.onBreak; s++) {
+          async.elapse(const Duration(seconds: 1));
+        }
+        expect(h.session!.onBreak, isTrue);
+        expect(h.env.foreground, isTrue);
+        h.player.goTo(2);
+        async.flushMicrotasks();
+        expect(h.session!.onBreak, isFalse);
+        expect(h.session!.index, 2);
+        async.elapse(const Duration(minutes: 5));
+        expect(h.phase, TimerPhase.idle, reason: 'START starts it');
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+
+        // Auto-play goes on from there.
+        h.press(h.player.start, async);
+        async.elapse(const Duration(minutes: 1));
+        expect(h.session!.complete, isTrue);
+      });
+    });
+
+    test('does nothing during a string or while one is being started', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.goTo(1);
+        expect(h.session, isNull, reason: 'no playlist');
+        h.player.play(h.playlist);
+        h.source.permissionDelay = const Duration(milliseconds: 100);
+        h.player.start();
+        h.player.goTo(2);
+        expect(h.session!.index, 0);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(h.phase, TimerPhase.running);
+        h.player.goTo(2);
+        expect(h.session!.index, 0);
+        expect(h.phase, TimerPhase.running);
+        h.stopRun(async);
+        h.player.goTo(3);
+        h.player.goTo(-1);
+        expect(h.session!.index, 0);
+      });
+    });
+
+    test('leaves a result alone that could not be saved', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.play(h.playlist);
+        h.press(h.player.start, async);
+        h.source.fire(700);
+        async.flushMicrotasks();
+        h.store.failInserts = true;
+        h.stopRun(async);
+        h.player.goTo(1);
+        async.flushMicrotasks();
+        expect(h.session!.index, 1);
+        expect(h.state.unsaved, isTrue);
+      });
+    });
+
+    test('START OVER begins with no drill done', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.play(h.playlist);
+        h.player.goTo(2);
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        h.press(h.player.startOver, async);
+        expect(h.session!.ran, isEmpty);
+        expect(h.session!.index, 0);
       });
     });
   });
@@ -750,7 +896,7 @@ void main() {
   });
 
   group('the place in the playlist', () {
-    test('survives the result collapsing when the Timer tab is left', () {
+    test('survives the result that goes, as with its string deleted', () {
       fakeAsync((async) {
         final h = _Player(prefs)..seed(async, autoPlay: false);
         h.player.play(h.playlist);

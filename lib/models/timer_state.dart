@@ -20,8 +20,10 @@ class TimerState {
     this.delayUsedMs,
     this.savedStringId,
     this.savedAt,
+    this.penaltyMs = 0,
     this.beepInaudible = false,
     this.endedByItself = false,
+    this.starting = false,
     this.error,
     this.saveFailure,
   });
@@ -59,6 +61,9 @@ class TimerState {
   /// When the finished string was written to history; null until it is.
   final DateTime? savedAt;
 
+  /// The penalty the finished string was given in Review since.
+  final int penaltyMs;
+
   /// True when the run started while the media stream was muted or at zero
   /// volume, so the start beep cannot be heard. The flash and haptic still
   /// work; the UI shows a one-line notice.
@@ -68,6 +73,11 @@ class TimerState {
   /// STOP (a drill of a playlist with auto-play, issue #89). False again
   /// with the next start.
   final bool endedByItself;
+
+  /// START was tapped, and the run does not show yet: the timer waits for
+  /// the permission and the foreground service, with the screen of before
+  /// still up (issue #160).
+  final bool starting;
 
   /// Why the last start did not come about: a key of the translations.
   final String? error;
@@ -83,6 +93,10 @@ class TimerState {
   int get shotCount => shots.length;
   Shot? get lastShot => shots.isEmpty ? null : shots.last;
   int? get firstShotMs => shots.isEmpty ? null : shots.first.timeMs;
+
+  /// The total of the finished string, as History and Review have it
+  /// (`TimerString.totalTimeMs`).
+  int get totalMs => shots.isEmpty ? 0 : shots.last.timeMs + penaltyMs;
   int? get lastSplitMs {
     if (shots.length < 2) return null;
     return shots.last.timeMs - shots[shots.length - 2].timeMs;
@@ -133,8 +147,10 @@ class TimerState {
     int? delayUsedMs,
     int? savedStringId,
     DateTime? savedAt,
+    int? penaltyMs,
     bool? beepInaudible,
     bool? endedByItself,
+    bool? starting,
     String? error,
     SaveFailure? saveFailure,
     bool clearError = false,
@@ -152,8 +168,10 @@ class TimerState {
         savedStringId:
             clearSavedId ? null : (savedStringId ?? this.savedStringId),
         savedAt: clearSavedId ? null : (savedAt ?? this.savedAt),
+        penaltyMs: penaltyMs ?? this.penaltyMs,
         beepInaudible: beepInaudible ?? this.beepInaudible,
         endedByItself: endedByItself ?? this.endedByItself,
+        starting: starting ?? this.starting,
         error: clearError ? null : (error ?? this.error),
         saveFailure:
             clearSaveFailure ? null : (saveFailure ?? this.saveFailure),

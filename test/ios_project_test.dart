@@ -141,6 +141,27 @@ void main() {
     }
   });
 
+  test('the pickers know every call the app makes to them', () {
+    // Both ends are strings, and no test runs the Swift side: a name that
+    // only one of them has is a "Choose video" that does nothing.
+    final swift = File('ios/Runner/ClipFilesChannel.swift').readAsStringSync();
+    final dart = File('lib/services/video/clip_picker.dart').readAsStringSync();
+    expect(swift, contains('case "pickVideo", "pickVideoFromPhotos":'));
+    expect(swift, contains('case "cancel":'));
+    for (final name in [
+      'pickVideo',
+      'pickVideoFromPhotos',
+      'cancel',
+      'copyProgress',
+      'pickId',
+      'targetDir',
+      'fraction',
+    ]) {
+      expect(swift, contains('"$name"'), reason: 'ClipFilesChannel.swift');
+      expect(dart, contains("'$name'"), reason: 'clip_picker.dart');
+    }
+  });
+
   test('the app claims its site for links to shared drills, and no more', () {
     // Universal Links (issue #92): iOS opens https://simpleshottimer.com/d
     // in the app when the site names the app (apple-app-site-association,

@@ -33,13 +33,13 @@ import 'video_screen.dart';
 /// The bar is inert while a string is in progress (greyed, not hidden) so a
 /// stray tap near STOP does nothing and nothing on screen moves. The break
 /// between two drills of a playlist counts as in progress: the next string
-/// is about to start by itself. So does the moment in which a drill of a
-/// playlist is being started, before the timer shows it; leaving the tab
-/// then would reset a timer that is about to run.
+/// is about to start by itself. So does the moment between the tap on START
+/// and the run on screen: leaving the tab then would leave STOP behind on
+/// it, with the bar locked (issue #160).
 ///
-/// Leaving the Timer tab lets a finished result collapse back to idle, the
-/// same rule as pushing a detail page from it. The beep flash covers the
-/// whole shell, bar included.
+/// A finished result stays on the Timer tab while another tab or a page is
+/// open, until the next START (issue #160). The beep flash covers the whole
+/// shell, bar included.
 ///
 /// A drill or playlist shared with the user (issue #92) is shown from here,
 /// over whichever tab or page is open; see [DrillImportHost].
@@ -80,8 +80,8 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   /// Says that a shared drill or playlist is saved and shows it in its
   /// list. From the Timer tab it only goes there while that tab has nothing
-  /// to lose: leaving it takes a finished result off the screen, or the
-  /// timer from under its open Timer setup.
+  /// to show: a finished result stays in view, and so does the timer under
+  /// its open Timer setup.
   void _onImported(ImportPlan saved) {
     if (!mounted) return;
     final isDrill = saved is DrillImportPlan;
@@ -109,7 +109,7 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   void _select(int index) {
     if (index == _index) return;
-    if (_index == 0) ref.read(timerProvider.notifier).resetIfFinished();
+    if (_index == 0) ref.read(timerProvider.notifier).clearError();
     setState(() => _index = index);
   }
 

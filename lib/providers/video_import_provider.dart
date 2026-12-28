@@ -164,8 +164,9 @@ class VideoImportController
         source,
         session,
         onCopyProgress: (f) {
-          // A Files pick copies the video before it returns; that wait
-          // counts as work, so the Analyzing view can show it.
+          // The picker has closed, and the video is copied before the pick
+          // returns; that wait counts as work, so the Analyzing view can
+          // show it.
           _armAnalyzingView();
           _step(ImportStep.reading, progress: f);
         },
@@ -210,11 +211,16 @@ class VideoImportController
     await _guard(() => _analyse(s.clipPath, s.info, s.window));
   }
 
-  /// The app is back in front while the pick is still running: the photo
-  /// picker hands the video over only once it has copied it, seconds for a
-  /// long clip, so that wait shows as Analyzing (with Cancel) like a Files
-  /// copy. Backing out of the picker returns before the view would show.
+  /// The app is back in front while the pick is still running: Android's
+  /// photo picker hands the video over only once it has copied it, seconds
+  /// for a long clip, so that wait shows as Analyzing (with Cancel) like a
+  /// Files copy. Backing out of the picker returns before the view would
+  /// show.
+  ///
+  /// Not on iPhone. A picker is part of the app there, so it can still be
+  /// open when the app comes back, and it reports its copy itself.
   void resumedFromPicker() {
+    if (defaultTargetPlatform == TargetPlatform.iOS) return;
     if (state case ImportWorking(step: ImportStep.picking)) {
       _armAnalyzingView();
       _step(ImportStep.reading);
