@@ -115,14 +115,10 @@ class DrillConfig {
 
   /// How long after its start beep a run of this drill beeps for the last
   /// time, or null if it never does.
-  int? get lastBeepMs => _beeps.lastOrNull?.timeMs;
-
-  /// How long after the start beep its par or stage beep sounds, in every
-  /// par repetition anew, or null if there is none.
-  int? get beepMs => _beeps.firstOrNull?.timeMs;
-
-  List<ParBeepEvent> get _beeps =>
-      computeParSchedule(applyTo(const AppSettings()), drillMode);
+  int? get lastBeepMs =>
+      computeParSchedule(applyTo(const AppSettings()), drillMode)
+          .lastOrNull
+          ?.timeMs;
 
   /// Returns [s] with only the drill fields replaced; every other setting
   /// keeps its current value.
