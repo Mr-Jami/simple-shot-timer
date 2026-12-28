@@ -5,7 +5,7 @@
     "semantic_hash": ""
   },
   "android/app/build.gradle.kts": {
-    "mtime": 1798490621.5547109,
+    "mtime": 1798492180.2847295,
     "ast_hash": "03b97be7ce12a5031e9389bafb4b5796",
     "semantic_hash": ""
   },
@@ -155,8 +155,8 @@
     "semantic_hash": ""
   },
   "lib/models/timer_state.dart": {
-    "mtime": 1798484260.5079715,
-    "ast_hash": "3799c85bc9b7b9f2cf5db4645834e347",
+    "mtime": 1798491991.111698,
+    "ast_hash": "03a7348986b5b723d817ca44817e94ef",
     "semantic_hash": ""
   },
   "lib/models/timer_string.dart": {
@@ -185,8 +185,8 @@
     "semantic_hash": ""
   },
   "lib/providers/timer_provider.dart": {
-    "mtime": 1798489964.5063217,
-    "ast_hash": "b247d593c3be2973eefbdf3a10a30f16",
+    "mtime": 1798491991.111698,
+    "ast_hash": "c47b16eedf0a10196c578a854a53d286",
     "semantic_hash": ""
   },
   "lib/screens/auto_configure_screen.dart": {
@@ -200,8 +200,8 @@
     "semantic_hash": ""
   },
   "lib/screens/home_screen.dart": {
-    "mtime": 1798490508.8697054,
-    "ast_hash": "099650945a2e9bdb273e72c770be8362",
+    "mtime": 1798492003.5540397,
+    "ast_hash": "085e140c6a34abe72ae8502fddf09638",
     "semantic_hash": ""
   },
   "lib/screens/mic_test_screen.dart": {
@@ -900,8 +900,8 @@
     "semantic_hash": ""
   },
   "test/timer_notifier_test.dart": {
-    "mtime": 1798491050.7160823,
-    "ast_hash": "dc067ca437c1c5946d124308b81a993c",
+    "mtime": 1798491991.1142159,
+    "ast_hash": "fffb163155661705cdf23a3c95cea154",
     "semantic_hash": ""
   },
   ".github/scripts/play_release_notes.py": {
@@ -4730,8 +4730,8 @@
     "semantic_hash": ""
   },
   "test/result_stays_test.dart": {
-    "mtime": 1798490510.0229187,
-    "ast_hash": "e19b21f9f10f68f621c207931ed46c0e",
+    "mtime": 1798492004.673218,
+    "ast_hash": "7e4eff9efedfb39c515596a50420a240",
     "semantic_hash": ""
   }
 }
