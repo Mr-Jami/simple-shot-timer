@@ -559,6 +559,34 @@ void main() {
       }
     });
 
+    testWidgets("on Android a back swipe's touch leaves the keyboard to it",
+        (tester) async {
+      // The system takes the touch over, and the app sees it cancelled. Back
+      // then closes the keyboard; with that gone already it would leave the
+      // page.
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await pump(
+        tester,
+        _android,
+        (_) => AppTextField(controller: controller, boxed: true),
+      );
+      await tap(tester, find.byType(TextField));
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      final finger = await tester.startGesture(const Offset(2, 500));
+      await tester.pump(const Duration(milliseconds: 50));
+      await finger.moveBy(const Offset(12, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await finger.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      await tester.tapAt(const Offset(2, 500));
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgets('its edge is seen on a page', (tester) async {
       for (final brightness in Brightness.values) {
         final controller = TextEditingController();

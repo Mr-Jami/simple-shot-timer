@@ -75,8 +75,9 @@ class AppTextField extends StatelessWidget {
   /// How many lines of [hint], [helper] or [error] show.
   static const int _noteLines = 3;
 
-  /// Another text field, and the menu over a selection, are not "beside".
-  TapRegionCallback? get _onTapOutside =>
+  /// For a tap beside a field on a page. Another text field, and the menu
+  /// over a selection, are not "beside".
+  void Function(PointerEvent)? get _closeKeyboard =>
       boxed ? (_) => FocusManager.instance.primaryFocus?.unfocus() : null;
 
   @override
@@ -110,7 +111,10 @@ class AppTextField extends StatelessWidget {
         ),
         onChanged: onChanged,
         onSubmitted: onSubmitted,
-        onTapOutside: _onTapOutside,
+        // Once the finger is lifted, not as it comes down: a back swipe
+        // begins with a touch too, until Android takes it over. It closes the
+        // keyboard by itself, and with that gone it would leave the page.
+        onTapUpOutside: _closeKeyboard,
       );
 
   Widget _apple(BuildContext context) {
@@ -161,7 +165,10 @@ class AppTextField extends StatelessWidget {
         textAlignVertical: expands ? TextAlignVertical.top : null,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
-        onTapOutside: _onTapOutside,
+        // As the finger comes down: this field does nothing with
+        // onTapUpOutside, and on iPhone no keyboard stands in the way of a
+        // back swipe.
+        onTapOutside: _closeKeyboard,
       ),
     );
 
