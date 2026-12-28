@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/app_settings.dart';
 import '../models/drill_config.dart';
 import '../models/enums.dart';
@@ -82,7 +83,7 @@ class DrillControls extends StatelessWidget {
             min: 0,
             max: AppSettings.delayMaxMs,
             step: AppSettings.durationStepMs,
-            unit: secondsFromMsUnit,
+            unit: context.secondsUnit(),
             magnet: _kDurationMagnetMs,
             onChanged: (v) => onChange((c) => c.copyWith(fixedDelayMs: v)),
           ),
@@ -93,7 +94,7 @@ class DrillControls extends StatelessWidget {
             min: 0,
             max: AppSettings.delayMaxMs,
             step: AppSettings.durationStepMs,
-            unit: secondsFromMsUnit,
+            unit: context.secondsUnit(),
             magnet: _kDurationMagnetMs,
             onChanged: (v) => onChange((c) => c.withRandomDelayMin(v)),
           ),
@@ -103,7 +104,7 @@ class DrillControls extends StatelessWidget {
             min: 0,
             max: AppSettings.delayMaxMs,
             step: AppSettings.durationStepMs,
-            unit: secondsFromMsUnit,
+            unit: context.secondsUnit(),
             magnet: _kDurationMagnetMs,
             onChanged: (v) => onChange((c) => c.withRandomDelayMax(v)),
           ),
@@ -116,7 +117,7 @@ class DrillControls extends StatelessWidget {
             min: AppSettings.parDurationMinMs,
             max: AppSettings.parDurationMaxMs,
             step: AppSettings.durationStepMs,
-            unit: secondsFromMsUnit,
+            unit: context.secondsUnit(),
             magnet: _kDurationMagnetMs,
             onChanged: (v) => onChange((c) => c.copyWith(parDurationMs: v)),
           ),
@@ -139,7 +140,7 @@ class DrillControls extends StatelessWidget {
               min: 0,
               max: AppSettings.parIntervalMaxMs,
               step: AppSettings.durationStepMs,
-              unit: secondsFromMsUnit,
+              unit: context.secondsUnit(),
               magnet: _kDurationMagnetMs,
               onChanged: (v) => onChange((c) => c.copyWith(parIntervalMs: v)),
             ),
@@ -152,7 +153,7 @@ class DrillControls extends StatelessWidget {
             min: AppSettings.stageDurationMinMs,
             max: AppSettings.stageDurationMaxMs,
             step: AppSettings.stageDurationStepMs,
-            unit: wholeSecondsFromMsUnit,
+            unit: context.secondsUnit(decimals: 0),
             onChanged: (v) => onChange((c) => c.copyWith(stageDurationMs: v)),
           ),
         ],

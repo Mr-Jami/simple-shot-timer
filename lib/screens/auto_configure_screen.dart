@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/calibration_shot.dart';
 import '../providers/mic_access_provider.dart';
 import '../providers/providers.dart';
@@ -16,6 +17,7 @@ import '../services/auto_configure.dart';
 import '../services/pcm_source.dart';
 import '../utils/failures.dart';
 import '../utils/own_page.dart';
+import '../widgets/fitted_title.dart';
 import '../widgets/mic_refused_panel.dart';
 import '../widgets/notice_panel.dart';
 
@@ -136,7 +138,7 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('autoConfig.title'))),
+      appBar: AppBar(title: FittedTitle(context.tr('autoConfig.title'))),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -326,12 +328,10 @@ class _SuggestionCard extends StatelessWidget {
   final VoidCallback onApply;
   final VoidCallback onDiscard;
 
-  String _formatHz(int hz) =>
-      hz >= 1000 ? '${(hz / 1000).toStringAsFixed(1)} kHz' : '$hz Hz';
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hertz = context.hertzUnit;
     return Card(
       margin: const EdgeInsets.only(top: 16),
       child: Padding(
@@ -369,7 +369,7 @@ class _SuggestionCard extends StatelessWidget {
             _SuggestionRow(
               label: context.tr('autoConfig.suggestBand'),
               value:
-                  '${_formatHz(suggestion.bandLowHz)} – ${_formatHz(suggestion.bandHighHz)}',
+                  '${hertz.format(suggestion.bandLowHz)} – ${hertz.format(suggestion.bandHighHz)}',
             ),
             const SizedBox(height: 16),
             Row(

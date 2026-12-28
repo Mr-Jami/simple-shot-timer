@@ -91,6 +91,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(tr('autoConfig.apply')).hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
+      // The band in the units of the language (issue #132).
+      final (hz, khz) = code == 'ru' ? ('Гц', 'кГц') : ('Hz', 'kHz');
+      expect(find.textContaining(RegExp('^[0-9]+ $hz – [0-9.]+ $khz\$')),
+          findsOneWidget);
+      if (code == 'ru') {
+        expect(find.text('Учтено записей: 3 из 3'), findsOneWidget);
+      }
 
       await tester.tap(find.text(tr('autoConfig.dismiss')));
       await tester.pumpAndSettle();

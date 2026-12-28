@@ -9,13 +9,13 @@ import 'slider_units.dart';
 /// for the stat tiles of a string.
 const int maxShotTimeMs = 999990;
 
-/// A shot's time where it is typed: seconds with two decimals. The unit of
-/// the sliders, so that its range reads as theirs does.
-const shotTimeUnit = ScaledIntUnit(divisor: 1000, decimals: 2, suffix: 's');
+/// A shot's time where it is typed: seconds with two decimals.
+const shotTimeUnit = ScaledIntUnit(divisor: 1000, decimals: 2);
 
 /// The typed [text] as a shot's time in ms, or null when it is no time from
-/// 0 to [maxShotTimeMs]. A comma is read as a point.
-int? parseShotTimeMs(String text) {
-  final ms = shotTimeUnit.parse(text);
+/// 0 to [maxShotTimeMs]. A comma is read as a point. Only the number may
+/// stand there, unless [unit] has a suffix: that may follow it.
+int? parseShotTimeMs(String text, {ScaledIntUnit unit = shotTimeUnit}) {
+  final ms = unit.parse(text);
   return ms == null || ms < 0 || ms > maxShotTimeMs ? null : ms;
 }

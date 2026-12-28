@@ -12,6 +12,7 @@ import '../utils/insert_limit_formatter.dart';
 import '../utils/own_page.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/drill_controls.dart';
+import '../widgets/fitted_title.dart';
 import '../widgets/settings_widgets.dart';
 
 /// What the drill editor hands back on Save: the name as it is to be
@@ -142,7 +143,7 @@ class _DrillEditorScreenState extends State<DrillEditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.title),
+          title: FittedTitle(widget.title),
           actions: [
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),

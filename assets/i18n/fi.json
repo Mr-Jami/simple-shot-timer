@@ -19,6 +19,11 @@
   "common.showMore": "Näytä lisää",
   "common.showLess": "Näytä vähemmän",
 
+  "unit.seconds": "{value}s",
+  "unit.milliseconds": "{value}ms",
+  "unit.hertz": "{value} Hz",
+  "unit.kilohertz": "{value} kHz",
+
   "enums.delayMode.instant": "Heti",
   "enums.delayMode.fixed": "Kiinteä",
   "enums.delayMode.random": "Satunnainen",

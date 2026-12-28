@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/enums.dart';
 import '../models/shot.dart';
 import '../models/timer_string.dart';
@@ -17,8 +18,8 @@ import '../providers/providers.dart';
 import '../providers/string_provider.dart';
 import '../utils/own_page.dart';
 import '../utils/shot_time.dart';
-import '../utils/time_format.dart';
 import '../widgets/delete_semantics.dart';
+import '../widgets/fitted_title.dart';
 import '../widgets/load_failed.dart';
 import '../widgets/shot_badge.dart';
 import '../widgets/shot_time_dialog.dart';
@@ -75,7 +76,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     });
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr('review.title')),
+        title: FittedTitle(context.tr('review.title')),
         actions: [
           Builder(builder: (shareContext) {
             return IconButton(
@@ -370,7 +371,7 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
             dense: true,
             leading: ShotBadge(ordinal: cycleOrdinal, manual: shot.manual),
             title: Text(
-              '${formatSeconds(shot.timeMs)}s',
+              context.seconds(shot.timeMs),
               style: const TextStyle(
                 fontFeatures: [FontFeature.tabularFigures()],
                 fontWeight: FontWeight.w600,
@@ -714,10 +715,9 @@ class _DrillConfigChips extends StatelessWidget {
   const _DrillConfigChips({required this.string});
   final TimerString string;
 
-  String _formatMs(int ms) => '${(ms / 1000).toStringAsFixed(1)}s';
-
   List<_ChipSpec> _specsFor(BuildContext context) {
     final s = string;
+    String fmt(int ms) => context.seconds(ms, decimals: 1);
     switch (s.drillMode) {
       case DrillMode.standard:
         return const [];
@@ -730,7 +730,7 @@ class _DrillConfigChips extends StatelessWidget {
             _ChipSpec(
               icon: Icons.timer,
               label: context.tr('review.config.stageDuration',
-                  args: {'value': _formatMs(stageMs)}),
+                  args: {'value': fmt(stageMs)}),
             ),
         ];
       case DrillMode.par:
@@ -740,7 +740,7 @@ class _DrillConfigChips extends StatelessWidget {
             _ChipSpec(
               icon: Icons.timer,
               label: context.tr('review.config.parDuration',
-                  args: {'value': _formatMs(parMs)}),
+                  args: {'value': fmt(parMs)}),
             ),
           if ((s.parRepeatCount ?? 1) > 1)
             _ChipSpec(
@@ -752,7 +752,7 @@ class _DrillConfigChips extends StatelessWidget {
             _ChipSpec(
               icon: Icons.pause_circle_outline,
               label: context.tr('review.config.interval',
-                  args: {'value': _formatMs(s.parIntervalMs!)}),
+                  args: {'value': fmt(s.parIntervalMs!)}),
             ),
         ];
     }
@@ -831,7 +831,6 @@ class _CycleSummaryRow extends StatelessWidget {
     final avgSplit = splits.isEmpty
         ? null
         : splits.reduce((a, b) => a + b) ~/ splits.length;
-    String fmt(int? ms) => ms == null ? '--' : '${formatSeconds(ms)}s';
     return Row(
       children: [
         SizedBox(
@@ -846,19 +845,19 @@ class _CycleSummaryRow extends StatelessWidget {
         Expanded(
           child: _CycleStat(
             label: context.tr('review.summary.total'),
-            value: fmt(string.totalForCycle(cycle)),
+            value: context.seconds(string.totalForCycle(cycle)),
           ),
         ),
         Expanded(
           child: _CycleStat(
             label: context.tr('review.summary.first'),
-            value: fmt(string.firstShotForCycle(cycle)),
+            value: context.seconds(string.firstShotForCycle(cycle)),
           ),
         ),
         Expanded(
           child: _CycleStat(
             label: context.tr('review.summary.average'),
-            value: fmt(avgSplit),
+            value: context.seconds(avgSplit),
           ),
         ),
         Expanded(

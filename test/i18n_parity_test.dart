@@ -69,6 +69,72 @@ void main() {
     }
   });
 
+  test('a language writes each unit in one way', () {
+    // Issue #132. The sentences carry their unit themselves ("Par {duration}s")
+    // and the code takes the one of a bare value from `unit.*`.
+    const keys = [
+      'unit.seconds',
+      'unit.milliseconds',
+      'unit.hertz',
+      'unit.kilohertz',
+    ];
+    Map<String, String> unitsOf(String code) => {
+          for (final key in keys) key: load(code)[key]! as String,
+        };
+    String bare(String unit) => unit.replaceFirst('{value}', '').trim();
+    final everywhere = {
+      for (final l in kSupportedAppLocales) ...unitsOf(l.code).values.map(bare),
+    };
+    // After a number, a placeholder or the dash that stands for no number.
+    final used = RegExp(
+      '[0-9}\u2014] ?(${everywhere.join('|')})(?!\\p{L})',
+      unicode: true,
+    );
+    for (final locale in kSupportedAppLocales) {
+      final units = unitsOf(locale.code);
+      for (final unit in units.values) {
+        // The sliders put it after the value (see units.dart).
+        expect(unit, startsWith('{value}'), reason: locale.code);
+      }
+      final own = units.values.map(bare).toSet();
+      var found = 0;
+      load(locale.code).cast<String, String>().forEach((key, text) {
+        for (final match in used.allMatches(text)) {
+          found++;
+          expect(own, contains(match[1]),
+              reason: '${locale.code}.json: $key has the unit of another '
+                  'language');
+        }
+      });
+      expect(found, greaterThan(20), reason: locale.code);
+    }
+  });
+
+  test('Russian and Polish counts are right for every number', () {
+    // Issue #132: "3 выстрелов". After 2 to 4 both need another form of the noun
+    // than after 5, and a translation has one. The noun comes first then:
+    // "выстрелов: 3".
+    const right = {
+      // Shortened, the same for every number.
+      'ru home.lastString',
+      // Only ever a multiple of 50, and 20.
+      'ru settings.historyStringsValue',
+      'pl settings.historyStringsValue',
+      'ru playlists.full',
+      'pl playlists.full',
+    };
+    final counted = RegExp(r'\{count\} \p{L}', unicode: true);
+    expect(
+      {
+        for (final code in ['ru', 'pl'])
+          for (final MapEntry(:key, :value)
+              in load(code).cast<String, String>().entries)
+            if (counted.hasMatch(value)) '$code $key',
+      },
+      right,
+    );
+  });
+
   final plist = File('ios/Runner/Info.plist').readAsStringSync();
   final iosLocalizations = RegExp(r'<string>([^<]+)</string>')
       .allMatches(

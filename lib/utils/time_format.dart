@@ -8,11 +8,6 @@ String formatSeconds(int ms, {int decimals = 2}) {
   return seconds.toStringAsFixed(decimals);
 }
 
-String formatSplit(int? ms) {
-  if (ms == null) return '--';
-  return '${formatSeconds(ms)}s';
-}
-
 String formatClock(int ms) => formatSeconds(ms);
 
 /// Whole minutes and seconds, "1:05", or past an hour "1:02:05".

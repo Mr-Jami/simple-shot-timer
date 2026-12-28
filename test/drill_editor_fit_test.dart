@@ -123,6 +123,22 @@ void main() {
         tester.element(find.byType(CustomDrillsScreen, skipOffstage: false)),
       ).t(key);
 
+  /// The title of the page can be read to its end (issue #132), next to
+  /// Save.
+  void expectTitle(WidgetTester tester, String key, String what) {
+    final title = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.text(t(tester, key)),
+    );
+    expectOnScreen(tester, title, what);
+    final text = tester.renderObject<RenderParagraph>(title);
+    expect(text.didExceedMaxLines, isFalse, reason: '$what is cut off');
+    expect(
+        tester.getRect(title).right,
+        lessThan(tester.getRect(find.text(t(tester, 'common.save'))).left),
+        reason: what);
+  }
+
   /// Scrolls the editor from its top to its last control and back, with a
   /// look for an overflow at every stop: its rows are built as they come
   /// into view.
@@ -169,8 +185,7 @@ void main() {
       // New drill, from the button in the heading.
       await tester.tap(find.byTooltip(t(tester, 'drills.new')));
       await tester.pumpAndSettle();
-      expect(
-          find.widgetWithText(AppBar, t(tester, 'drills.new')), findsOneWidget);
+      expectTitle(tester, 'drills.new', '$code: title (new)');
       expectOnScreen(
           tester, find.text(t(tester, 'common.save')), '$code: Save (new)');
       await walk(tester, '$code: new drill');
@@ -197,8 +212,7 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$code: menu');
       await tester.tap(find.text(t(tester, 'common.edit')));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, t(tester, 'drills.editTitle')),
-          findsOneWidget);
+      expectTitle(tester, 'drills.editTitle', '$code: title (edit)');
       expectOnScreen(
           tester, find.text(t(tester, 'common.save')), '$code: Save (edit)');
       final use = find.text(t(tester, 'drills.useCurrentSettings'));

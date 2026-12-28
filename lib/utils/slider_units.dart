@@ -72,18 +72,21 @@ class ScaledIntUnit extends SliderUnit<int> {
 
 /// Frequency in Hz; the row compacts to kHz above 1000, input is plain Hz.
 class HertzUnit extends SliderUnit<int> {
-  const HertzUnit();
+  const HertzUnit({required this.suffix, required this.kiloSuffix});
+
+  @override
+  final String suffix;
+
+  /// Stands in for [suffix] on a row from 1000 up.
+  final String kiloSuffix;
 
   @override
   String format(int value) => value >= 1000
-      ? '${(value / 1000).toStringAsFixed(1)} kHz'
-      : '$value Hz';
+      ? '${(value / 1000).toStringAsFixed(1)}$kiloSuffix'
+      : '$value$suffix';
 
   @override
   String editText(int value) => '$value';
-
-  @override
-  String get suffix => ' Hz';
 
   @override
   int fromNumber(double number) => number.round();
@@ -106,10 +109,8 @@ class FractionPercentUnit extends SliderUnit<double> {
   double fromNumber(double number) => number / 100;
 }
 
-const secondsFromMsUnit = ScaledIntUnit(divisor: 1000, decimals: 1, suffix: 's');
-const wholeSecondsFromMsUnit = ScaledIntUnit(divisor: 1000, suffix: 's');
-const millisecondsUnit = ScaledIntUnit(suffix: 'ms');
+// Only the units that read the same in every language. The others come from
+// the translations: `context.secondsUnit()` and the rest in i18n/units.dart.
 const percentUnit = ScaledIntUnit(suffix: '%');
 const countUnit = ScaledIntUnit();
-const hertzUnit = HertzUnit();
 const fractionPercentUnit = FractionPercentUnit();

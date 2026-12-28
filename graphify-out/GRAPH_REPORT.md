@@ -1,16 +1,16 @@
 # Graph Report - simple-shot-timer  (2026-12-27)
 
 ## Corpus Check
-- 375 files · ~2,049,259 words
+- 379 files · ~2,051,882 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 5877 nodes · 8937 edges · 281 communities (236 shown, 45 thin omitted)
+- 5914 nodes · 9018 edges · 275 communities (229 shown, 46 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 26 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `976df2f1`
+- Built from commit: `51ad0df5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -253,27 +253,21 @@
 - [[_COMMUNITY_DatabaseService|DatabaseService]]
 - [[_COMMUNITY_.reply|.reply]]
 - [[_COMMUNITY_clip_player.dart|clip_player.dart]]
+- [[_COMMUNITY_ClipExporter|ClipExporter]]
 - [[_COMMUNITY_....modelstimer_string.dart|../../models/timer_string.dart]]
 - [[_COMMUNITY_export_service.dart|export_service.dart]]
 - [[_COMMUNITY_drill_link_test.dart|drill_link_test.dart]]
-- [[_COMMUNITY_drill_controls.dart|drill_controls.dart]]
 - [[_COMMUNITY_d.js|d.js]]
-- [[_COMMUNITY_OverlayFrames|OverlayFrames]]
 - [[_COMMUNITY_biquad_test.dart|biquad_test.dart]]
-- [[_COMMUNITY_ios_audio_session_test.dart|ios_audio_session_test.dart]]
 - [[_COMMUNITY_VideoImportController|VideoImportController]]
 - [[_COMMUNITY__Player|_Player]]
 - [[_COMMUNITY_BeepPlayer|BeepPlayer]]
 - [[_COMMUNITY_OverlayFrames|OverlayFrames]]
-- [[_COMMUNITY_VideoSession|VideoSession]]
 - [[_COMMUNITY_volume_service.dart|volume_service.dart]]
 - [[_COMMUNITY_mic_level_meter.dart|mic_level_meter.dart]]
-- [[_COMMUNITY_BuildContext|BuildContext]]
 - [[_COMMUNITY_CustomPainter|CustomPainter]]
 - [[_COMMUNITY_sensitivity_selector.dart|sensitivity_selector.dart]]
 - [[_COMMUNITY_return|return]]
-- [[_COMMUNITY_ios_audio_session_test.dart|ios_audio_session_test.dart]]
-- [[_COMMUNITY_sensitivity_selector.dart|sensitivity_selector.dart]]
 - [[_COMMUNITY_VideoImportController|VideoImportController]]
 - [[_COMMUNITY_mic_access_service.dart|mic_access_service.dart]]
 - [[_COMMUNITY_dartasync|dart:async]]
@@ -312,7 +306,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (281 total, 45 thin omitted)
+## Communities (275 total, 46 thin omitted)
 
 ### Community 0 - "Audio Capture & Shot Detection"
 Cohesion: 0.03
@@ -327,12 +321,12 @@ Cohesion: 0.04
 Nodes (50): audioLatencyOffsetMaxMs, audioLatencyOffsetMinMs, audioLatencyOffsetMs, bandFilterEnabled, bandHighHz, bandHighMaxHz, bandHighMinHz, bandLowHz (+42 more)
 
 ### Community 3 - "History Screen"
-Cohesion: 0.03
-Nodes (62): ConsumerState, ConsumerStatefulWidget, AutoConfigureScreen, _addShot, _autosave, autosaveDelay, _body, _buildShotRows (+54 more)
+Cohesion: 0.04
+Nodes (55): ConsumerStatefulWidget, _addShot, _autosave, autosaveDelay, _body, _buildShotRows, _changeShotTime, _ChipSpec (+47 more)
 
 ### Community 4 - "Localization (i18n)"
-Cohesion: 0.12
-Nodes (18): countUnit, decimals, divisor, editText, format, FractionPercentUnit, fromNumber, HertzUnit (+10 more)
+Cohesion: 0.13
+Nodes (17): bool get, countUnit, decimals, divisor, editText, format, FractionPercentUnit, fromNumber (+9 more)
 
 ### Community 5 - "Timer Provider Core"
 Cohesion: 0.03
@@ -355,8 +349,8 @@ Cohesion: 0.07
 Nodes (28): bandHighHz, bandHighHzRaw, bandLowHz, byPeak, CalibrationSuggestion, consideredCount, freqs, isolateShotCluster (+20 more)
 
 ### Community 10 - "iOS Runner (Swift)"
-Cohesion: 0.12
-Nodes (14): AVFoundation, CoreImage, Flutter, FlutterSceneDelegate, Foundation, isNoSpace(), Bool, Error (+6 more)
+Cohesion: 0.14
+Nodes (12): AVFoundation, CoreImage, Flutter, FlutterSceneDelegate, errorDetail(), Error, SceneDelegate, RunnerTests (+4 more)
 
 ### Community 11 - "Par Config Model"
 Cohesion: 0.14
@@ -367,12 +361,12 @@ Cohesion: 0.07
 Nodes (27): copyWith, createdAt, delayMode, delayUsedMs, drillMode, firstShotForCycle, firstShotMs, fromMap (+19 more)
 
 ### Community 13 - "Settings Screen Widgets"
-Cohesion: 0.04
-Nodes (46): EdgeInsetsGeometry?, Image?, CustomDrill, aspectRatio, build, ClipVideo, foreground, player (+38 more)
+Cohesion: 0.08
+Nodes (25): EdgeInsetsGeometry?, build, contentPadding, controller, _edit, initial, label, magnet (+17 more)
 
 ### Community 14 - "Screen Theming & State Display"
-Cohesion: 0.03
-Nodes (72): IndexedWidgetBuilder, activeDrillName, _BreakView, _buttonsFrom, _centrepiece, child, _chipsFrom, compact (+64 more)
+Cohesion: 0.04
+Nodes (62): activeDrillName, _BreakView, _buttonsFrom, _centrepiece, child, _chipsFrom, compact, _compactBelow (+54 more)
 
 ### Community 15 - "Auto-Configure Screen"
 Cohesion: 0.09
@@ -383,12 +377,12 @@ Cohesion: 0.07
 Nodes (26): DateTime?, beepInaudible, copyWith, currentCycleShotCount, currentCycleShots, currentParIndex, delayUsedMs, elapsedMs (+18 more)
 
 ### Community 17 - "Home Screen Widgets"
-Cohesion: 0.08
-Nodes (24): config, copyWith, decodeList, encodeList, fromMap, id, maxNameLength, name (+16 more)
+Cohesion: 0.06
+Nodes (31): build, child, DeleteSemantics, onDelete, active, build, drill, DrillTile (+23 more)
 
 ### Community 18 - "Mic Test Screen"
-Cohesion: 0.05
-Nodes (43): csv_flows.dart, detection_settings_screen.dart, ../../i18n/app_localizations.dart, box, origin, shareCsv, _changes, createState (+35 more)
+Cohesion: 0.07
+Nodes (33): csv_flows.dart, hudLogoProvider, hudOptionsProvider, context, deleted, deleteFailed, deleteStringWithUndo, history (+25 more)
 
 ### Community 19 - "Flash Overlay Widget"
 Cohesion: 0.12
@@ -415,8 +409,8 @@ Cohesion: 0.13
 Nodes (14): absoluteThreshold, BeepOnsetDetector, _blockPower, blockSize, _coeff, _floor, floorAttack, process (+6 more)
 
 ### Community 25 - "Delay Test Suite"
-Cohesion: 0.07
-Nodes (26): answer, cap, container, countFailure, countStrings, dragTo, failed, label (+18 more)
+Cohesion: 0.06
+Nodes (35): package:simple_shot_timer/providers/history_provider.dart, package:simple_shot_timer/providers/video_providers.dart, package:simple_shot_timer/screens/settings_screen.dart, package:simple_shot_timer/screens/undo_flows.dart, build, deleteAll, deleted, main (+27 more)
 
 ### Community 26 - "Auto-Configure Screen State"
 Cohesion: 0.11
@@ -431,20 +425,20 @@ Cohesion: 0.14
 Nodes (14): GitHub Sponsors Funding (Mr-Jami), Adding a New Language, Architecture Notes, Continuous Integration, Features, Getting Started, License, Maintainer (+6 more)
 
 ### Community 29 - "Timer Run Lifecycle"
-Cohesion: 0.40
-Nodes (4): binding, main, package:integration_test/integration_test.dart, package:path_provider/path_provider.dart
+Cohesion: 0.07
+Nodes (35): drill_playlist_screen.dart, PlaylistSession, customDrillsProvider, delete, drillPlaylistProvider, drillPlaylistsProvider, PlaylistPlayer, _stored (+27 more)
 
 ### Community 30 - "Release Please Config"
 Cohesion: 0.20
 Nodes (9): changelog-path, changelog-sections, exclude-paths, include-component-in-tag, include-v-in-tag, package-name, packages, release-type (+1 more)
 
 ### Community 31 - "Monochrome Theme"
-Cohesion: 0.07
-Nodes (30): background_service.dart, _Env, _NoEnvironment, _StoreAtNow, addShots, armBeepDetection, beepOnsetEvents, cancelBeepDetection (+22 more)
+Cohesion: 0.06
+Nodes (33): background_service.dart, _Env, _NoEnvironment, _ScriptedMicrophone, _StoreAtNow, addShots, armBeepDetection, beepOnsetEvents (+25 more)
 
 ### Community 32 - "Biquad Filters"
 Cohesion: 0.03
-Nodes (71): _Player, addDelay, addShots, allowed, armBeepDetection, awake, beepOnsetEvents, beeps (+63 more)
+Nodes (73): MicAccessService, _Player, addDelay, addShots, allowed, armBeepDetection, awake, beepOnsetEvents (+65 more)
 
 ### Community 33 - "marker_panel.dart"
 Cohesion: 0.08
@@ -467,8 +461,8 @@ Cohesion: 0.33
 Nodes (5): CalibrationShot, dominantHz, highEdgeHz, lowEdgeHz, peakAmplitude
 
 ### Community 38 - "Time Formatting Utils"
-Cohesion: 0.22
-Nodes (8): formatClock, formatMinutes, formatSeconds, formatSplit, s, seconds, toStringAsFixed, two
+Cohesion: 0.25
+Nodes (7): formatClock, formatMinutes, formatSeconds, s, seconds, toStringAsFixed, two
 
 ### Community 39 - "App Branding Icon"
 Cohesion: 0.60
@@ -476,11 +470,11 @@ Nodes (5): Simple Shot Timer App Icon (branding master), Monochrome Flat Line-Ar
 
 ### Community 40 - "String Provider"
 Cohesion: 0.04
-Nodes (66): AppLifecycleListener, micRefusedProvider, audioServiceProvider, shotDetectorProvider, _answered, _AutoConfigureScreenState, build, createState (+58 more)
+Nodes (55): auto_configure_screen.dart, audioServiceProvider, shotDetectorProvider, _answered, AutoConfigureScreen, _AutoConfigureScreenState, build, createState (+47 more)
 
 ### Community 41 - "Split Time Tests"
-Cohesion: 0.09
-Nodes (22): _breakTimer, _busy, _cancelBreak, _cancelBreakTimer, end, _launching, _moving, _onTimer (+14 more)
+Cohesion: 0.06
+Nodes (31): custom_drills_provider.dart, drill_playlists_provider.dart, DrillImporter, _ref, save, _breakTimer, _busy, _cancelBreak (+23 more)
 
 ### Community 42 - "Android MainActivity"
 Cohesion: 0.18
@@ -491,20 +485,20 @@ Cohesion: 0.04
 Nodes (48): [1.1.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v1.0.0...v1.1.0) (2026-05-15), [1.2.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v1.1.0...v1.2.0) (2026-05-19), [1.3.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v1.2.0...v1.3.0) (2026-05-20), [1.4.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v1.3.0...v1.4.0) (2026-05-20), [1.4.1](https://github.com/Mr-Jami/simple-shot-timer/compare/v1.4.0...v1.4.1) (2026-06-02), [1.5.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v1.4.1...v1.5.0) (2026-07-05), [1.6.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v1.5.0...v1.6.0) (2026-07-05), [1.7.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v1.6.0...v1.7.0) (2026-09-30) (+40 more)
 
 ### Community 51 - "slider_math.dart"
-Cohesion: 0.14
-Nodes (13): package:simple_shot_timer/providers/playlist_player_provider.dart, package:simple_shot_timer/widgets/hold_to_move_list.dart, _dots, haptics, holdAndMove, main, moves, _par (+5 more)
+Cohesion: 0.08
+Nodes (29): AutoDisposeFamilyNotifier, _colorFix, deliver, start, VideoExportController, _analyse, VideoImportController, clipAnalyzerProvider (+21 more)
 
 ### Community 52 - "history_screen.dart"
-Cohesion: 0.12
-Nodes (22): AVAssetExportSession, AVURLAsset, CustomNSError, ClipExportChannel, ClipFailure, errorDetail(), Job, Any (+14 more)
+Cohesion: 0.14
+Nodes (17): AVVideoCompositing, AVVideoCompositionRenderContext, DispatchQueue, ClipExportChannel, Job, OverlayCompositor, Bool, FlutterBinaryMessenger (+9 more)
 
 ### Community 53 - "How to join (Android)"
 Cohesion: 0.11
 Nodes (17): Audio plan, Core features, ranked for the video, Format / tone / length, How to run brag with this plan, Recording the RO audio (best option), RO audio: current status, Scene 1: Cold open "Are you ready?" (0.0 – ~4.5 s, the RO recording sets the length), Scene 2: Running view "It hears every shot" (~4.5 – 9.0 s) (+9 more)
 
 ### Community 54 - "big_time_display.dart"
-Cohesion: 0.09
-Nodes (20): clip_audio_source.dart, capture, checkClip, ClipProblem, _minClipMs, null, playback, problemFor (+12 more)
+Cohesion: 0.07
+Nodes (26): _Session, Directory, VideoSession, package:image_picker/image_picker.dart, package:simple_shot_timer/services/video/clip_audio_source.dart, package:simple_shot_timer/services/video/clip_check.dart, package:simple_shot_timer/services/video/clip_picker.dart, package:simple_shot_timer/services/video/clip_player.dart (+18 more)
 
 ### Community 55 - "package:flutter/material.dart"
 Cohesion: 0.05
@@ -515,8 +509,8 @@ Cohesion: 0.06
 Nodes (30): alike, _band, _boom, _distance, echo, echoFrames, _echoMargin, _echoSeconds (+22 more)
 
 ### Community 57 - "TimerNotifier"
-Cohesion: 0.04
-Nodes (63): package:simple_shot_timer/models/app_settings.dart, package:simple_shot_timer/models/custom_drill.dart, package:simple_shot_timer/models/drill_config.dart, package:simple_shot_timer/models/drill_import.dart, package:simple_shot_timer/models/drill_playlist.dart, package:simple_shot_timer/models/enums.dart, package:simple_shot_timer/models/par_schedule.dart, package:simple_shot_timer/providers/custom_drills_provider.dart (+55 more)
+Cohesion: 0.07
+Nodes (31): ColoredBox, DecoratedBox, FilledButton, Material, package:simple_shot_timer/i18n/units.dart, package:simple_shot_timer/models/app_settings.dart, package:simple_shot_timer/models/drill_config.dart, package:simple_shot_timer/models/enums.dart (+23 more)
 
 ### Community 80 - "settings_screen.dart"
 Cohesion: 0.03
@@ -524,39 +518,39 @@ Nodes (74): package:simple_shot_timer/widgets/editor/editor_transport.dart, pack
 
 ### Community 81 - "main.dart"
 Cohesion: 0.02
-Nodes (106): _Db, DatabaseException, FilledButton, GlobalKey, DatabaseService, ShotBadge, NavigatorState, package:simple_shot_timer/models/par_config.dart (+98 more)
+Nodes (93): _Db, GlobalKey, DatabaseService, ShotBadge, NavigatorState, package:simple_shot_timer/models/shot.dart, package:simple_shot_timer/models/timer_string.dart, package:simple_shot_timer/providers/string_provider.dart (+85 more)
 
 ### Community 82 - "enums.dart"
-Cohesion: 0.05
-Nodes (45): ChoiceChip, drill_controls_driver.dart, read, package:flutter_riverpod/flutter_riverpod.dart, package:simple_shot_timer/providers/settings_provider.dart, package:simple_shot_timer/providers/video_export_provider.dart, package:simple_shot_timer/screens/custom_drills_screen.dart, package:simple_shot_timer/screens/timer_setup_sheet.dart (+37 more)
+Cohesion: 0.03
+Nodes (70): ChoiceChip, drill_controls_driver.dart, package:simple_shot_timer/providers/custom_drills_provider.dart, package:simple_shot_timer/screens/timer_setup_sheet.dart, package:simple_shot_timer/services/settings_service.dart, ProviderContainer, SharedPreferences, active (+62 more)
 
 ### Community 83 - "dart:io"
 Cohesion: 0.02
 Nodes (84): at, average, _black, card, _clockAt, _clockText, column, cx (+76 more)
 
 ### Community 84 - "databaseProvider"
-Cohesion: 0.09
-Nodes (21): AudioRecorder, _Detector, Fake, ShotDetector, package:simple_shot_timer/services/record_pcm_source.dart, RecordConfig, StreamController, _Detector (+13 more)
+Cohesion: 0.07
+Nodes (26): AudioRecorder, PcmChunk, _config, dispose, _disposed, hasPermission, _recorder, start (+18 more)
 
 ### Community 85 - "databaseProvider"
 Cohesion: 0.04
 Nodes (48): at, band, bins, block, close, coarseSeconds, coeff, durationSeconds (+40 more)
 
 ### Community 86 - "slider_math_test.dart"
-Cohesion: 0.10
-Nodes (20): Exception, MicPermissionDenied, ClipAudioException, ExportException, package:simple_shot_timer/services/video/clip_exporter.dart, package:simple_shot_timer/utils/cancel_token.dart, calls, channel (+12 more)
+Cohesion: 0.07
+Nodes (29): Exception, FileSystemException, MicPermissionDenied, ClipAudioException, ExportException, package:intl/date_symbol_data_local.dart, package:simple_shot_timer/services/video/clip_exporter.dart, package:simple_shot_timer/services/video/hud_frames.dart (+21 more)
 
 ### Community 87 - "slider_units_test.dart"
 Cohesion: 0.09
 Nodes (22): Audio direction, Duration: 29.9 s, Fictional data on screen, Format: vertical — 1080x1920, Hook (first 2-3 seconds), Key moments (the middle), Outro / punchline, Scene 1 — Cold open — 0.00–4.60 s (4.6 s) (+14 more)
 
 ### Community 88 - "par_config.dart"
-Cohesion: 0.05
-Nodes (70): main, main, ConsumerWidget, PlaylistSession, activeDrillProvider, customDrillsProvider, delete, drillInboxProvider (+62 more)
+Cohesion: 0.06
+Nodes (56): ConsumerWidget, detection_settings_screen.dart, build, SimpleShotTimerApp, activeDrillProvider, historyProvider, build, _moveTo (+48 more)
 
 ### Community 89 - "Hyperframes Composition Brief: Simple Shot Timer"
-Cohesion: 0.22
-Nodes (10): ClipExportChannel, Job, Boolean, File, Int, Job, MethodCall, needsColorFix() (+2 more)
+Cohesion: 0.19
+Nodes (11): ClipExportChannel, Job, Boolean, File, Int, Job, MethodCall, needsColorFix() (+3 more)
 
 ### Community 90 - "settings_provider.dart"
 Cohesion: 0.03
@@ -572,15 +566,15 @@ Nodes (7): 1. Join the tester group, 2. Opt in to the beta, 3. Install or update
 
 ### Community 93 - "drill_config_test.dart"
 Cohesion: 0.04
-Nodes (47): custom_drills_provider.dart, drill_playlists_provider.dart, DrillImporter, drillImporterProvider, _ref, save, _BigButton, bodyKey (+39 more)
+Nodes (54): drill_import_sheet.dart, appBusyProvider, drillImporterProvider, drillInboxProvider, build, child, createState, DrillImportHost (+46 more)
 
 ### Community 94 - "dart:math"
-Cohesion: 0.12
-Nodes (16): adopt, _clipPath, createSession, _defaultRoot, _defaultTemp, deleteAll, deleteExports, _deleteIn (+8 more)
+Cohesion: 0.05
+Nodes (38): binding, main, _csv, _delete, deleteExports, deleteVideoShares, _exportName, ExportService (+30 more)
 
 ### Community 95 - "music-rms.js"
-Cohesion: 0.04
-Nodes (48): ExportJob, videoExportProvider, _askToDiscard, build, _canSave, _change, _changed, _config (+40 more)
+Cohesion: 0.10
+Nodes (21): _askToDiscard, build, _canSave, _change, _changed, _config, createState, currentSettings (+13 more)
 
 ### Community 96 - "package:simple_shot_timer/models/app_settings.dart"
 Cohesion: 0.04
@@ -588,7 +582,7 @@ Nodes (45): accepted, average, bins, early, earlyLen, echoFrames, _echoMargin, _
 
 ### Community 97 - "shotDetectorProvider"
 Cohesion: 0.11
-Nodes (19): build, _canConfirm, _confirm, confirmLabel, _controller, createState, dispose, _DrillNameDialog (+11 more)
+Nodes (18): build, _canConfirm, _confirm, confirmLabel, _controller, createState, dispose, _DrillNameDialog (+10 more)
 
 ### Community 98 - "package:flutter/services.dart"
 Cohesion: 0.04
@@ -607,12 +601,12 @@ Cohesion: 0.05
 Nodes (40): aspectRatio, audioMime, bitDepth, captureFrameRate, _channel, ChannelClipAudioSource, channelCount, clipAudioAvailableOn (+32 more)
 
 ### Community 102 - "ios_audio_session_test.dart"
-Cohesion: 0.08
-Nodes (25): IconButton, package:flutter/rendering.dart, package:simple_shot_timer/widgets/flash_overlay.dart, package:simple_shot_timer/widgets/repeat_button.dart, package:simple_shot_timer/widgets/timeline/shot_timeline.dart, package:simple_shot_timer/widgets/timeline/timeline_controller.dart, RenderRepaintBoundary, _contrast (+17 more)
+Cohesion: 0.14
+Nodes (13): IconButton, package:simple_shot_timer/widgets/repeat_button.dart, package:simple_shot_timer/widgets/timeline/shot_timeline.dart, centre, controller, frameMs, guideParts, main (+5 more)
 
 ### Community 103 - "AppLocalizations"
-Cohesion: 0.20
-Nodes (10): _act, actionLabel, build, createState, icon, NoticePanel, _NoticePanelState, _panel (+2 more)
+Cohesion: 0.11
+Nodes (17): dart:async, Future, _apply, hold, _holders, _last, _on, release (+9 more)
 
 ### Community 104 - "custom_drills_provider.dart"
 Cohesion: 0.08
@@ -663,8 +657,8 @@ Cohesion: 0.50
 Nodes (4): One-time setup checklist, Releasing to the App Store, Required GitHub secrets, Triggers
 
 ### Community 116 - "MainActivity"
-Cohesion: 0.14
-Nodes (18): ClipAudioChannel, ClipAudioFailure, Boolean, Double, Int, List, Long, Map (+10 more)
+Cohesion: 0.18
+Nodes (12): ClipAudioChannel, Any, Double, Int, List, Long, Map, MethodCall (+4 more)
 
 ### Community 117 - "pull_request_template.md"
 Cohesion: 0.50
@@ -679,21 +673,21 @@ Cohesion: 0.10
 Nodes (20): Audio direction, Brag Plan: Simple Shot Timer, Duration: 22 s, Format: vertical — 1080x1920, Hook (first 2-3 seconds), Key moments (the middle), Outro / punchline, Revision 2 (2026-09-24): user feedback (+12 more)
 
 ### Community 122 - "video_providers.dart"
-Cohesion: 0.09
-Nodes (22): drill_import_sheet.dart, appBusyProvider, began, changed, ended, ExportActivity, exporting, _exports (+14 more)
+Cohesion: 0.15
+Nodes (12): began, changed, ended, ExportActivity, exportActivityProvider, exporting, _exports, _running (+4 more)
 
 ### Community 124 - "customDrillsProvider"
-Cohesion: 0.21
-Nodes (11): AppThemeMode, AppThemeModeX, DelayMode, DelayModeX, DrillMode, DrillModeX, HudCorner, HudStyle (+3 more)
+Cohesion: 0.13
+Nodes (16): AppThemeMode, AppThemeModeX, DelayMode, DelayModeX, DrillMode, DrillModeX, HudCorner, HudStyle (+8 more)
 
 ### Community 125 - "tab_header.dart"
-Cohesion: 0.05
-Nodes (40): clip_analyzer.dart, clip_exporter.dart, dart:isolate, export_plan.dart, hud_painter.dart, Image? logo,
-  bool, analyze, ClipAnalyzerRunner (+32 more)
+Cohesion: 0.06
+Nodes (31): clip_exporter.dart, export_plan.dart, hud_painter.dart, Image? logo,
+  bool, cardFrom, cardOut, _deflate, done (+23 more)
 
 ### Community 126 - "package:flutter_riverpod/flutter_riverpod.dart"
-Cohesion: 0.04
-Nodes (55): TimerString, ImportStep, videoImportProvider, chooseVideoAgain, clipProblemKey, startVideoImport, _AnalyzingView, build (+47 more)
+Cohesion: 0.07
+Nodes (32): ConsumerState, ImportStep, videoImportProvider, _AnalyzingView, build, _chooseAnother, createState, dispose (+24 more)
 
 ### Community 127 - "settings_widgets.dart"
 Cohesion: 0.04
@@ -728,8 +722,8 @@ Cohesion: 0.08
 Nodes (25): build, _changed, _changeEnd, createState, didUpdateWidget, dispose, _dragging, initState (+17 more)
 
 ### Community 135 - "README.md"
-Cohesion: 0.22
-Nodes (8): build, current, EnumChoice, onChanged, SettingsSection, title, values, ValueChanged
+Cohesion: 0.08
+Nodes (25): AppLifecycleListener, ../../i18n/app_localizations.dart, micRefusedProvider, false, go, _showMicReason, start, confirmDialog (+17 more)
 
 ### Community 136 - "app.dart"
 Cohesion: 0.13
@@ -740,24 +734,24 @@ Cohesion: 0.04
 Nodes (44): at, atEnd, _base64, _check, _checkAlphabet, _checkLength, _checkModulus, decode (+36 more)
 
 ### Community 138 - "date_locale_test.dart"
-Cohesion: 0.33
-Nodes (5): dart:ui, codec, data, frame, loadHudLogo
+Cohesion: 0.12
+Nodes (17): ExportJob, videoExportProvider, build, _copied, createState, _export, _ExportDialog, _ExportDialogState (+9 more)
 
 ### Community 139 - "drill_config_test.dart"
 Cohesion: 0.03
 Nodes (58): _, DateTime get, alignBottom, alignRight, at, box, boxSize, brandGapUnits (+50 more)
 
 ### Community 140 - "static const int"
-Cohesion: 0.10
-Nodes (17): ColoredBox, DecoratedBox, Material, package:flutter_test/flutter_test.dart, package:simple_shot_timer/providers/timer_provider.dart, package:simple_shot_timer/utils/reorder.dart, package:simple_shot_timer/utils/slider_math.dart, package:simple_shot_timer/widgets/run_header.dart (+9 more)
+Cohesion: 0.07
+Nodes (24): package:flutter_test/flutter_test.dart, package:simple_shot_timer/services/biquad.dart, package:simple_shot_timer/utils/reorder.dart, package:simple_shot_timer/utils/shot_time.dart, package:simple_shot_timer/utils/slider_math.dart, package:simple_shot_timer/utils/slider_units.dart, package:simple_shot_timer/widgets/settings_slider.dart, beepHz (+16 more)
 
 ### Community 141 - "BeepPlayer"
 Cohesion: 0.03
-Nodes (61): ButtonStyleButton, dart:convert, dart:io, _Links, package:simple_shot_timer/models/drill_code.dart, package:simple_shot_timer/models/drill_link.dart, package:simple_shot_timer/models/shared_item.dart, package:simple_shot_timer/providers/app_busy_provider.dart (+53 more)
+Nodes (83): ButtonStyleButton, dart:convert, _Links, package:simple_shot_timer/models/drill_code.dart, package:simple_shot_timer/models/drill_import.dart, package:simple_shot_timer/models/drill_link.dart, package:simple_shot_timer/models/shared_item.dart, package:simple_shot_timer/providers/app_busy_provider.dart (+75 more)
 
 ### Community 142 - "RunEnvironment"
 Cohesion: 0.06
-Nodes (31): _FakeSession, package:simple_shot_timer/providers/clip_editor_provider.dart, package:simple_shot_timer/services/video/clip_analyzer_runner.dart, package:simple_shot_timer/services/video/video_string_store.dart, _SlowAnalyzer, analyze, analyzer, args (+23 more)
+Nodes (35): _Store, _FakeSession, VideoStringStore, package:simple_shot_timer/providers/clip_editor_provider.dart, package:simple_shot_timer/services/video/clip_analyzer_runner.dart, package:simple_shot_timer/services/video/video_string_store.dart, _SlowAnalyzer, analyze (+27 more)
 
 ### Community 143 - "ChannelClipAudioSource"
 Cohesion: 0.06
@@ -765,15 +759,15 @@ Nodes (32): addShot, _at, _clamp, _copy, deleteShot, detected, detectedMs, endMs
 
 ### Community 149 - "video_import_provider.dart"
 Cohesion: 0.05
-Nodes (49): AutoDisposeFamilyNotifier, _analyse, analysePart, _armAnalyzingView, _around, build, _cancel, _choosePart (+41 more)
+Nodes (44): analysePart, _armAnalyzingView, _around, build, _cancel, _choosePart, clip, clipPath (+36 more)
 
 ### Community 150 - "video_providers.dart"
-Cohesion: 0.08
-Nodes (23): auto_configure_screen.dart, applyDrill, forgetDrill, reset, updateDrill, DetectionSettingsScreen, build, config (+15 more)
+Cohesion: 0.14
+Nodes (13): DrillConfig, DrillConfigLabels, build, config, DrillControls, _kDurationMagnetMs, onChange, onChanged (+5 more)
 
 ### Community 151 - "pill_button.dart"
-Cohesion: 0.07
-Nodes (32): custom_drills_screen.dart, drill_import_host.dart, history_screen.dart, home_screen.dart, runInProgressProvider, CustomDrillsScreen, drillsSectionProvider, build (+24 more)
+Cohesion: 0.08
+Nodes (29): custom_drills_screen.dart, drill_import_host.dart, history_screen.dart, home_screen.dart, runInProgressProvider, CustomDrillsScreen, drillsSectionProvider, createState (+21 more)
 
 ### Community 152 - "throttled_seeker.dart"
 Cohesion: 0.11
@@ -793,19 +787,19 @@ Nodes (22): autoPlay, breakSeconds, canPlay, copyWith, decodeList, defaultBreakS
 
 ### Community 156 - "clip_picker.dart"
 Cohesion: 0.08
-Nodes (23): _MemoryStore, PopupMenuItem, deleteAll, _drill, expectNoRawText, failDeletes, failReads, _full (+15 more)
+Nodes (24): _MemoryStore, package:simple_shot_timer/widgets/spoken_text.dart, PopupMenuItem, deleteAll, _drill, expectNoRawText, failDeletes, failReads (+16 more)
 
 ### Community 157 - "clip_check.dart"
-Cohesion: 0.04
-Nodes (58): custom_drill_flows.dart, drill_playlist_flows.dart, drill_playlist_screen.dart, drill_playlists_view.dart, drill_share_flows.dart, _DrillAction, DrillsSection, _menuItems (+50 more)
+Cohesion: 0.06
+Nodes (34): custom_drill_flows.dart, drill_playlist_flows.dart, drill_playlists_view.dart, drill_share_flows.dart, _DrillAction, DrillsSection, _menuItems, _run (+26 more)
 
 ### Community 158 - "../models/timer_string.dart"
 Cohesion: 0.16
 Nodes (12): ClipFilesChannel, FlutterBinaryMessenger, FlutterMethodCall, FlutterMethodChannel, FlutterResult, String, URL, UIAdaptivePresentationControllerDelegate (+4 more)
 
 ### Community 159 - "editor_transport.dart"
-Cohesion: 0.09
-Nodes (22): FileSystemException, package:intl/date_symbol_data_local.dart, package:simple_shot_timer/services/video/hud_frames.dart, package:simple_shot_timer/services/video/hud_painter.dart, package:simple_shot_timer/widgets/video/hud_overlay.dart, info, labels, main (+14 more)
+Cohesion: 0.05
+Nodes (39): dart:math, package:flutter/rendering.dart, package:simple_shot_timer/services/auto_configure.dart, package:simple_shot_timer/utils/fft.dart, package:simple_shot_timer/widgets/fitted_title.dart, package:simple_shot_timer/widgets/flash_overlay.dart, package:simple_shot_timer/widgets/tab_header.dart, package:simple_shot_timer/widgets/video/hud_overlay.dart (+31 more)
 
 ### Community 160 - "video_work_dir_test.dart"
 Cohesion: 0.04
@@ -832,8 +826,8 @@ Cohesion: 0.10
 Nodes (33): ApiError, b64url(), Client, der_to_raw(), describe_file(), describe_specs(), image_size(), is_video() (+25 more)
 
 ### Community 166 - "AppLocalizations"
-Cohesion: 0.60
-Nodes (5): AppLocalizations, _AppLocalizationsDelegate, of, LocalizationsDelegate, _Strings
+Cohesion: 0.12
+Nodes (16): main, main, build, editPlaylistNotes, build, MaterialPageRoute, package:simple_shot_timer/utils/own_page.dart, main (+8 more)
 
 ### Community 167 - "Hyperframes Composition Brief: Simple Shot Timer (2.0 UI, revision 3)"
 Cohesion: 0.20
@@ -841,35 +835,35 @@ Nodes (9): Audio, Creative Direction, Hyperframes Composition Brief: Simple Shot
 
 ### Community 169 - "beepPlayerProvider"
 Cohesion: 0.06
-Nodes (34): bitrate, _channel, ChannelClipExporter, ClipExporter, colorFix, dir, encoderNeedsColorFix, endMs (+26 more)
+Nodes (30): bitrate, _channel, colorFix, dir, encoderNeedsColorFix, endMs, error, _exception (+22 more)
 
 ### Community 170 - "app_navigation_bar.dart"
-Cohesion: 0.09
-Nodes (21): package:simple_shot_timer/services/video/shot_filter.dart, beep, _clip, _crack, cracks, _distantShot, echoes, gain (+13 more)
+Cohesion: 0.06
+Nodes (41): clip_fixtures.dart, dart:typed_data, package:simple_shot_timer/services/video/analyzed_clip.dart, package:simple_shot_timer/services/video/clip_analyzer.dart, package:simple_shot_timer/services/video/clip_shot_finder.dart, package:simple_shot_timer/services/video/clip_signal.dart, package:simple_shot_timer/services/video/shot_filter.dart, package:simple_shot_timer/services/video/spectrogram.dart (+33 more)
 
 ### Community 171 - "motion.dart"
-Cohesion: 0.29
-Nodes (10): hudLogoProvider, hudOptionsProvider, build, _export, _hud, VideoEditorScreen, _VideoEditorScreenState, build (+2 more)
+Cohesion: 0.12
+Nodes (15): beepPlayerProvider, detector, sharedPreferencesProvider, ShareText, shareTextProvider, source, _playParBeep, _playStartBeep (+7 more)
 
 ### Community 172 - "biquad.dart"
-Cohesion: 0.11
-Nodes (18): collapsible_text.dart, build, CollapsibleText, _CollapsibleTextState, createState, maxLines, _open, style (+10 more)
+Cohesion: 0.25
+Nodes (8): build, CollapsibleText, _CollapsibleTextState, createState, maxLines, _open, style, text
 
 ### Community 173 - "ios_audio_session.dart"
 Cohesion: 0.13
-Nodes (17): clip_fixtures.dart, package:simple_shot_timer/services/video/analyzed_clip.dart, package:simple_shot_timer/services/video/clip_analyzer.dart, package:simple_shot_timer/services/video/clip_shot_finder.dart, package:simple_shot_timer/services/video/clip_signal.dart, package:simple_shot_timer/services/video/marker_doc.dart, package:simple_shot_timer/services/video/spectrogram.dart, package:simple_shot_timer/services/video/start_finder.dart (+9 more)
+Nodes (15): _askToDiscard, build, _changed, _controller, createState, dispose, initial, initState (+7 more)
 
 ### Community 174 - "export_service_test.dart"
 Cohesion: 0.06
 Nodes (32): HudLabels get, HudString, _at, build, _card, clear, createState, didUpdateWidget (+24 more)
 
 ### Community 175 - "legal.dart"
-Cohesion: 0.29
-Nodes (7): PluginVideoGallery, save, share, VideoGallery, package:gal/gal.dart, package:share_plus/share_plus.dart, _FakeGallery
+Cohesion: 0.10
+Nodes (19): dart:ui, Image?, codec, data, frame, loadHudLogo, PluginVideoGallery, save (+11 more)
 
 ### Community 176 - "package:flutter/services.dart"
-Cohesion: 0.04
-Nodes (59): app_busy_provider.dart, exportActivityProvider, _activity, build, _cancel, clip, _clock, _colorFix (+51 more)
+Cohesion: 0.06
+Nodes (38): app_busy_provider.dart, _activity, _cancel, clip, _clock, _delete, denied, detail (+30 more)
 
 ### Community 177 - "ios_audio_session_test.dart"
 Cohesion: 0.18
@@ -880,44 +874,44 @@ Cohesion: 0.05
 Nodes (38): atMs, buildView, buildViewWithOptions, clip, clipPath, create, createWithOptions, deleteString (+30 more)
 
 ### Community 179 - "ClipExportChannel"
-Cohesion: 0.07
-Nodes (26): _FakePcmSource, package:simple_shot_timer/services/mic_access_service.dart, package:simple_shot_timer/widgets/spoken_text.dart, build, _close, dispose, _drill, failStart (+18 more)
+Cohesion: 0.04
+Nodes (55): _FakePcmSource, answered, build, package:flutter_riverpod/flutter_riverpod.dart, package:simple_shot_timer/models/calibration_shot.dart, package:simple_shot_timer/providers/providers.dart, package:simple_shot_timer/screens/auto_configure_screen.dart, package:simple_shot_timer/screens/custom_drills_screen.dart (+47 more)
 
 ### Community 180 - "export_plan.dart"
 Cohesion: 0.10
 Nodes (20): _, hud.dart, bitrate, endMs, _even, ExportPlan, fileName, fps (+12 more)
 
 ### Community 182 - "ClipExporter"
-Cohesion: 0.14
-Nodes (13): build, EditorTransport, _landedOn, onNext, onPlay, onPrevious, player, reopening (+5 more)
+Cohesion: 0.07
+Nodes (28): ../i18n/units.dart, TimerString, build, EditorTransport, _landedOn, onNext, onPlay, onPrevious (+20 more)
 
 ### Community 183 - "ConsumerState"
-Cohesion: 0.17
-Nodes (11): Color, Key?, background, build, contentKey, foreground, height, icon (+3 more)
+Cohesion: 0.07
+Nodes (27): Color, IconData, Key?, at, begin, _lagMs, settle, _settledAtMs (+19 more)
 
 ### Community 184 - "drill_code_test.dart"
 Cohesion: 0.12
 Nodes (18): DrillCodeInvalid, DrillCodeNewer, DrillCodeResult, DrillCodeValid, _alphabet, check, _checked, _config (+10 more)
 
 ### Community 185 - "sensitivity_selector.dart"
-Cohesion: 0.04
-Nodes (58): OutlinedButton, package:flutter_localizations/flutter_localizations.dart, package:flutter/services.dart, package:simple_shot_timer/i18n/app_localizations.dart, package:simple_shot_timer/screens/home_screen.dart, package:simple_shot_timer/theme/app_theme.dart, package:simple_shot_timer/utils/insert_limit_formatter.dart, package:simple_shot_timer/utils/shot_time.dart (+50 more)
+Cohesion: 0.03
+Nodes (67): isAllowed, openSettings, OutlinedButton, package:flutter/gestures.dart, package:flutter_localizations/flutter_localizations.dart, package:flutter/services.dart, package:permission_handler/permission_handler.dart, package:simple_shot_timer/i18n/app_localizations.dart (+59 more)
 
 ### Community 186 - "settings_provider.dart"
 Cohesion: 0.19
 Nodes (10): ClipFilesChannel, CopyCancelled, Boolean, File, Int, Intent, MethodCall, Pair (+2 more)
 
 ### Community 187 - "VideoSession"
-Cohesion: 0.11
-Nodes (17): Database, package:sqlite3/sqlite3.dart, call, channel, db, failCommits, failOnce, _full (+9 more)
+Cohesion: 0.07
+Nodes (29): Database, DatabaseException, package:simple_shot_timer/models/par_config.dart, package:simple_shot_timer/utils/failures.dart, package:sqflite_common_ffi/sqflite_ffi.dart, package:sqflite_common/src/exception.dart, package:sqlite3/sqlite3.dart, call (+21 more)
 
 ### Community 188 - "custom_drills_provider.dart"
-Cohesion: 0.11
-Nodes (17): package:simple_shot_timer/screens/auto_configure_screen.dart, package:simple_shot_timer/screens/mic_test_screen.dart, package:simple_shot_timer/services/pcm_source.dart, package:simple_shot_timer/services/shot_detector.dart, dispose, hasPermission, isSupported, load (+9 more)
+Cohesion: 0.13
+Nodes (14): clean, _emojiStyle, isValid, _joiner, _joinsEmoji, _mark, maxCodePointsPerCharacter, maxMarksInARow (+6 more)
 
 ### Community 189 - "FrameSequenceOverlay"
 Cohesion: 0.10
-Nodes (20): bool get, CustomDrill get, at, autoPlay, breakRemaining, breakSeconds, complete, copyWith (+12 more)
+Nodes (19): CustomDrill get, at, autoPlay, breakRemaining, breakSeconds, complete, copyWith, current (+11 more)
 
 ### Community 190 - "MainActivity"
 Cohesion: 0.18
@@ -932,12 +926,12 @@ Cohesion: 0.14
 Nodes (12): PartWindow, package:simple_shot_timer/services/video/part_window.dart, package:simple_shot_timer/widgets/part_strip.dart, edges, ends, main, pumpStrip, tenMinutes (+4 more)
 
 ### Community 193 - "package:flutter/foundation.dart"
-Cohesion: 0.11
-Nodes (17): codeOf, codeOfPasted, DrillLink, forCode, _inLink, _isLetterOrDigit, maxTextLength, _path (+9 more)
+Cohesion: 0.15
+Nodes (12): codeOf, codeOfPasted, DrillLink, forCode, _inLink, _isLetterOrDigit, maxTextLength, _path (+4 more)
 
 ### Community 194 - "clip_analyzer_runner.dart"
-Cohesion: 0.08
-Nodes (27): chunks, dispose, firstFrameIndex, hasPermission, MicPermission, pcm16le, PcmChunk, PcmSession (+19 more)
+Cohesion: 0.14
+Nodes (17): chunks, dispose, firstFrameIndex, hasPermission, MicPermission, pcm16le, PcmSession, PcmSource (+9 more)
 
 ### Community 195 - "RunEnvironment"
 Cohesion: 0.22
@@ -952,48 +946,48 @@ Cohesion: 0.18
 Nodes (10): double get, copyWith, decodeList, durationMs, durationSeconds, enabled, encodeList, fromMap (+2 more)
 
 ### Community 200 - "biquad.dart"
-Cohesion: 0.08
-Nodes (25): ImagePicker, ClipPicker, ClipSource, _files, _nextPickId, _photos, pick, PluginClipPicker (+17 more)
+Cohesion: 0.13
+Nodes (15): ImagePicker, ClipPicker, ClipSource, _files, _nextPickId, _photos, pick, PluginClipPicker (+7 more)
 
 ### Community 201 - "sensitivity_selector.dart"
 Cohesion: 0.13
 Nodes (14): package:simple_shot_timer/services/beep_onset_detector.dart, attackSamples, _beepHz, _concat, _findOnset, main, _make, null (+6 more)
 
 ### Community 203 - "playlist_tile.dart"
-Cohesion: 0.11
-Nodes (18): class, AppLocale, code, dateLocale, delegate, displayName, isSupported, kSupportedAppLocales (+10 more)
+Cohesion: 0.06
+Nodes (36): app_localizations.dart, BuildContext, class, HertzUnit get, AppLocale, AppLocalizations, _AppLocalizationsDelegate, AppLocalizationsX (+28 more)
 
 ### Community 204 - "runEnvironmentProvider"
-Cohesion: 0.50
-Nodes (4): stringStoreProvider, _saveResult, updateLabel, updateNotes
+Cohesion: 0.14
+Nodes (11): read, chooseVideoAgain, clipProblemKey, startVideoImport, deleteString, insertString, updateVideoString, ../../models/timer_string.dart (+3 more)
 
 ### Community 205 - "DatabaseService"
-Cohesion: 0.07
-Nodes (27): custom_drill.dart, drill_playlist.dart, clean, isValid, SharedName, clean, isValid, _lineEnd (+19 more)
+Cohesion: 0.10
+Nodes (19): custom_drill.dart, drill_playlist.dart, clean, isValid, SharedName, clean, isValid, _lineEnd (+11 more)
 
 ### Community 207 - "video_string_store.dart"
-Cohesion: 0.09
-Nodes (21): package:simple_shot_timer/services/audio_service.dart, StateError, Stopwatch, calls, _chunks, _Clock, dispose, elapsedMilliseconds (+13 more)
+Cohesion: 0.07
+Nodes (25): package:simple_shot_timer/services/audio_service.dart, package:simple_shot_timer/services/ios_audio_session.dart, StateError, calls, channel, installHandler, main, messenger (+17 more)
 
 ### Community 208 - "GeneratedPluginRegistrant"
 Cohesion: 0.25
 Nodes (5): GeneratedPluginRegistrant, +registerWithRegistry, NSObject, package:integration_test/integration_test_driver.dart, main
 
 ### Community 209 - "_RenderUnseen"
-Cohesion: 0.10
-Nodes (18): IconData, actionIcon, actionLabel, build, EmptyState, icon, message, onAction (+10 more)
+Cohesion: 0.20
+Nodes (9): actionIcon, actionLabel, build, EmptyState, icon, message, onAction, spokenRound (+1 more)
 
 ### Community 210 - "_Unseen"
 Cohesion: 0.04
-Nodes (49): DrillConfig get, DrillPlaylist get, package:fake_async/fake_async.dart, package:shared_preferences/shared_preferences.dart, package:simple_shot_timer/models/playlist_session.dart, package:simple_shot_timer/models/timer_state.dart, package:simple_shot_timer/providers/mic_access_provider.dart, package:simple_shot_timer/services/video/throttled_seeker.dart (+41 more)
+Nodes (56): DrillConfig get, DrillPlaylist get, package:fake_async/fake_async.dart, package:shared_preferences/shared_preferences.dart, package:simple_shot_timer/app.dart, package:simple_shot_timer/models/playlist_session.dart, package:simple_shot_timer/models/timer_state.dart, package:simple_shot_timer/providers/mic_access_provider.dart (+48 more)
 
 ### Community 211 - "_UnseenElement"
-Cohesion: 0.50
-Nodes (3): next, target, T
+Cohesion: 0.20
+Nodes (8): next, target, maxShotTimeMs, ms, parseShotTimeMs, shotTimeUnit, return, slider_units.dart
 
 ### Community 212 - "ClipAudioSource"
-Cohesion: 0.22
-Nodes (8): build, round, SpokenText, style, text, textAlign, TextAlign?, ../../utils/motion.dart
+Cohesion: 0.14
+Nodes (13): _BeepLine, build, compact, config, cycle, drillName, elapsedMs, name (+5 more)
 
 ### Community 213 - "VideoSession"
 Cohesion: 0.18
@@ -1012,57 +1006,57 @@ Cohesion: 0.20
 Nodes (9): authoringSkill, media, autoProxy, paths, assets, blocks, components, registry (+1 more)
 
 ### Community 217 - "OverlayFrames"
-Cohesion: 0.40
-Nodes (4): package:simple_shot_timer/utils/legal.dart, attribution, main, originalUrl
+Cohesion: 0.18
+Nodes (10): IndexedWidgetBuilder, build, child, header, HoldToMoveList, HoldToMoveRow, index, itemBuilder (+2 more)
 
 ### Community 218 - "dart:math"
-Cohesion: 0.25
-Nodes (7): at, begin, _lagMs, settle, _settledAtMs, _slew, static const double
+Cohesion: 0.27
+Nodes (7): ClipAudioFailure, Boolean, LoopResult, Metadata, ByteBuffer, MediaCodec, ShortArray
 
 ### Community 219 - "shotDetectorProvider"
 Cohesion: 0.12
 Nodes (17): @visibleForTesting, viewTypeFor, build, createState, data, didUpdateWidget, _image, imageOf (+9 more)
 
 ### Community 220 - "VideoStringStore"
-Cohesion: 0.50
-Nodes (4): _Store, VideoStringStore, _MemoryStore, _MemoryStore
+Cohesion: 0.22
+Nodes (9): clip_analyzer.dart, dart:isolate, analyze, ClipAnalyzerRunner, IsolateClipAnalyzer, resense, _SlowAnalyzer, _SlowAnalyzer (+1 more)
 
 ### Community 221 - "biquad_test.dart"
-Cohesion: 0.09
-Nodes (24): class PlatformIncomingLinks
-    with, didPushRouteInformation, IncomingLinks, _initial, links, NoIncomingLinks, PlatformIncomingLinks, takeInitial (+16 more)
+Cohesion: 0.16
+Nodes (14): class PlatformIncomingLinks
+    with, _ReviewBody, _ReviewBodyState, didPushRouteInformation, IncomingLinks, _initial, links, NoIncomingLinks (+6 more)
 
 ### Community 222 - "VolumeService"
-Cohesion: 0.20
-Nodes (9): package:simple_shot_timer/models/shared_name.dart, package:simple_shot_timer/models/shared_notes.dart, package:simple_shot_timer/models/shared_text.dart, _accent, c, _family, main, _max (+1 more)
+Cohesion: 0.22
+Nodes (8): clip_audio_source.dart, capture, checkClip, ClipProblem, _minClipMs, null, playback, problemFor
 
 ### Community 223 - "package:simple_shot_timer/services/video/clip_audio_source.dart"
-Cohesion: 0.12
-Nodes (15): maxShotTimeMs, ms, parseShotTimeMs, shotTimeUnit, clamp, clampToStep, clampToStepDouble, nearest (+7 more)
+Cohesion: 0.20
+Nodes (9): clamp, clampToStep, clampToStepDouble, nearest, snapped, softSnap, stepped, tolerance (+1 more)
 
 ### Community 231 - "Contributing to Simple Shot Timer"
 Cohesion: 0.22
 Nodes (9): Before you write code, Contributing to Simple Shot Timer, Contributor terms, How to agree, Pull request title and description, The terms, Third-party code, dependencies and assets, Why they exist (+1 more)
 
 ### Community 232 - "Duration"
-Cohesion: 0.14
-Nodes (14): build, _comingUp, _corners, createState, dispose, ExportButtons, _ExportButtonsState, _largeText (+6 more)
+Cohesion: 0.29
+Nodes (7): _Detector, Fake, ShotDetector, Stopwatch, _Detector, _Clock, _Stills
 
 ### Community 233 - "TimelineController"
-Cohesion: 0.06
-Nodes (28): dart:math, dart:typed_data, Biquad, highpass, lowpass, notch, processInt16InPlace, reset (+20 more)
+Cohesion: 0.25
+Nodes (7): Biquad, highpass, lowpass, notch, processInt16InPlace, reset, _x1
 
 ### Community 234 - "clip_analyzer_runner.dart"
 Cohesion: 0.28
 Nodes (6): FrameSequenceOverlay, Long, Size, Bitmap, BitmapOverlay, OverlaySettings
 
 ### Community 235 - "clip_check.dart"
-Cohesion: 0.18
-Nodes (10): appStoreLimits, appStoreRequired, checkStore, locales, main, name, playLimits, playRequired (+2 more)
+Cohesion: 0.06
+Nodes (30): dart:io, isStorageFull, logFailure, LogProviderFailures, _noSpaceErrno, providerDidFail, _sqliteFull, package:sqflite/sqflite.dart (+22 more)
 
 ### Community 236 - "package:shared_preferences/shared_preferences.dart"
-Cohesion: 0.50
-Nodes (4): _Volume, _AudibleVolume, VolumeService, AudibleVolume
+Cohesion: 0.25
+Nodes (7): _Volume, _AudibleVolume, _channel, isMediaAudible, showVolumePanel, VolumeService, AudibleVolume
 
 ### Community 237 - "DatabaseService"
 Cohesion: 0.17
@@ -1073,128 +1067,104 @@ Cohesion: 0.12
 Nodes (17): build, child, createState, _ctrl, didUpdateWidget, dispose, enabled, FlashOverlay (+9 more)
 
 ### Community 243 - "incoming_links.dart"
-Cohesion: 0.04
-Nodes (43): package:simple_shot_timer/providers/providers.dart, package:simple_shot_timer/screens/csv_flows.dart, package:simple_shot_timer/screens/history_screen.dart, package:simple_shot_timer/widgets/string_tile.dart, calibrationEvents, captures, main, release (+35 more)
+Cohesion: 0.05
+Nodes (35): package:simple_shot_timer/screens/csv_flows.dart, package:simple_shot_timer/screens/history_screen.dart, expectAnchor, _failed, getString, listStrings, main, messenger (+27 more)
 
 ### Community 244 - "share_code_sheet.dart"
 Cohesion: 0.14
 Nodes (14): labelled_text.dart, build, _copied, _copy, createState, link, name, notes (+6 more)
 
 ### Community 245 - "volume_service.dart"
-Cohesion: 0.50
-Nodes (3): _channel, isMediaAudible, showVolumePanel
+Cohesion: 0.33
+Nodes (5): Beeps, frequencyHz, parDurationMs, startDurationMs, static const int
 
 ### Community 246 - "custom_drills_provider.dart"
-Cohesion: 0.25
-Nodes (6): package:simple_shot_timer/utils/slider_units.dart, package:simple_shot_timer/widgets/settings_slider.dart, main, pump, slider, main
+Cohesion: 0.33
+Nodes (5): base, buildAppTheme, kMiddleGrey, monochromeScheme, scheme
 
 ### Community 247 - "DatabaseService"
-Cohesion: 0.13
-Nodes (14): hud_overlay.dart, HudOptions, HudLabels, _atMs, build, _frame, HudSample, labels (+6 more)
+Cohesion: 0.14
+Nodes (13): hud_overlay.dart, HudOptions, HudLabels, _atMs, build, _frame, HudSample, labels (+5 more)
+
+### Community 248 - ".reply"
+Cohesion: 0.40
+Nodes (5): _Audio, _SilentBeep, AudioService, BeepPlayer, FakeBeepPlayer
 
 ### Community 249 - "clip_player.dart"
-Cohesion: 0.29
-Nodes (6): Duration, kMotionMedium, kMotionShort, kMotionTick, motion, reducedMotionOf
+Cohesion: 0.40
+Nodes (4): Foundation, isNoSpace(), Bool, Error
 
-### Community 251 - "../../models/timer_string.dart"
-Cohesion: 0.17
-Nodes (11): _csv, _delete, deleteExports, deleteVideoShares, _exportName, ExportService, share, _videoName (+3 more)
+### Community 250 - "ClipExporter"
+Cohesion: 0.50
+Nodes (4): ChannelClipExporter, ClipExporter, _NoExporter, _FakeExporter
 
 ### Community 252 - "export_service.dart"
-Cohesion: 0.05
-Nodes (44): AppSettings, add, addAll, appliedId, build, current, CustomDrillsNotifier, edit (+36 more)
+Cohesion: 0.03
+Nodes (66): AppSettings, config, copyWith, CustomDrill, decodeList, encodeList, fromMap, id (+58 more)
 
 ### Community 254 - "drill_link_test.dart"
 Cohesion: 0.40
 Nodes (3): Activity, Bundle, LinkActivity
 
-### Community 255 - "drill_controls.dart"
-Cohesion: 0.29
-Nodes (6): kCopyrightNotice, kPrivacyPolicyUrl, kPrivacyPolicyUrlDe, kSourceUrl, privacyPolicyUri, registerAppLicenses
-
-### Community 260 - "OverlayFrames"
-Cohesion: 0.33
-Nodes (7): CGFloat, CGSize, CIImage, Data, OverlayFrames, Int, Int64
-
 ### Community 263 - "biquad_test.dart"
 Cohesion: 0.15
 Nodes (13): build, confirmLabel, _controller, createState, dispose, initialMs, initState, _ShotTimeDialog (+5 more)
 
-### Community 264 - "ios_audio_session_test.dart"
-Cohesion: 0.25
-Nodes (7): Directory, package:path/path.dart, package:simple_shot_timer/services/export_service.dart, package:simple_shot_timer/services/video/export_plan.dart, main, temp, touch
-
 ### Community 265 - "VideoImportController"
-Cohesion: 0.05
-Nodes (36): drill_editor_screen.dart, applyDrill, confirmed, _confirmSkipped, createDrill, delete, draft, drill (+28 more)
+Cohesion: 0.06
+Nodes (34): drill_editor_screen.dart, confirmed, _confirmSkipped, createDrill, delete, draft, drill, drills (+26 more)
 
 ### Community 267 - "_Player"
 Cohesion: 0.22
 Nodes (9): build, _controller, createState, dispose, _ImportCodeDialog, _ImportCodeDialogState, initState, _paste (+1 more)
 
 ### Community 268 - "BeepPlayer"
-Cohesion: 0.06
-Nodes (35): app.dart, _Audio, _ScriptedMicrophone, _SilentBeep, audio, db, links, main (+27 more)
+Cohesion: 0.11
+Nodes (18): app.dart, audio, db, links, main, prefs, setPreferredOrientations, startApp (+10 more)
 
 ### Community 269 - "OverlayFrames"
-Cohesion: 0.13
-Nodes (15): AVAsynchronousVideoCompositionRequest, AVVideoCompositing, AVVideoCompositionInstructionProtocol, AVVideoCompositionRenderContext, CGImagePropertyOrientation, CMPersistentTrackID, CMTimeRange, CVPixelBuffer (+7 more)
-
-### Community 271 - "VideoSession"
-Cohesion: 0.29
-Nodes (7): _Session, VideoSession, _FakeSession, _NoFilesSession, _NoSession, _Session, _FakeSession
+Cohesion: 0.10
+Nodes (25): AVAssetExportSession, AVAsynchronousVideoCompositionRequest, AVURLAsset, AVVideoCompositionInstructionProtocol, CGFloat, CGImagePropertyOrientation, CGSize, CIImage (+17 more)
 
 ### Community 274 - "volume_service.dart"
 Cohesion: 0.23
-Nodes (12): DrillEditorScreen, _DrillEditorScreenState, PlaylistNotesScreen, _PlaylistNotesScreenState, ShotTimeline, _ShotTimelineState, ClearAreaHint, _ClearAreaHintState (+4 more)
+Nodes (12): ExportButtons, _ExportButtonsState, NoticePanel, _NoticePanelState, ShotTimeline, _ShotTimelineState, ClearAreaHint, _ClearAreaHintState (+4 more)
 
 ### Community 277 - "mic_level_meter.dart"
 Cohesion: 0.05
-Nodes (32): base, buildAppTheme, kMiddleGrey, monochromeScheme, scheme, confirmDialog, destructive, dismissible (+24 more)
-
-### Community 278 - "BuildContext"
-Cohesion: 0.22
-Nodes (8): isStorageFull, logFailure, LogProviderFailures, _noSpaceErrno, providerDidFail, _sqliteFull, package:sqflite/sqflite.dart, ProviderObserver
+Nodes (39): collapsible_text.dart, fitted_title.dart, build, FittedTitle, maxHeight, smallestLine, style, text (+31 more)
 
 ### Community 280 - "CustomPainter"
 Cohesion: 0.25
 Nodes (8): CustomPainter, _LevelsPainter, _WindowPainter, _QrPainter, _TimelinePainter, _MinimapPainter, _CoveredPainter, _HudPainter
 
 ### Community 281 - "sensitivity_selector.dart"
-Cohesion: 0.17
-Nodes (11): AppNavigationBar, build, fits, fittedLabelSize, _labelInset, onDestinationSelected, selectedIndex, showVideo (+3 more)
+Cohesion: 0.10
+Nodes (19): AppNavigationBar, build, fits, fittedLabelSize, _labelInset, onDestinationSelected, selectedIndex, showVideo (+11 more)
 
 ### Community 282 - "return"
 Cohesion: 0.18
 Nodes (10): AnimatedOpacity, package:simple_shot_timer/services/video/hud.dart, package:simple_shot_timer/widgets/video/clear_area_hint.dart, elsewhere, expectItGoes, main, off, on (+2 more)
 
-### Community 283 - "ios_audio_session_test.dart"
-Cohesion: 0.29
-Nodes (6): package:simple_shot_timer/services/ios_audio_session.dart, calls, channel, installHandler, main, messenger
-
-### Community 284 - "sensitivity_selector.dart"
-Cohesion: 0.67
-Nodes (3): BuildContext, AppLocalizationsX, HudLabelsOf
-
 ### Community 287 - "mic_access_service.dart"
-Cohesion: 0.12
-Nodes (14): _channel, _invoke, IosAudioSession, lastError, useDefaultMode, useMeasurementMode, isAllowed, MicAccessService (+6 more)
+Cohesion: 0.06
+Nodes (30): _channel, _invoke, IosAudioSession, lastError, useDefaultMode, useMeasurementMode, landed, pause (+22 more)
 
 ### Community 288 - "dart:async"
-Cohesion: 0.07
-Nodes (29): Completer, dart:async, Future, answered, build, setting, wake, _apply (+21 more)
+Cohesion: 0.10
+Nodes (19): Completer, Duration, _drain, _draining, _endGap, _gap, _gapTimer, landed (+11 more)
 
 ### Community 289 - "settings_slider_test.dart"
 Cohesion: 0.03
-Nodes (85): AbsorbPointer, AsyncNotifier, HistoryNotifier, ListTile, package:simple_shot_timer/app.dart, package:simple_shot_timer/providers/history_provider.dart, package:simple_shot_timer/providers/screen_wake_provider.dart, package:simple_shot_timer/screens/main_shell.dart (+77 more)
+Nodes (79): AbsorbPointer, AsyncNotifier, HistoryNotifier, ListTile, package:simple_shot_timer/models/custom_drill.dart, package:simple_shot_timer/models/drill_playlist.dart, package:simple_shot_timer/models/shared_name.dart, package:simple_shot_timer/models/shared_notes.dart (+71 more)
 
 ### Community 291 - "screenWakeProvider"
 Cohesion: 0.15
-Nodes (16): build, SimpleShotTimerApp, TimerState, beepPlayerProvider, runEnvironmentProvider, shotSourceProvider, screenWakeProvider, _armOnsetDetection (+8 more)
+Nodes (14): TimerState, runEnvironmentProvider, shotSourceProvider, stringStoreProvider, _armOnsetDetection, _cleanup, _maybeHaptic, _releaseEnvironment (+6 more)
 
 ### Community 292 - "_provider"
-Cohesion: 0.20
-Nodes (10): _delete, _discard, _exportDraft, initState, _leave, _nudge, _onRelease, _onTouch (+2 more)
+Cohesion: 0.15
+Nodes (13): _delete, _discard, _exportDraft, initState, _leave, _nudge, _onRelease, _onTouch (+5 more)
 
 ### Community 293 - "load_failed.dart"
 Cohesion: 0.25
@@ -1208,32 +1178,28 @@ Nodes (8): build, done, DrillInbox, incomingLinksProvider, receiveCode, receiveL
 Cohesion: 0.25
 Nodes (7): ShotSensitivity, build, busy, onChanged, SensitivitySelector, value, ../../services/video/clip_analyzer.dart
 
-### Community 296 - "clip_player.dart"
-Cohesion: 0.18
-Nodes (10): ClipPlayer, landed, pause, _pauses, scrub, _seeker, settle, package:video_player/video_player.dart (+2 more)
-
 ## Ambiguous Edges - Review These
 - `Open Circular Arc Motif (timer dial / sound wave)` → `Shot Timer (shooting-sports timing) Concept`  [AMBIGUOUS]
   assets/branding/icon.png · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **3956 isolated node(s):** `$schema`, `registry`, `blocks`, `components`, `assets` (+3951 more)
+- **3976 isolated node(s):** `$schema`, `registry`, `blocks`, `components`, `assets` (+3971 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **45 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **46 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **What is the exact relationship between `Open Circular Arc Motif (timer dial / sound wave)` and `Shot Timer (shooting-sports timing) Concept`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **Why does `TimerString` connect `package:flutter_riverpod/flutter_riverpod.dart` to `History Screen`, `Timer Provider Core`, `settings_service_test.dart`, `drill_config_test.dart`, `Timer String Model`, `Screen Theming & State Display`, `main.dart`, `incoming_links.dart`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+- **Why does `TimerString` connect `ClipExporter` to `History Screen`, `Timer Provider Core`, `settings_service_test.dart`, `drill_config_test.dart`, `Timer String Model`, `Screen Theming & State Display`, `main.dart`, `incoming_links.dart`, `package:flutter_riverpod/flutter_riverpod.dart`?**
+  _High betweenness centrality (0.006) - this node is a cross-community bridge._
 - **Why does `ApiError` connect `clip_analyzer_runner.dart` to `slider_math_test.dart`?**
   _High betweenness centrality (0.006) - this node is a cross-community bridge._
-- **Why does `ClipAudioChannel` connect `MainActivity` to `.reply`, `Hyperframes Composition Brief: Simple Shot Timer`?**
-  _High betweenness centrality (0.003) - this node is a cross-community bridge._
+- **Why does `DatabaseService` connect `main.dart` to `_BigTimeDisplayState`, `SQLite Database Service`, `motion.dart`, `RunEnvironment`, `VideoSession`, `Monochrome Theme`?**
+  _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **What connects `ECDSA signature: DER SEQUENCE of two INTEGERs -> r || s, 32 bytes each.`, `An ES256 JSON Web Token for the App Store Connect API, good for 15 minutes.`, `Every page of a collection.` to the rest of the system?**
-  _3978 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _3998 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Audio Capture & Shot Detection` be split into smaller, more focused modules?**
   _Cohesion score 0.03125 - nodes in this community are weakly interconnected._
 - **Should `App Bootstrap & Providers` be split into smaller, more focused modules?**
