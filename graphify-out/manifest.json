@@ -5,7 +5,7 @@
     "semantic_hash": ""
   },
   "android/app/build.gradle.kts": {
-    "mtime": 1798451028.3829477,
+    "mtime": 1798465752.6698525,
     "ast_hash": "03b97be7ce12a5031e9389bafb4b5796",
     "semantic_hash": ""
   },
@@ -110,7 +110,7 @@
     "semantic_hash": ""
   },
   "lib/app.dart": {
-    "mtime": 1797590985.229272,
+    "mtime": 1798465752.6769085,
     "ast_hash": "bc6a48fc2864373f21bf751c37102322",
     "semantic_hash": ""
   },
@@ -645,8 +645,8 @@
     "semantic_hash": ""
   },
   "lib/widgets/settings_slider.dart": {
-    "mtime": 1798450782.2107403,
-    "ast_hash": "7c9d681a9261d9eea9172701c87fc658",
+    "mtime": 1798460640.1059947,
+    "ast_hash": "426c707fb4a45950832701b309274428",
     "semantic_hash": ""
   },
   "test/ios_audio_session_test.dart": {
@@ -665,8 +665,8 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798450609.2804732,
-    "ast_hash": "c15c6aceadc74c241c2a167d2f5ad87f",
+    "mtime": 1798460413.96228,
+    "ast_hash": "7a508790205f8fd08d02b0f831177670",
     "semantic_hash": ""
   },
   "lib/models/custom_drill.dart": {
@@ -850,8 +850,8 @@
     "semantic_hash": ""
   },
   "lib/theme/app_theme.dart": {
-    "mtime": 1798450752.7348895,
-    "ast_hash": "60c96dddcc2a6864751a95d559da8da7",
+    "mtime": 1798465752.675911,
+    "ast_hash": "64f0cf435b74d5197eebbde4f7f8eedc",
     "semantic_hash": ""
   },
   "lib/utils/motion.dart": {
@@ -2945,8 +2945,8 @@
     "semantic_hash": ""
   },
   "integration_test/app_preview.dart": {
-    "mtime": 1798448473.4534557,
-    "ast_hash": "f55874ad66f3c860315209a16b0f16b0",
+    "mtime": 1798453346.1562822,
+    "ast_hash": "a79406048f12db8905fb3e0567038658",
     "semantic_hash": ""
   },
   "ios/Runner/AppIcon.icon/icon.json": {
@@ -3810,8 +3810,8 @@
     "semantic_hash": ""
   },
   "CONTRIBUTING.md": {
-    "mtime": 1798450609.2794716,
-    "ast_hash": "e6f5b98261c13be429725a1f69bdb98d",
+    "mtime": 1798460413.9613805,
+    "ast_hash": "0844d9a0690c0b634dd12688c3a1f046",
     "semantic_hash": ""
   },
   "lib/providers/screen_wake_provider.dart": {
@@ -4705,13 +4705,18 @@
     "semantic_hash": ""
   },
   "test/adaptive_controls_test.dart": {
-    "mtime": 1798450793.0823097,
-    "ast_hash": "93949143ccaee21ed7420551b45d2f16",
+    "mtime": 1798465267.4739442,
+    "ast_hash": "93caef68e05e2a87dd0eda4230b002fe",
     "semantic_hash": ""
   },
   "test/shared_controls_test.dart": {
-    "mtime": 1798450562.9616702,
-    "ast_hash": "fab3f18523417fecdd77fd6e08d6b86b",
+    "mtime": 1798460413.9602644,
+    "ast_hash": "fa3f44dfb00297d84d3fe6892df06fb7",
+    "semantic_hash": ""
+  },
+  "lib/widgets/adaptive/app_slider.dart": {
+    "mtime": 1798465752.6769085,
+    "ast_hash": "db0e1b69ec4dd2c94bbcd1956fd92e35",
     "semantic_hash": ""
   }
 }
