@@ -33,9 +33,8 @@ import 'package:simple_shot_timer/widgets/setup_chips.dart';
 import 'roboto.dart';
 import 'timer_harness.dart';
 
-// The Timer tab while a string runs (issue #127): first its header alone, with
-// the line that fills until the beep, then the large time alone, then both in
-// the app.
+// The Timer tab while a string runs (issue #127): first its header alone, then
+// the large time alone, then both in the app.
 
 class _NoHistory extends HistoryNotifier {
   @override
@@ -90,20 +89,12 @@ void main() {
 
   final header = find.byType(RunHeader);
   Finder inHeader(Finder what) => find.descendant(of: header, matching: what);
-  // The line: first all of it, then on top what is filled, and the mark.
-  final bars = inHeader(find.byType(DecoratedBox));
-  final mark = inHeader(find.byType(ColoredBox));
-
-  /// How much of the line is filled, 0 to 1.
-  double filled(WidgetTester tester) =>
-      tester.getSize(bars.last).width / tester.getSize(bars.first).width;
 
   group('the header', () {
     /// Shows it as wide as on a 360 dp phone.
     Future<void> show(
       WidgetTester tester,
       AppSettings settings, {
-      int elapsedMs = 0,
       int cycle = 1,
       String? drillName = 'El Presidente',
       bool compact = false,
@@ -116,7 +107,6 @@ void main() {
                 width: 328,
                 child: RunHeader(
                   config: DrillConfig.fromSettings(settings),
-                  elapsedMs: elapsedMs,
                   cycle: cycle,
                   drillName: drillName,
                   compact: compact,
@@ -126,37 +116,14 @@ void main() {
           ),
         );
 
-    testWidgets('names the drill and its par time, above the line',
-        (tester) async {
+    testWidgets('names the drill and its par time', (tester) async {
       await show(tester, _par);
       expect(find.text('El Presidente'), findsOneWidget);
-      expect(tester.getBottomLeft(find.text('Par 2.0s')).dy,
-          lessThan(tester.getTopLeft(bars.first).dy));
+      expect(find.text('Par 2.0s'), findsOneWidget);
       expect(find.textContaining('CYCLE'), findsNothing);
     });
 
-    testWidgets('the line fills until the beep, and stays full after it',
-        (tester) async {
-      for (final (elapsedMs, share) in [
-        (0, 0.0),
-        (500, 0.25),
-        (1900, 0.95),
-        (2000, 1.0),
-        (2050, 1.0),
-        (7000, 1.0),
-      ]) {
-        await show(tester, _par, elapsedMs: elapsedMs);
-        expect(filled(tester), closeTo(share, 0.001), reason: '$elapsedMs ms');
-        expect(tester.getTopLeft(bars.last), tester.getTopLeft(bars.first));
-        // The beep's mark ends it, and does not move.
-        final line = tester.getRect(bars.first);
-        expect(tester.getRect(mark).left, line.right + 2);
-        expect(tester.getRect(mark).height, greaterThan(line.height));
-      }
-    });
-
-    testWidgets('a Stage drill has its stage time and the line for it',
-        (tester) async {
+    testWidgets('a Stage drill has its stage time', (tester) async {
       await show(
         tester,
         // The par repeats of the settings are not for it.
@@ -165,19 +132,16 @@ void main() {
           stageDurationMs: 60000,
           parRepeatCount: 3,
         ),
-        elapsedMs: 15000,
       );
       expect(find.text('Stage 60s'), findsOneWidget);
       expect(find.textContaining('CYCLE'), findsNothing);
-      expect(filled(tester), closeTo(0.25, 0.001));
     });
 
-    testWidgets('a Standard drill has its name and no line', (tester) async {
+    testWidgets('a Standard drill has its name alone', (tester) async {
       const standard = AppSettings();
-      await show(tester, standard, elapsedMs: 3000);
+      await show(tester, standard);
       expect(inHeader(find.byType(Text)), findsOneWidget);
       expect(find.text('El Presidente'), findsOneWidget);
-      expect(mark, findsNothing);
 
       await show(tester, standard, drillName: null);
       expect(inHeader(find.byType(Text)), findsNothing);
@@ -190,25 +154,16 @@ void main() {
       expect(find.text('Par 2.0s'), findsOneWidget);
     });
 
-    testWidgets('a par time of zero has no beep, so no line', (tester) async {
-      await show(tester, _par.copyWith(parDurationMs: 0), elapsedMs: 3000);
-      expect(tester.takeException(), isNull);
-      expect(mark, findsNothing);
-    });
-
-    testWidgets('several par beeps add the cycle, below the line',
+    testWidgets('several par beeps add the cycle, below the drill',
         (tester) async {
       await show(
         tester,
         _par.copyWith(parRepeatCount: 4),
-        elapsedMs: 500,
         cycle: 2,
       );
-      expect(filled(tester), closeTo(0.25, 0.001),
-          reason: 'the line is for the beep of this cycle');
       expect(find.text('Par 2.0s × 4'), findsOneWidget);
       expect(tester.getTopLeft(find.text('CYCLE 2 OF 4')).dy,
-          greaterThan(tester.getBottomLeft(mark).dy));
+          greaterThan(tester.getBottomLeft(find.text('Par 2.0s × 4')).dy));
     });
 
     testWidgets('on a compact screen only the drill and its time are left out',
@@ -217,7 +172,6 @@ void main() {
           cycle: 2, compact: true);
       expect(inHeader(find.byType(Text)), findsOneWidget);
       expect(find.text('CYCLE 2 OF 4'), findsOneWidget);
-      expect(mark, findsOneWidget);
       expect(tester.getSize(header).height, lessThan(50));
     });
 
@@ -239,13 +193,12 @@ void main() {
 
     testWidgets('is one line to a screen reader', (tester) async {
       final semantics = tester.ensureSemantics();
-      await show(tester, _par, elapsedMs: 500);
+      await show(tester, _par);
       expect(
         find.bySemanticsLabel(RegExp(r'^El Presidente\s+·\s+Par 2\.0s$')),
         findsOneWidget,
       );
-      expect(find.bySemanticsLabel(RegExp('.')), findsOneWidget,
-          reason: 'the line would only repeat it');
+      expect(find.bySemanticsLabel(RegExp('.')), findsOneWidget);
       semantics.dispose();
     });
   });
@@ -409,29 +362,6 @@ void main() {
       expect(find.text('Drill 1 of 2 · Bill Drill'), findsOneWidget);
       expect(inHeader(find.text('Bill Drill')), findsNothing);
       expect(inHeader(find.text('Par 2.0s')), findsOneWidget);
-      await press(tester, Icons.stop);
-    });
-
-    testWidgets('goes on filling the line when a shot holds the time',
-        (tester) async {
-      final h = await pumpApp(tester);
-      await press(tester, Icons.play_arrow);
-      h.source.fire(120);
-
-      // The clock of a run is a real one. Fake time makes it tick.
-      Future<double> later() async {
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 250)));
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(filled(tester), closeTo(h.state.elapsedMs / 2000, 0.01));
-        return filled(tester);
-      }
-
-      final first = await later();
-      expect(first, inExclusiveRange(0, 1));
-      final held = tester.widget<BigTimeDisplay>(number).timeMs;
-      expect(await later(), greaterThan(first + 0.05));
-      expect(tester.widget<BigTimeDisplay>(number).timeMs, held);
       await press(tester, Icons.stop);
     });
 

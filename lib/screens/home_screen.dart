@@ -679,7 +679,6 @@ class _RunningView extends StatelessWidget {
               child: _Fit(
                 child: RunHeader(
                   config: DrillConfig.fromSettings(settings),
-                  elapsedMs: state.elapsedMs,
                   cycle: state.currentParIndex,
                   drillName: drillName,
                   compact: compact,

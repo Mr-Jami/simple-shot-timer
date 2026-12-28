@@ -295,24 +295,23 @@ void main() {
     });
   });
 
-  group('DrillConfig.beepMs', () {
-    int? beepMs(AppSettings s) => DrillConfig.fromSettings(s).beepMs;
+  group('DrillConfig.lastBeepMs', () {
+    int? lastBeepMs(AppSettings s) => DrillConfig.fromSettings(s).lastBeepMs;
 
-    test('is the par time, whatever follows it', () {
+    test('is the end of the last par time, with the rests before it', () {
       const par = AppSettings(drillMode: DrillMode.par, parDurationMs: 1500);
-      expect(beepMs(par), 1500);
+      expect(lastBeepMs(par), 1500);
       for (final restMs in [0, 4000]) {
-        final repeated = DrillConfig.fromSettings(
-          par.copyWith(parRepeatCount: 3, parIntervalMs: restMs),
+        expect(
+          lastBeepMs(par.copyWith(parRepeatCount: 3, parIntervalMs: restMs)),
+          4500 + 2 * restMs,
         );
-        expect(repeated.beepMs, 1500);
-        expect(repeated.lastBeepMs, 4500 + 2 * restMs);
       }
     });
 
     test('is the stage time', () {
       expect(
-        beepMs(const AppSettings(
+        lastBeepMs(const AppSettings(
           drillMode: DrillMode.stage,
           stageDurationMs: 90000,
         )),
@@ -321,9 +320,10 @@ void main() {
     });
 
     test('is null where nothing beeps after the start', () {
-      expect(beepMs(const AppSettings()), isNull);
+      expect(lastBeepMs(const AppSettings()), isNull);
       expect(
-        beepMs(const AppSettings(drillMode: DrillMode.par, parDurationMs: 0)),
+        lastBeepMs(
+            const AppSettings(drillMode: DrillMode.par, parDurationMs: 0)),
         isNull,
       );
     });
