@@ -20,6 +20,7 @@ import 'package:simple_shot_timer/services/database_service.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/theme/app_theme.dart';
 import 'package:simple_shot_timer/widgets/adaptive/app_navigation_bar.dart';
+import 'package:simple_shot_timer/widgets/big_time_display.dart';
 
 import 'roboto.dart';
 import 'timer_harness.dart';
@@ -44,7 +45,11 @@ class _Db implements DatabaseService {
 
   @override
   Future<void> updateStringMeta(int id,
-      {String? label, String? notes, int? penaltyMs}) async {}
+      {String? label, String? notes, int? penaltyMs}) async {
+    final at = store.strings.indexWhere((s) => s.id == id);
+    store.strings[at] = store.strings[at]
+        .copyWith(label: label, notes: notes, penaltyMs: penaltyMs);
+  }
 
   @override
   Future<TimerString?> takeString(int id) async {
@@ -195,6 +200,36 @@ void main() {
     expect(total, findsOneWidget);
     expect(h.state.shots.single.timeMs, 7250);
     expect(find.textContaining('7.25'), findsWidgets);
+  });
+
+  testWidgets('a penalty given in Review counts in the result', (tester) async {
+    final h = await pumpApp(tester);
+    await run(tester, h, 5000);
+    final before = h.state.totalMs;
+    await tap(tester, find.text('Review'));
+    await tap(tester, find.byTooltip('Add 1 s of penalty'));
+    await tap(tester, find.byTooltip('Add 1 s of penalty'));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    final string = h.store.strings.single;
+    expect(string.penaltyMs, 2000);
+    expect(h.state.totalMs, before + 2000);
+    // The same total as on the other two tabs that show it.
+    expect(h.state.totalMs, string.totalTimeMs);
+    final shown = tester.widget<BigTimeDisplay>(find.byType(BigTimeDisplay));
+    expect(shown.timeMs, string.totalTimeMs);
+    // The times of the shots are what they were.
+    expect(h.state.firstShotMs, before);
+
+    // Taken back, and the next string has none.
+    await tap(tester, find.text('Review'));
+    await tap(tester, find.byTooltip('Remove 1 s of penalty'));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(h.state.totalMs, before + 1000);
+    await run(tester, h, 4000);
+    expect(h.state.penaltyMs, 0);
   });
 
   group('it goes with its string', () {

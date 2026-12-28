@@ -297,8 +297,9 @@ void main() {
         async.flushMicrotasks();
         // The result follows, with the shot that is still missing. Not
         // what another string holds.
-        h.timer.showHeld(id, edited);
-        h.timer.showHeld(id + 1, const []);
+        final held = h.store.strings.single;
+        h.timer.showHeld(held);
+        h.timer.showHeld(held.copyWith(id: id + 1, shots: const []));
         expect(times(h.state.shots), [700, 1500, 2500]);
         expect([for (final s in h.state.shots) s.index], [0, 1, 2]);
         expect(h.state.saveFailure, SaveFailure.other);
@@ -310,11 +311,19 @@ void main() {
 
         // Saved, it goes on following Review for as long as it shows (issue
         // #160).
-        h.timer.showHeld(id, edited);
+        final later = held.copyWith(shots: edited, penaltyMs: 2000);
+        h.timer.showHeld(later);
         expect(times(h.state.shots), [1500, 2500]);
+        expect(h.state.totalMs, later.totalTimeMs);
+        expect(h.state.totalMs, 4500);
         h.startRun(async);
-        h.timer.showHeld(id, edited);
+        h.timer.showHeld(later);
         expect(h.state.shots, isEmpty, reason: 'a string is running');
+        // The next string begins without it.
+        h.source.fire(600);
+        async.flushMicrotasks();
+        h.stopRun(async);
+        expect(h.state.penaltyMs, 0);
       });
     });
 

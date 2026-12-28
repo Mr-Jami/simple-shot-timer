@@ -496,12 +496,17 @@ class TimerNotifier extends Notifier<TimerState> {
     if (state.saveFailure != null) await _saveResult();
   }
 
-  /// The saved string [id] holds the shots [held] by now: it was changed in
-  /// Review. The result follows it, together with a shot that was added here
-  /// and is still not saved.
-  void showHeld(int id, List<Shot> held) {
-    if (id != state.savedStringId || state.phase != TimerPhase.finished) return;
-    state = state.copyWith(shots: orderedShots([...held, ..._added]));
+  /// What the history holds of a string by now: it was changed in Review.
+  /// The result follows it, in its shots and its penalty, together with a
+  /// shot that was added here and is still not saved.
+  void showHeld(TimerString held) {
+    if (held.id != state.savedStringId || state.phase != TimerPhase.finished) {
+      return;
+    }
+    state = state.copyWith(
+      shots: orderedShots([...held.shots, ..._added]),
+      penaltyMs: held.penaltyMs,
+    );
   }
 
   /// Saves what the history does not hold of the finished run: the run, if

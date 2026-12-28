@@ -75,7 +75,7 @@ class HomeScreen extends ConsumerWidget {
       ref.listen(stringByIdProvider(saved), (_, read) {
         final string = read.isLoading ? null : read.valueOrNull;
         if (string == null) return;
-        ref.read(timerProvider.notifier).showHeld(saved, string.shots);
+        ref.read(timerProvider.notifier).showHeld(string);
       });
       ref.listen(historyProvider, (before, now) {
         bool listed(AsyncValue<List<TimerString>>? history) =>
@@ -623,7 +623,7 @@ class _BreakView extends StatelessWidget {
             child: Text(
               last == null
                   ? context.tr('home.noShotsDetected')
-                  : _lastResult(context, last.timeMs, state.shotCount),
+                  : _lastResult(context, state.totalMs, state.shotCount),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -869,10 +869,9 @@ class _FinishedView extends ConsumerWidget {
       );
     }
 
-    final last = state.lastShot;
     final savedAt = state.savedAt;
     final time = BigTimeDisplay(
-      timeMs: last?.timeMs ?? 0,
+      timeMs: state.totalMs,
       label: context.tr('home.total'),
     );
     final stats = _StatsRow(
