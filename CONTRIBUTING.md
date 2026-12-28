@@ -169,29 +169,35 @@ never picks one of the two: it uses a control that has both looks.
 | one of many | `AppPickerTile` | `DropdownButton`, `DropdownMenu` |
 | a switch | `SwitchListTile.adaptive`, `Switch.adaptive` | `SwitchListTile`, `Switch` |
 | a slider | `SettingsIntSlider`, `SettingsDoubleSlider`, or a plain `Slider` | `Slider.adaptive` |
-| a wait | `CircularProgressIndicator.adaptive` | `CircularProgressIndicator` |
+| a wait of unknown length | `CircularProgressIndicator.adaptive` | `CircularProgressIndicator` |
 | progress | `AppProgressBar` | `LinearProgressIndicator` |
 | the tabs | `AppNavigationBar` | `NavigationBar`, `TabBar` |
-| the icons for share, more and forward | `Icons.adaptive.share_outlined` and so on | `Icons.share`, `Icons.ios_share` |
+| an icon that differs by platform (share, more, forward) | `Icons.adaptive.share_outlined` and so on | `Icons.share`, `Icons.ios_share` |
 | the icon for back | `BackButtonIcon` | `Icons.arrow_back` |
 
 Buttons, app bars, list rows, chips, bottom sheets and snack bars are the
 plain Flutter ones. The theme (`lib/theme/app_theme.dart`) gives them what
-they need on iPhone, so don't style them for one platform on a page.
+they need on iPhone. A page does not ask which platform it is on to look
+different there, and has no theme or switch colour of its own.
 
-`test/shared_controls_test.dart` fails when code outside
-`lib/widgets/adaptive/` uses a control of the last column, and names the one
-to use. If the app needs a control that has no shared version yet:
+`test/shared_controls_test.dart` enforces all of this. It fails when a page
+uses a control of the last column, and names the one to use. It also fails
+when a page uses a Material widget the app has not used before: someone first
+has to decide how that one looks on an iPhone. Then either
 
-1. Add it to `lib/widgets/adaptive/`, with both looks. It asks
-   `context.appleLook` which one to draw.
-2. Test both in `test/adaptive_controls_test.dart`.
-3. Name it in the table of `test/shared_controls_test.dart` and in the one
-   above.
+- it looks right on both, or the theme can make it so: add it to `_allowed`
+  in that test, under the reason that fits; or
+- it needs a shared version:
+  1. Add it to `lib/widgets/adaptive/`, with both looks. It asks
+     `context.appleLook` which one to draw.
+  2. Test both in `test/adaptive_controls_test.dart`.
+  3. Name it in `_rules` in `test/shared_controls_test.dart` and in the table
+     above.
 
 A Flutter update can bring new controls. The same test then fails until each
-of them has a rule or a reason why it needs none. Don't take an entry off the
-list, or add an exception, only to make it pass.
+of them has a rule or a reason why it needs none. (CI runs the Flutter version
+named above. With another one on your machine, this can fail for you alone.)
+Don't change a list or add an exception only to make the test pass.
 
 ## Pull request title and description
 

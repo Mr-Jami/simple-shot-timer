@@ -24,7 +24,8 @@ Future<T?> showAppDialog<T>({
 
 /// What a button of an [AppDialog] is for, which decides how it looks.
 enum AppDialogRole {
-  /// Closes the dialog and changes nothing.
+  /// Closes the dialog and changes nothing. On Android it looks like
+  /// [plain]; on iPhone it has a place of its own.
   cancel,
 
   /// One more way on, beside the one that stands out.
@@ -37,12 +38,14 @@ enum AppDialogRole {
   destructive,
 }
 
+/// A button of an [AppDialog].
 class AppDialogAction {
   const AppDialogAction({
     required this.label,
     required this.onPressed,
     this.role = AppDialogRole.plain,
     this.icon,
+    this.done = false,
   }) : onPressedAt = null;
 
   /// For a button that has to say where it is, as the share sheet asks for.
@@ -51,17 +54,24 @@ class AppDialogAction {
     required ValueChanged<Rect> this.onPressedAt,
     this.role = AppDialogRole.plain,
     this.icon,
-  }) : onPressed = null;
+  })  : onPressed = null,
+        done = false;
 
   final String label;
 
   /// Null greys the button out.
   final VoidCallback? onPressed;
+
+  /// Gets the place of the button on the screen.
   final ValueChanged<Rect>? onPressedAt;
   final AppDialogRole role;
 
   /// On Android only: the buttons of an iPhone alert have none.
   final IconData? icon;
+
+  /// Shows a check mark, on both: the tap has done its work, and the dialog
+  /// stays open.
+  final bool done;
 
   /// What a tap does, for the button built with [button].
   VoidCallback? _tap(BuildContext button) {
@@ -124,7 +134,7 @@ class AppDialog extends StatelessWidget {
   }
 
   Widget _materialButton(BuildContext context, AppDialogAction action) {
-    final icon = action.icon;
+    final icon = action.done ? Icons.check : action.icon;
     final label = Text(action.label);
     final onPressed = action._tap(context);
     switch (action.role) {
@@ -177,7 +187,7 @@ class AppDialog extends StatelessWidget {
               textStyle: action.role == AppDialogRole.destructive
                   ? TextStyle(color: Theme.of(context).colorScheme.error)
                   : null,
-              child: Text(action.label),
+              child: action.done ? _Done(action.label) : Text(action.label),
             ),
           ),
       ],
@@ -191,4 +201,25 @@ class AppDialog extends StatelessWidget {
     bool cancels(AppDialogAction a) => a.role == AppDialogRole.cancel;
     return actions.where((a) => !cancels(a)).followedBy(actions.where(cancels));
   }
+}
+
+/// A label with a check mark, for a button of an iPhone alert.
+class _Done extends StatelessWidget {
+  const _Done(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label),
+          const SizedBox(width: 4),
+          Icon(
+            Icons.check,
+            size: 18,
+            color: DefaultTextStyle.of(context).style.color,
+          ),
+        ],
+      );
 }

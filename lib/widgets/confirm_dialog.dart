@@ -10,7 +10,8 @@ import 'adaptive/app_dialog.dart';
 /// Asks [title], with [body] under it where the question needs more words;
 /// true only when the user picks [confirmLabel]. The other button says
 /// [cancelLabel], or Cancel. Unless [dismissible], a tap outside or Back
-/// does nothing: the user has to pick a button. With [destructive] the
+/// does nothing: the user has to pick a button. On iPhone a tap outside never
+/// does anything. With [destructive] the
 /// confirming button is red: for a delete that nothing brings back.
 Future<bool> confirmDialog(
   BuildContext context, {

@@ -12,13 +12,16 @@ import 'package:flutter_test/flutter_test.dart';
 /// `lib/widgets/adaptive/` or uses one the theme adapts. These tests fail
 /// when one does not, and say what to use instead.
 ///
-/// The table is keyed by the iOS controls Flutter has. A Flutter update that
-/// brings a new one fails here too, until someone has decided about it.
+/// A page may use a widget of Flutter's Material library only when someone
+/// has decided how it looks on an iPhone: [_allowed] says which, and why.
+/// [_rules] says what to use in place of the others. A Flutter update that
+/// brings a new control fails here too, until someone has decided about it.
 ///
 /// If you are here because of a failure: use what the message names. If the
 /// app needs a control that has no shared version yet, add one to
 /// `lib/widgets/adaptive/` that draws both looks, test it on both platforms
-/// in `adaptive_controls_test.dart`, and name it in the table.
+/// in `adaptive_controls_test.dart`, and name it in [_rules]. "Controls" in
+/// CONTRIBUTING.md has the steps.
 const _folder = 'lib/widgets/adaptive/';
 
 class _Rule {
@@ -34,6 +37,64 @@ class _Rule {
 
 const _dialog = 'AppDialog with showAppDialog, or confirmDialog';
 const _noneYet = 'nothing yet: add a shared control for it to $_folder';
+
+/// The Material names a page may use as they are, and why. Anything else of
+/// that library is a problem until it is in here or in [_rules].
+const _allowed = {
+  'the theme gives it its iPhone look': [
+    'AppBar',
+    'AppBarTheme',
+    'FilledButton',
+    'IconButton',
+    'InkWell',
+    'ListTile',
+    'OutlinedButton',
+    'Slider',
+    'TextButton',
+  ],
+  'it adapts by itself, some with .adaptive, which _rules asks for': [
+    'BackButton',
+    'BackButtonIcon',
+    'Checkbox',
+    'CheckboxListTile',
+    'CircularProgressIndicator',
+    'CloseButton',
+    'CloseButtonIcon',
+    'MaterialPageRoute',
+    'RefreshIndicator',
+    'SelectableText',
+    'Switch',
+    'SwitchListTile',
+    'Tooltip',
+    'TooltipTheme',
+  ],
+  'it looks the same on both, as iOS has nothing for it in Flutter': [
+    'Card',
+    'Chip',
+    'ChoiceChip',
+    'Divider',
+    'Material',
+    'ReorderableListView',
+    'Scaffold',
+    'ScaffoldMessenger',
+    'ScaffoldMessengerState',
+    'SnackBar',
+    'SnackBarAction',
+    'showLicensePage',
+    'showModalBottomSheet',
+  ],
+  'nothing of it is seen': [
+    'ButtonSegment',
+    'ColorScheme',
+    'Colors',
+    'Icons',
+    'MaterialApp',
+    'MaterialLocalizations',
+    'Theme',
+    'ThemeData',
+    'VisualDensity',
+  ],
+};
 
 /// Flutter's iOS controls, and what the app has for each.
 const _rules = {
@@ -122,7 +183,8 @@ const _rules = {
   ),
 };
 
-/// iOS controls of Flutter that need no rule, and why.
+/// iOS controls of Flutter that need no rule of their own, and why. A page
+/// uses none of them either.
 const _settled = {
   'the theme gives the Material one its iOS look': [
     'CupertinoButton',
@@ -178,7 +240,14 @@ const _exceptions = {
   ('lib/theme/app_theme.dart', 'SegmentedButton'),
   // A picture of the buttons that Reels and TikTok draw over a video.
   ('lib/widgets/video/clear_area_hint.dart', 'Icons.more_horiz'),
+  // What the phone can do, not how the app looks on it.
+  ('lib/screens/main_shell.dart', _platformCheck),
+  ('lib/screens/mic_flows.dart', _platformCheck),
+  ('lib/screens/video_editor_screen.dart', _platformCheck),
+  ('lib/widgets/timeline/timeline_controller.dart', _platformCheck),
 };
+
+const _platformCheck = 'a platform check';
 
 /// The source of [file] with comments and the text of strings taken out, so
 /// that a control may be written about. The lines stay the lines.
@@ -199,10 +268,26 @@ String _codeOf(File file) {
       );
 }
 
-RegExp _mention(String banned) => banned.endsWith('(')
-    ? RegExp('\\b${banned.substring(0, banned.length - 1)}'
-        r'(<[^()]*>)?\(')
-    : RegExp('\\b${RegExp.escape(banned)}\\b');
+RegExp _mention(String banned) => banned == _platformCheck
+    ? RegExp(r'\b(Platform\.is\w+|defaultTargetPlatform|TargetPlatform'
+        r'|appleLook|drawsAppleControls)\b')
+    : banned.endsWith('(')
+        ? RegExp('\\b${banned.substring(0, banned.length - 1)}'
+            r'(<[^()]*>)?(\(|\.new\b)')
+        : RegExp('\\b${RegExp.escape(banned)}\\b');
+
+/// Every public class of Flutter's Material library, and its functions that
+/// show something.
+final Set<String> _material = {
+  for (final f in _dartFiles(_flutter('material')))
+    for (final m in RegExp(
+      r'^(?:(?:abstract|base|final|sealed|interface|mixin) )*class ([A-Z]\w+)'
+      r'|^[A-Z]\w*[^\n(]* (show[A-Z]\w+)[<(]'
+      r'|^void (show[A-Z]\w+)[<(]',
+      multiLine: true,
+    ).allMatches(f.readAsStringSync()))
+      (m[1] ?? m[2] ?? m[3])!,
+};
 
 /// What is wrong in [code], as `line: what, and what to use`.
 List<String> _problems(String path, String code) {
@@ -223,6 +308,34 @@ List<String> _problems(String path, String code) {
       check(banned, _mention(banned), rule.use);
     }
   }
+  // What no rule names. Each word once: a page is long.
+  final words = {
+    for (final m in RegExp(r'\b[A-Za-z]\w+\b').allMatches(code)) m[0]!,
+  };
+  final decided = {
+    for (final names in _allowed.values) ...names,
+    for (final rule in _rules.values)
+      for (final banned in rule.banned) banned.split(RegExp(r'[(.]')).first,
+  };
+  for (final word in words) {
+    if (_material.contains(word) && !decided.contains(word)) {
+      check(word, _mention(word),
+          'nothing before someone has decided how it looks on an iPhone');
+    }
+    if (RegExp(r'^Cupertino[A-Z]').hasMatch(word) &&
+        !_rules.containsKey(word)) {
+      check(word, _mention(word),
+          'the Material one, or a shared control in $_folder');
+    }
+  }
+  check(_platformCheck, _mention(_platformCheck),
+      'a shared control in $_folder, or the theme');
+  check('a theme for one page', RegExp(r'\bTheme\('), 'lib/theme/');
+  check(
+    'a colour or an effect of its own',
+    RegExp(r'\b((in)?active(Thumb|Track)?Color|splashFactory|splashColor)\s*:'),
+    'the one of the theme',
+  );
   check('an iOS dialog or sheet', RegExp(r'\bshowCupertino\w+'),
       '$_dialog, AppMenuButton or AppPickerTile');
   check('an iOS icon', RegExp(r'\bCupertinoIcons\b'), 'Icons');
@@ -267,15 +380,20 @@ String _path(File f) => f.path.replaceAll(r'\', '/');
 
 void main() {
   test('every page takes its controls from $_folder or from the theme', () {
-    final files = _dartFiles(Directory('lib')).toList();
-    expect(files, isNotEmpty);
+    expect(_material, containsAll(['Switch', 'Drawer', 'showDatePicker']));
+    bool draws(String path) =>
+        path.startsWith('lib/screens/') || path.startsWith('lib/widgets/');
+    final pages = [
+      for (final f in _dartFiles(Directory('lib')))
+        if (draws(_path(f)) && !_path(f).startsWith(_folder)) f,
+    ];
+    expect(pages, isNotEmpty);
     final problems = [
-      for (final f in files)
-        if (!_path(f).startsWith(_folder)) ..._problems(_path(f), _codeOf(f)),
+      for (final f in pages) ..._problems(_path(f), _codeOf(f)),
     ];
     expect(problems, isEmpty,
-        reason: 'These controls look like Android on an iPhone, or the other '
-            'way round. See "Controls" in CONTRIBUTING.md.');
+        reason: 'These would look like Android on an iPhone, or the other way '
+            'round. See "Controls" in CONTRIBUTING.md.');
   });
 
   test('the check finds what it is for', () {
@@ -298,6 +416,23 @@ void main() {
       'CupertinoSwitch(value: v)',
       'showCupertinoModalPopup<int>(',
       'showDatePicker(context: c)',
+      'final make = Checkbox.new;',
+      // No rule names these.
+      'FloatingActionButton(onPressed: f)',
+      'ElevatedButton(onPressed: f, child: c)',
+      'drawer: Drawer(child: c)',
+      'CupertinoButton(onPressed: f, child: c)',
+      'MaterialBanner(content: c)',
+      'Navigator.push(c, CupertinoPageRoute(builder: b))',
+      'color: CupertinoColors.systemRed',
+      // A look made by the page itself.
+      'EdgeInsets.all(Platform.isIOS ? 20 : 16)',
+      'if (defaultTargetPlatform == TargetPlatform.iOS) x()',
+      'if (context.appleLook) x()',
+      'Theme(data: d, child: c)',
+      'SliderTheme(data: d, child: c)',
+      'Switch.adaptive(value: v, activeColor: Colors.green)',
+      'InkWell(splashFactory: f)',
     ]) {
       expect(find(code), isNotEmpty, reason: code);
     }
@@ -311,6 +446,8 @@ void main() {
       'AppNavigationBar(selectedIndex: 0)',
       'const BackButtonIcon()',
       'child: ShotTimeDialog()',
+      'Theme.of(context).colorScheme',
+      'FilledButton.icon(onPressed: f)',
     ]) {
       expect(find(code), isEmpty, reason: code);
     }
@@ -332,20 +469,27 @@ final b = "Switch('x')"; final c = TextField();
         _problems('x', _codeOf(file)), ['x:5: TextField -> use AppTextField']);
   });
 
-  test('no exception is left over', () {
+  test('an exception is for the one place it was made for', () {
     for (final (path, banned) in _exceptions) {
-      expect(_codeOf(File(path)), contains(_mention(banned)),
-          reason: '$path no longer has $banned: take it off the list');
+      final places = _codeOf(File(path))
+          .split('\n')
+          .where((line) => _mention(banned).hasMatch(line));
+      // The timeline keeps the platform it is told and asks it in one place.
+      final expected = path.endsWith('timeline_controller.dart') ? 2 : 1;
+      expect(places, hasLength(expected), reason: '$path: $banned');
     }
   });
 
   test('every control in $_folder has both looks', () {
     // The sheet is for the controls next to it, which ask before they show it.
-    const forApple = 'apple_action_sheet.dart';
+    const forApple = '${_folder}apple_action_sheet.dart';
     final files = _dartFiles(Directory(_folder)).toList();
     expect(files, hasLength(greaterThan(5)));
+    final tested = File('test/adaptive_controls_test.dart').readAsStringSync();
     for (final f in files) {
-      if (_path(f).endsWith(forApple)) continue;
+      if (_path(f) == forApple) continue;
+      expect(tested, contains(_path(f).replaceFirst('lib/', '')),
+          reason: '${_path(f)} has no test for its two looks');
       final code = _codeOf(f);
       expect(code, contains('appleLook'), reason: _path(f));
       expect(code, contains(RegExp(r'\bCupertino\w+|showAppleActionSheet')),
@@ -383,7 +527,7 @@ final b = "Switch('x')"; final c = TextField();
     test('an iOS control nobody has decided about', () {
       final widget = RegExp(
         r'^class (Cupertino\w+)(?:<[^{]*>)?\s+extends '
-        r'(?:StatelessWidget|StatefulWidget|InheritedWidget|RawScrollbar|FormField)',
+        r'\w*(?:Widget|Scrollbar|FormField)\b',
         multiLine: true,
       );
       final all = {
@@ -402,7 +546,9 @@ final b = "Switch('x')"; final c = TextField();
     });
 
     test('a Material control with an .adaptive version', () {
-      final adaptive = RegExp(r'\b([A-Z]\w+)\.adaptive\(\{');
+      final adaptive = RegExp(
+          r'^\s+(?:const |factory )*([A-Z]\w+)\.adaptive\(\s*\{',
+          multiLine: true);
       final all = {
         for (final f in _dartFiles(_flutter('material')))
           for (final m in adaptive.allMatches(f.readAsStringSync())) m[1]!,

@@ -33,14 +33,15 @@ class AppPickerTile<T> extends StatelessWidget {
           value: value,
           onChanged: (v) => onChanged(v as T),
           items: [
-            for (final (value, name) in options)
-              DropdownMenuItem(value: value, child: Text(name)),
+            for (final (option, name) in options)
+              DropdownMenuItem(value: option, child: Text(name)),
           ],
         ),
       );
     }
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurfaceVariant;
+    final current = options.where((o) => o.$1 == value).firstOrNull;
     return ListTile(
       title: Text(title),
       trailing: ConstrainedBox(
@@ -52,7 +53,7 @@ class AppPickerTile<T> extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                options.firstWhere((o) => o.$1 == value).$2,
+                current?.$2 ?? '',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyLarge?.copyWith(color: color),
@@ -72,11 +73,11 @@ class AppPickerTile<T> extends StatelessWidget {
       context,
       title: title,
       actions: [
-        for (final (value, name) in options)
+        for (final (option, name) in options)
           AppleSheetAction(
-            value: value,
+            value: option,
             label: name,
-            selected: value == this.value,
+            selected: option == value,
           ),
       ],
     );

@@ -235,7 +235,6 @@ class _AppleSwitch extends Adaptation<SwitchThemeData> {
 
   @override
   SwitchThemeData adapt(ThemeData theme, SwitchThemeData defaultValue) {
-    if (!drawsAppleControls(theme.platform)) return defaultValue;
     final scheme = theme.colorScheme;
     return SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(

@@ -11,9 +11,7 @@ See README → "Commit messages are store release notes".
 
 ## Test plan
 
-<!-- For a change to the UI: dialogs, menus, fields, switches and the like
-     come from the shared controls, which look right on Android and on iPhone.
-     See CONTRIBUTING.md → Controls. Say how it looks on both. -->
+- [ ] The UI is unchanged, or it uses the shared controls and looks right on Android and on iPhone ([Controls](https://github.com/Mr-Jami/simple-shot-timer/blob/main/CONTRIBUTING.md#controls)).
 
 ## Contributor terms
 

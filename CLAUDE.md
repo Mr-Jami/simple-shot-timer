@@ -3,8 +3,10 @@
 The app draws Material controls on Android and iOS controls on iPhone (issue #124). Read the "Controls" table in CONTRIBUTING.md before you write or change any UI.
 
 - Never use a raw `AlertDialog`, `showDialog`, `PopupMenuButton`, `TextField`, `SegmentedButton`, `DropdownButton`, `SwitchListTile(`, `CircularProgressIndicator(`, `LinearProgressIndicator`, `Icons.share` or any `Cupertino*` widget outside `lib/widgets/adaptive/`. Use `confirmDialog`, `AppDialog`, `AppMenuButton`, `AppTextField`, `AppSegments`, `AppPickerTile`, `AppProgressBar`, the `.adaptive` constructors and `Icons.adaptive`.
+- A page never checks the platform (`Platform.isIOS`, `defaultTargetPlatform`, `context.appleLook`) to look different, and has no `Theme(` or switch colour of its own. That belongs in `lib/widgets/adaptive/` or `lib/theme/app_theme.dart`.
+- A Material widget the app has not used before needs a decision about its look on iPhone first: see the steps under "Controls" in CONTRIBUTING.md.
 - A control that has no shared version yet gets one in `lib/widgets/adaptive/` with both looks, tests for both platforms in `test/adaptive_controls_test.dart`, and a line in both tables.
-- `test/shared_controls_test.dart` enforces this. When it fails, change the page. Do not weaken a rule or add an exception to make it pass without asking the user.
+- `test/shared_controls_test.dart` enforces this. When it fails, change the page. Do not weaken a rule, extend a list or add an exception just to make it pass; ask the user first.
 
 ## graphify
 

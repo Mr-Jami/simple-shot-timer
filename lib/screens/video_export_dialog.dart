@@ -187,7 +187,8 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
           [
             if (detail != null)
               AppDialogAction(
-                icon: _copied ? Icons.check : Icons.copy_outlined,
+                icon: Icons.copy_outlined,
+                done: _copied,
                 label: context.tr('export.copy'),
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: detail));

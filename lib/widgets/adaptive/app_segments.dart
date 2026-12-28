@@ -92,8 +92,8 @@ class _OnThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final weight = DefaultTextStyle.of(context).style.fontWeight!.value;
     final off = FontWeight.w500.value;
+    final weight = DefaultTextStyle.of(context).style.fontWeight?.value ?? off;
     final on = FontWeight.w600.value;
     final color = Color.lerp(
       scheme.onSurface,

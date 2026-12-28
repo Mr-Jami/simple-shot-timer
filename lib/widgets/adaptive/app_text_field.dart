@@ -62,12 +62,13 @@ class AppTextField extends StatelessWidget {
   final int? maxLines;
   final int? maxLength;
 
-  /// As high as the room it has, the text starting at the top.
+  /// As high as the room it has, the text starting at the top. [maxLines]
+  /// means nothing then.
   final bool expands;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
-  /// How many lines a hint or an error can take.
+  /// How many lines of [hint], [helper] or [error] show.
   static const int _noteLines = 3;
 
   @override
@@ -84,17 +85,18 @@ class AppTextField extends StatelessWidget {
         textInputAction: textInputAction,
         inputFormatters: inputFormatters,
         minLines: minLines,
-        maxLines: maxLines,
+        maxLines: expands ? null : maxLines,
         maxLength: maxLength,
         expands: expands,
         textAlignVertical: expands ? TextAlignVertical.top : null,
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
-          hintMaxLines: hint == null ? null : _noteLines,
+          hintMaxLines: _noteLines,
           helperText: helper,
+          helperMaxLines: _noteLines,
           errorText: error,
-          errorMaxLines: error == null ? null : _noteLines,
+          errorMaxLines: _noteLines,
           suffixText: suffix,
           border: boxed ? const OutlineInputBorder() : null,
         ),
@@ -144,7 +146,7 @@ class AppTextField extends StatelessWidget {
         textInputAction: textInputAction,
         inputFormatters: inputFormatters,
         minLines: minLines,
-        maxLines: maxLines,
+        maxLines: expands ? null : maxLines,
         maxLength: max,
         expands: expands,
         textAlignVertical: expands ? TextAlignVertical.top : null,

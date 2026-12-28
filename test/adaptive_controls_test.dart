@@ -220,6 +220,33 @@ void main() {
       }
     });
 
+    testWidgets('a button shows that its work is done, on both',
+        (tester) async {
+      for (final platform in _platforms) {
+        for (final done in [false, true]) {
+          await open(
+            tester,
+            platform,
+            (ctx) => [
+              AppDialogAction(
+                label: 'Copy',
+                icon: Icons.copy,
+                done: done,
+                onPressed: () {},
+              ),
+              three(ctx).first,
+            ],
+          );
+          expect(find.text('Copy'), findsOneWidget);
+          expect(
+            find.byIcon(Icons.check),
+            done ? findsOneWidget : findsNothing,
+            reason: '$platform',
+          );
+        }
+      }
+    });
+
     testWidgets('a button can say where it is', (tester) async {
       for (final platform in _platforms) {
         Rect? where;
@@ -357,6 +384,15 @@ void main() {
       await tap(tester, find.byType(DropdownButton<String?>));
       await tap(tester, find.text('System').last);
       expect(picked, [null]);
+    });
+
+    testWidgets('a choice that is gone from the list breaks nothing',
+        (tester) async {
+      final picked = await show(tester, _iPhone, 'xx');
+      await tap(tester, find.text('Language'));
+      expect(find.byIcon(Icons.check), findsNothing);
+      await tap(tester, find.text('Deutsch'));
+      expect(picked, ['de']);
     });
 
     testWidgets('is a row with a sheet on iPhone, the choice checked',

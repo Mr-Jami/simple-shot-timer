@@ -95,7 +95,6 @@ class _PlaylistNotesScreenState extends State<PlaylistNotesScreen> {
               autofocus: true,
               // As tall as the page, the text starting at its top.
               expands: true,
-              maxLines: null,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
               // The field's own limit counts as a reader does and shows
