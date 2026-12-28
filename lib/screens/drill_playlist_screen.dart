@@ -19,6 +19,7 @@ import '../widgets/hold_to_move_list.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/settings_slider.dart';
 import '../widgets/settings_widgets.dart';
+import '../widgets/sheet_scroll.dart';
 import 'drill_playlist_flows.dart';
 import 'drill_share_flows.dart';
 
@@ -395,29 +396,31 @@ class _AddDrillsSheetState extends ConsumerState<_AddDrillsSheet> {
                 child: Text(context.tr('playlists.noEligible')),
               ),
             Flexible(
-              child: ListView(
-                controller: _scroll,
-                shrinkWrap: true,
-                children: [
-                  ListTile(
-                    enabled: !playlist.isFull,
-                    leading: const Icon(Icons.add),
-                    title: Text(
-                      context.tr('drills.new'),
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+              child: SheetScroll(
+                child: ListView(
+                  controller: _scroll,
+                  shrinkWrap: true,
+                  children: [
+                    ListTile(
+                      enabled: !playlist.isFull,
+                      leading: const Icon(Icons.add),
+                      title: Text(
+                        context.tr('drills.new'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      onTap: _newDrill,
                     ),
-                    onTap: _newDrill,
-                  ),
-                  for (final d in drills)
-                    _AddDrillTile(
-                      drill: d,
-                      timesIn:
-                          playlist.drillIds.where((id) => id == d.id).length,
-                      onAdd: d.config.hasLastBeep && !playlist.isFull
-                          ? () => notifier.addDrill(playlistId, d.id)
-                          : null,
-                    ),
-                ],
+                    for (final d in drills)
+                      _AddDrillTile(
+                        drill: d,
+                        timesIn:
+                            playlist.drillIds.where((id) => id == d.id).length,
+                        onAdd: d.config.hasLastBeep && !playlist.isFull
+                            ? () => notifier.addDrill(playlistId, d.id)
+                            : null,
+                      ),
+                  ],
+                ),
               ),
             ),
             if (playable > 0 && playable < drills.length)

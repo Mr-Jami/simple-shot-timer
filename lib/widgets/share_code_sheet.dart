@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../i18n/app_localizations.dart';
 import 'labelled_text.dart';
 import 'qr_code_view.dart';
+import 'sheet_scroll.dart';
 
 /// Shows a drill or a playlist ready to hand on (issue #92): its link as a
 /// QR code for the phone next to this one, a button that opens the system's
@@ -84,79 +85,81 @@ class _ShareCodeSheetState extends State<_ShareCodeSheet> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.9,
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(widget.title, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 16),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 240),
-                  child: QrCodeView(
-                    data: widget.link,
-                    semanticLabel: context.tr('share.qrLabel'),
-                    tooLong: Text(
-                      context.tr('share.qrTooLong'),
-                      textAlign: TextAlign.center,
-                      style: muted,
+        child: SheetScroll(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(widget.title, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 16),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 240),
+                    child: QrCodeView(
+                      data: widget.link,
+                      semanticLabel: context.tr('share.qrLabel'),
+                      tooLong: Text(
+                        context.tr('share.qrTooLong'),
+                        textAlign: TextAlign.center,
+                        style: muted,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                widget.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 2),
-              Text(widget.summary, textAlign: TextAlign.center, style: muted),
-              if (widget.notes.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                LabelledText(
-                  label: context.tr('playlists.notes'),
-                  text: widget.notes,
-                  maxLines: 3,
+                const SizedBox(height: 16),
+                Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(widget.summary, textAlign: TextAlign.center, style: muted),
+                if (widget.notes.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  LabelledText(
+                    label: context.tr('playlists.notes'),
+                    text: widget.notes,
+                    maxLines: 3,
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Text(
+                  context.tr(
+                    widget.notes.isEmpty ? 'share.note' : 'share.noteWithNotes',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: muted,
+                ),
+                const SizedBox(height: 16),
+                Builder(
+                  builder: (button) => FilledButton.icon(
+                    style: big,
+                    icon: Icon(Icons.adaptive.share_outlined),
+                    label: Text(context.tr('share.sendLink')),
+                    onPressed: () {
+                      final box = button.findRenderObject()! as RenderBox;
+                      widget.onShare(box.localToGlobal(Offset.zero) & box.size);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  icon: Icon(_copied ? Icons.check : Icons.copy),
+                  label: Text(
+                    context.tr(_copied ? 'share.copied' : 'share.copyLink'),
+                  ),
+                  onPressed: _copy,
                 ),
               ],
-              const SizedBox(height: 16),
-              Text(
-                context.tr(
-                  widget.notes.isEmpty ? 'share.note' : 'share.noteWithNotes',
-                ),
-                textAlign: TextAlign.center,
-                style: muted,
-              ),
-              const SizedBox(height: 16),
-              Builder(
-                builder: (button) => FilledButton.icon(
-                  style: big,
-                  icon: Icon(Icons.adaptive.share_outlined),
-                  label: Text(context.tr('share.sendLink')),
-                  onPressed: () {
-                    final box = button.findRenderObject()! as RenderBox;
-                    widget.onShare(box.localToGlobal(Offset.zero) & box.size);
-                  },
-                ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                icon: Icon(_copied ? Icons.check : Icons.copy),
-                label: Text(
-                  context.tr(_copied ? 'share.copied' : 'share.copyLink'),
-                ),
-                onPressed: _copy,
-              ),
-            ],
+            ),
           ),
         ),
       ),

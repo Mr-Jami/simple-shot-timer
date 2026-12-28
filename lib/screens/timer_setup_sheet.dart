@@ -10,12 +10,14 @@ import '../models/drill_config.dart';
 import '../providers/app_busy_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/drill_controls.dart';
+import '../widgets/sheet_scroll.dart';
 
 /// Opens Timer setup over the Timer tab (issue #115): the controls for what
 /// the next START runs.
 ///
-/// Does nothing during a run. The chips that lead here are no buttons then,
-/// but Ready still takes a tap while it fades out after START. What is not
+/// Does nothing from the tap on START on. The chips that lead here are no
+/// buttons during a run, but the screen of before still takes a tap until
+/// the run shows, and while it fades out. What is not
 /// checked here is a playlist, which decides the setup itself: whoever
 /// offers the way here takes it back while one is playing.
 void openTimerSetup(BuildContext context, WidgetRef ref) {
@@ -40,11 +42,6 @@ class _TimerSetupSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // START tapped just before a chip: the run comes up a moment later, and
-    // nothing may cover its STOP.
-    ref.listen(runInProgressProvider, (_, running) {
-      if (running) Navigator.of(context).popUntil((route) => route.isFirst);
-    });
     final config = ref.watch(settingsProvider.select(DrillConfig.fromSettings));
     return SafeArea(
       child: SizedBox(
@@ -69,14 +66,16 @@ class _TimerSetupSheet extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 16),
-                children: [
-                  DrillControls(
-                    config: config,
-                    onChange: ref.read(settingsProvider.notifier).updateDrill,
-                  ),
-                ],
+              child: SheetScroll(
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  children: [
+                    DrillControls(
+                      config: config,
+                      onChange: ref.read(settingsProvider.notifier).updateDrill,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

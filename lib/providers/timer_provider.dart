@@ -145,6 +145,8 @@ class TimerNotifier extends Notifier<TimerState> {
     } finally {
       _starting = false;
       _cancelRequested = false;
+      // Still set when no run came of it.
+      if (state.starting) state = state.copyWith(starting: false);
     }
   }
 
@@ -206,7 +208,7 @@ class TimerNotifier extends Notifier<TimerState> {
     }
     // What the last start reported is over. A start that fails the same way
     // a second time has to be seen, and heard, to have failed again.
-    if (state.error != null) state = state.copyWith(clearError: true);
+    state = state.copyWith(starting: true, clearError: true);
     final settings = ref.read(settingsProvider);
     final detector = ref.read(shotSourceProvider);
     final micAllowed = await detector.hasPermission();
@@ -458,8 +460,10 @@ class TimerNotifier extends Notifier<TimerState> {
   /// time is the shooter's: the app has none to give once the run is over
   /// (issue #118). The shot goes into the cycle the run stopped in, which
   /// is the cycle [stopTimeMs] counts in, and into its place by time.
-  Future<void> addShotAfterRun(int timeMs) async {
-    if (state.phase != TimerPhase.finished) return;
+  ///
+  /// False if that run is no longer there to add it to.
+  Future<bool> addShotAfterRun(int timeMs) async {
+    if (state.phase != TimerPhase.finished) return false;
     final shot = Shot(
       stringId: state.savedStringId,
       index: state.shots.length,
@@ -470,6 +474,7 @@ class TimerNotifier extends Notifier<TimerState> {
     _added.add(shot);
     state = state.copyWith(shots: orderedShots([...state.shots, shot]));
     await _saveResult();
+    return true;
   }
 
   /// Tries once more to save the finished string on screen, as it is: no

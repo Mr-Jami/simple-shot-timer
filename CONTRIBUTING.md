@@ -180,6 +180,9 @@ plain Flutter ones. The theme (`lib/theme/app_theme.dart`) gives them what
 they need on iPhone. A page does not ask which platform it is on to look
 different there, and has no theme or switch colour of its own.
 
+What scrolls in a bottom sheet goes into a `SheetScroll`. Without it a drag
+down on the list cannot close the sheet, on either platform.
+
 `test/shared_controls_test.dart` enforces all of this. It fails when a page
 uses a control of the last column, and names the one to use. It also fails
 when a page uses a Material widget the app has not used before: someone first

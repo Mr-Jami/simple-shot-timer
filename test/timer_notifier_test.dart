@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
@@ -11,6 +12,7 @@ import 'package:simple_shot_timer/models/app_settings.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_state.dart';
+import 'package:simple_shot_timer/providers/app_busy_provider.dart';
 import 'package:simple_shot_timer/providers/mic_access_provider.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
@@ -28,6 +30,63 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
+  });
+
+  test('a start says so from the tap on, until the run shows or nothing '
+      'comes of it', () {
+    // Issue #160: until then the last screen is still up, and whatever its
+    // buttons open would cover the run's STOP.
+    fakeAsync((async) {
+      final h = TimerHarness(prefs);
+      h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+      expect(h.state.starting, isFalse);
+      h.source.permissionDelay = const Duration(milliseconds: 100);
+
+      h.timer.start();
+      expect(h.state.starting, isTrue, reason: 'in the same turn');
+      expect(h.phase, TimerPhase.idle);
+      expect(h.container.read(runInProgressProvider), isTrue);
+      async.elapse(const Duration(milliseconds: 200));
+      expect(h.phase, TimerPhase.running);
+      expect(h.state.starting, isFalse);
+      h.stopRun(async);
+      expect(h.container.read(runInProgressProvider), isFalse);
+
+      // Refused, failed and called off: each gives the screen back.
+      for (final (what, change) in <(String, void Function(bool))>[
+        ('refused', (on) => h.source.permissionGranted = !on),
+        ('no service', (on) => h.env.failForegroundOn = on),
+        ('no microphone', (on) => h.source.failStart = on),
+        ('called off', (on) {
+          if (on) scheduleMicrotask(h.timer.stop);
+        }),
+      ]) {
+        change(true);
+        h.timer.start();
+        expect(h.state.starting, isTrue, reason: what);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(h.state.starting, isFalse, reason: what);
+        expect(h.state.inProgress, isFalse, reason: what);
+        expect(h.container.read(runInProgressProvider), isFalse, reason: what);
+        change(false);
+      }
+    });
+  });
+
+  test('a shot for a run that is no longer there is turned down', () {
+    fakeAsync((async) {
+      final h = TimerHarness(prefs);
+      h.settings((s) => s.copyWith(delayMode: DelayMode.instant), async);
+      final added = <bool>[];
+      Future<void> add() async => added.add(await h.timer.addShotAfterRun(700));
+      h.press(add, async);
+      h.startRun(async);
+      h.press(add, async);
+      h.stopRun(async);
+      h.press(add, async);
+      expect(added, [false, false, true]);
+      expect(h.store.strings.single.shots, hasLength(1));
+    });
   });
 
   group('a run that detected nothing', () {

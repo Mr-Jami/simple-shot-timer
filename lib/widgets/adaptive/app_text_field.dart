@@ -48,8 +48,12 @@ class AppTextField extends StatelessWidget {
   /// A unit after the text.
   final String? suffix;
 
-  /// On Android: a box around the field, as on a page. Without it there is a
-  /// line under it, as in a dialog. An iPhone field always has its box.
+  /// For a field on a page, not in a dialog. On Android it has a box around
+  /// it then, in place of the line under it; an iPhone field always has its
+  /// box.
+  ///
+  /// A tap beside it closes the keyboard (issue #160). Not in a dialog: that
+  /// moves once the keyboard goes, and its buttons with it.
   final bool boxed;
   final bool autofocus;
   final bool autocorrect;
@@ -70,6 +74,10 @@ class AppTextField extends StatelessWidget {
 
   /// How many lines of [hint], [helper] or [error] show.
   static const int _noteLines = 3;
+
+  /// Another text field, and the menu over a selection, are not "beside".
+  TapRegionCallback? get _onTapOutside =>
+      boxed ? (_) => FocusManager.instance.primaryFocus?.unfocus() : null;
 
   @override
   Widget build(BuildContext context) =>
@@ -102,6 +110,7 @@ class AppTextField extends StatelessWidget {
         ),
         onChanged: onChanged,
         onSubmitted: onSubmitted,
+        onTapOutside: _onTapOutside,
       );
 
   Widget _apple(BuildContext context) {
@@ -152,6 +161,7 @@ class AppTextField extends StatelessWidget {
         textAlignVertical: expands ? TextAlignVertical.top : null,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
+        onTapOutside: _onTapOutside,
       ),
     );
 

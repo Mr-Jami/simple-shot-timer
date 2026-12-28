@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
@@ -63,7 +64,7 @@ void main() {
       final file = File('$dir/range.mp4')..writeAsStringSync('video');
       return file.path;
     });
-    final seen = <double>[];
+    final seen = <double?>[];
     final path =
         await picker.pick(ClipSource.files, session, onCopyProgress: seen.add);
     expect(path, '${session.dir.path}/range.mp4');
@@ -161,5 +162,103 @@ void main() {
     ).pick(ClipSource.photos, session);
     expect(path, '${session.dir.path}/clip.mp4');
     expect(cached.existsSync(), isFalse);
+  });
+
+  group('on iPhone', () {
+    // Issue #160: the app opens the photo picker itself there, to know when
+    // it has closed and to be able to stop its copy.
+    setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test('Photos goes through the channel, which says when it copies',
+        () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'pickVideoFromPhotos');
+        final dir = (call.arguments as Map)['targetDir'] as String;
+        await fromPlatform('copyProgress', {'fraction': null});
+        await fromPlatform('copyProgress', {'fraction': 1});
+        return (File('$dir/IMG_1.mov')..writeAsStringSync('video')).path;
+      });
+      final seen = <double?>[];
+      final path = await PluginClipPicker(
+        photos: _FakePhotos('not asked'),
+        files: channel,
+      ).pick(ClipSource.photos, session, onCopyProgress: seen.add);
+      expect(path, '${session.dir.path}/IMG_1.mov');
+      expect(session.clipPath, path);
+      expect(seen, [null, 1.0]);
+    });
+
+    test('cancel stops the copy from Photos', () async {
+      final copying = Completer<Object?>();
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        if (call.method == 'cancel') {
+          copying.completeError(PlatformException(code: 'copy_failed'));
+          return null;
+        }
+        return copying.future;
+      });
+      final token = CancelToken();
+      final picking = PluginClipPicker(files: channel)
+          .pick(ClipSource.photos, session, cancel: token);
+      await pumpEventQueue();
+      token.cancel();
+      await expectLater(picking, throwsA(isA<ClipAudioException>()));
+      expect(calls.map((c) => c.method), ['pickVideoFromPhotos', 'cancel']);
+      expect((calls.last.arguments as Map)['pickId'],
+          (calls.first.arguments as Map)['pickId']);
+    });
+
+    test('a cancelled copy that ends late leaves the next one its progress',
+        () async {
+      final first = Completer<Object?>();
+      final second = Completer<Object?>();
+      var picks = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'cancel') return null;
+        return (picks++ == 0 ? first : second).future;
+      });
+      final picker = PluginClipPicker(files: channel);
+      final token = CancelToken();
+      final cancelled = picker.pick(ClipSource.photos, session,
+          onCopyProgress: (_) {}, cancel: token);
+      await pumpEventQueue();
+      token.cancel();
+      final seen = <double?>[];
+      final next =
+          picker.pick(ClipSource.photos, session, onCopyProgress: seen.add);
+      await pumpEventQueue();
+      first.completeError(PlatformException(code: 'load_failed'));
+      await expectLater(cancelled, throwsA(isA<ClipAudioException>()));
+
+      await fromPlatform('copyProgress', {'fraction': null});
+      expect(seen, [null]);
+      second.complete(null);
+      expect(await next, isNull);
+    });
+
+    test('a video that iCloud did not hand over was not moved or deleted',
+        () async {
+      messenger.setMockMethodCallHandler(
+          channel, (_) async => throw PlatformException(code: 'load_failed'));
+      await expectLater(
+        PluginClipPicker(files: channel).pick(ClipSource.photos, session),
+        throwsA(isA<ClipAudioException>()
+            .having((e) => e.error, 'error', ClipAudioError.unavailable)),
+      );
+    });
+
+    test('Files is still its own picker', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'pickVideo');
+        return null;
+      });
+      expect(
+        await PluginClipPicker(files: channel).pick(ClipSource.files, session),
+        isNull,
+      );
+    });
   });
 }

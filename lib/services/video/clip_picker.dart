@@ -4,6 +4,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -22,23 +23,24 @@ enum ClipSource {
 /// Lets the user choose one video and brings it into a session folder.
 abstract interface class ClipPicker {
   /// The chosen video's path inside [session], or null when the user backs
-  /// out. [onCopyProgress] gets 0..1 while a Files pick copies the video,
-  /// and [cancel] stops that copy (it then throws
-  /// [ClipAudioError.cancelled]). Throws a [ClipAudioException] when the
-  /// video can't be read.
+  /// out. [onCopyProgress] gets 0..1 while the video is copied after the
+  /// picker has closed, or null while it is not known how far that is, and
+  /// [cancel] stops that copy (it then throws a [ClipAudioException]). A
+  /// Photos pick on Android does neither. Throws a [ClipAudioException] when
+  /// the video can't be read.
   Future<String?> pick(
     ClipSource source,
     VideoSession session, {
-    void Function(double fraction)? onCopyProgress,
+    void Function(double? fraction)? onCopyProgress,
     CancelToken? cancel,
   });
 }
 
-/// Photos through image_picker, whose copy lands in the cache (iOS: the
-/// temporary folder) and is moved into the session; Files through
-/// `cc.jami.simpleshottimer/clip_files` (`ClipFilesChannel.kt`, which copies
-/// straight into it; `ClipFilesChannel.swift`, which moves the document
-/// picker's copy there).
+/// Photos through image_picker on Android, whose copy lands in the cache and
+/// is moved into the session. Files, and Photos on iPhone, through
+/// `cc.jami.simpleshottimer/clip_files`: `ClipFilesChannel.kt`, which copies
+/// straight into the session, and `ClipFilesChannel.swift`, which moves the
+/// picker's copy there.
 class PluginClipPicker implements ClipPicker {
   PluginClipPicker({ImagePicker? photos, MethodChannel? files})
       : _photos = photos ?? ImagePicker(),
@@ -46,33 +48,36 @@ class PluginClipPicker implements ClipPicker {
             files ?? const MethodChannel('cc.jami.simpleshottimer/clip_files') {
     _files.setMethodCallHandler((call) async {
       if (call.method != 'copyProgress') return;
-      final fraction = ((call.arguments as Map)['fraction'] as num).toDouble();
-      _onCopyProgress?.call(fraction);
+      final fraction = (call.arguments as Map)['fraction'] as num?;
+      _onCopyProgress?.call(fraction?.toDouble());
     });
   }
 
   final ImagePicker _photos;
   final MethodChannel _files;
-  void Function(double)? _onCopyProgress;
+  void Function(double?)? _onCopyProgress;
 
-  /// Names each Files pick, so a late cancel of an earlier one (its import
-  /// is disposed a frame after "Choose another" starts the next) can't stop
-  /// this copy.
+  /// Names each pick on the channel, so a late cancel of an earlier one (its
+  /// import is disposed a frame after "Choose another" starts the next) can't
+  /// stop this copy.
   static var _nextPickId = 1;
 
   @override
   Future<String?> pick(
     ClipSource source,
     VideoSession session, {
-    void Function(double fraction)? onCopyProgress,
+    void Function(double? fraction)? onCopyProgress,
     CancelToken? cancel,
   }) async {
+    // On iPhone the plugin's picker does not say when it has closed, and its
+    // copy cannot be stopped (issue #160).
+    final ownPhotos = defaultTargetPlatform == TargetPlatform.iOS;
     try {
       switch (source) {
-        case ClipSource.photos:
+        case ClipSource.photos when !ownPhotos:
           final file = await _photos.pickVideo(source: ImageSource.gallery);
           return file == null ? null : await session.adopt(file.path);
-        case ClipSource.files:
+        case ClipSource.photos || ClipSource.files:
           _onCopyProgress = onCopyProgress;
           final pickId = _nextPickId++;
           unawaited(cancel?.whenCancelled.then((_) async {
@@ -83,7 +88,7 @@ class PluginClipPicker implements ClipPicker {
             }
           }));
           final path = await _files.invokeMethod<String>(
-            'pickVideo',
+            source == ClipSource.files ? 'pickVideo' : 'pickVideoFromPhotos',
             {'targetDir': session.dir.path, 'pickId': pickId},
           );
           return path == null ? null : await session.adopt(path);
@@ -101,7 +106,8 @@ class PluginClipPicker implements ClipPicker {
     } on MissingPluginException {
       throw const ClipAudioException(ClipAudioError.unavailable);
     } finally {
-      _onCopyProgress = null;
+      // A cancelled pick can end after the next one has begun.
+      if (identical(_onCopyProgress, onCopyProgress)) _onCopyProgress = null;
     }
   }
 }

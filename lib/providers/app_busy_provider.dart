@@ -8,13 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'playlist_player_provider.dart';
 import 'timer_provider.dart';
 
-/// A string is under way, or about to be: waiting for its start beep or
-/// running, in the break between two drills of a playlist, or in the moment
-/// a drill of a playlist is being started. The tab bar holds still for as
-/// long (see `MainShell`).
+/// A string is under way, or about to be: from the tap on START on, while it
+/// waits for its start beep or runs, and in the break between two drills of
+/// a playlist. The tab bar holds still for as long (see `MainShell`), and
+/// nothing opens over the timer: it would cover STOP (issue #160).
 final runInProgressProvider = Provider<bool>(
   (ref) =>
-      ref.watch(timerProvider.select((s) => s.inProgress)) ||
+      ref.watch(timerProvider.select((s) => s.starting || s.inProgress)) ||
       ref.watch(playlistPlayerProvider
           .select((s) => s != null && (s.onBreak || s.launching))),
 );

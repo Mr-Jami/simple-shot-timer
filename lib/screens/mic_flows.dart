@@ -27,11 +27,12 @@ Future<void> startWithMicReason(
     // Allowed already on a phone that had the app before it kept track.
     final allowed = await ref.read(micAccessServiceProvider).isAllowed();
     if (!context.mounted) return;
-    if (allowed == false) {
-      // A second tap in the meantime has opened the dialog already.
-      if (ModalRoute.of(context)?.isCurrent == false) return;
-      if (!await _showMicReason(context)) return;
-    }
+    // A tap in the meantime has opened something: this dialog, on a second
+    // START, or another one, which the run must not go on under. Or it has
+    // led to another tab, and STOP would be out of reach there.
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    if (!Visibility.of(context)) return;
+    if (allowed == false && !await _showMicReason(context)) return;
   }
   await start();
 }

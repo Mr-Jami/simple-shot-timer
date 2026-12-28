@@ -16,6 +16,7 @@ import '../models/enums.dart';
 import '../models/playlist_session.dart';
 import '../models/timer_state.dart';
 import '../models/timer_string.dart';
+import '../providers/app_busy_provider.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/history_provider.dart';
 import '../providers/playlist_player_provider.dart';
@@ -38,6 +39,7 @@ import '../widgets/shot_time_dialog.dart';
 import 'mic_flows.dart';
 import 'review_screen.dart';
 import 'timer_setup_sheet.dart';
+import 'undo_flows.dart';
 
 /// Pushes [screen] from the timer and, on return, lets a finished result
 /// collapse back to idle. Leaving the timer is the natural end of a result;
@@ -79,6 +81,8 @@ class HomeScreen extends ConsumerWidget {
     }
 
     Future<void> open(Widget screen) async {
+      // Tapped right after START, on the screen of before.
+      if (ref.read(runInProgressProvider)) return;
       await Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => screen),
       );
@@ -807,13 +811,18 @@ class _FinishedView extends ConsumerWidget {
       // the field starts at the time of STOP. Cancel adds nothing, and a
       // run that detected nothing stays unsaved.
       onPressed: () async {
+        // START was tapped a moment ago, and this result is on its way out.
+        if (ref.read(runInProgressProvider)) return;
+        final messenger = ScaffoldMessenger.of(context);
+        final notAdded = context.tr('review.saveFailed');
         final timeMs = await showShotTimeDialog(
           context,
           title: context.tr('home.addShot'),
           confirmLabel: context.tr('common.add'),
           initialMs: notifier.stopTimeMs,
         );
-        if (timeMs != null) await notifier.addShotAfterRun(timeMs);
+        if (timeMs == null || await notifier.addShotAfterRun(timeMs)) return;
+        showInPlace(messenger, notAdded);
       },
     );
 

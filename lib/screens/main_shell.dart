@@ -33,9 +33,9 @@ import 'video_screen.dart';
 /// The bar is inert while a string is in progress (greyed, not hidden) so a
 /// stray tap near STOP does nothing and nothing on screen moves. The break
 /// between two drills of a playlist counts as in progress: the next string
-/// is about to start by itself. So does the moment in which a drill of a
-/// playlist is being started, before the timer shows it; leaving the tab
-/// then would reset a timer that is about to run.
+/// is about to start by itself. So does the moment between the tap on START
+/// and the run on screen: leaving the tab then would leave STOP behind on
+/// it, with the bar locked (issue #160).
 ///
 /// Leaving the Timer tab lets a finished result collapse back to idle, the
 /// same rule as pushing a detail page from it. The beep flash covers the

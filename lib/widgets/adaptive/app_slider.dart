@@ -8,12 +8,13 @@ import 'package:flutter/rendering.dart';
 
 import '../../theme/apple_look.dart';
 
-/// A slider. On iPhone it is moved by its thumb only: a tap beside it, or a
-/// scroll that begins on the slider, changes nothing.
+/// A slider. On iPhone it is moved by its thumb only: a drag that begins far
+/// from it, a tap, or a scroll that begins on the slider, changes nothing.
+/// The finger need not hit the thumb, near it is enough (issue #160).
 ///
 /// The look is the theme's. It is not `CupertinoSlider`, because the unfilled
 /// part of that one can hardly be told from a page (issue #129).
-class AppSlider extends StatelessWidget {
+class AppSlider extends StatefulWidget {
   const AppSlider({
     super.key,
     required this.value,
@@ -32,22 +33,55 @@ class AppSlider extends StatelessWidget {
   final ValueChanged<double>? onChangeEnd;
 
   @override
+  State<AppSlider> createState() => _AppSliderState();
+}
+
+class _AppSliderState extends State<AppSlider> {
+  /// Where the thumb was when the finger came down.
+  double? _from;
+
+  /// Whether it has left that place since.
+  var _moved = false;
+
+  void _start(double value) {
+    _from = value;
+    _moved = false;
+  }
+
+  /// The slider can report its value for a touch that has moved nothing too,
+  /// a tap or the beginning of a scroll. Passed on, it would still change what
+  /// is set: a delay of 1.4 s comes back a hair off, which counts as a change,
+  /// and is then pulled to the half second next to it.
+  void _change(double value) {
+    if (!_moved && value == _from) return;
+    _moved = true;
+    widget.onChanged(value);
+  }
+
+  void _end(double value) {
+    if (_moved) widget.onChangeEnd?.call(value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final apple = context.appleLook;
     final slider = Slider(
-      value: value,
-      min: min,
-      max: max,
-      divisions: divisions,
-      onChanged: onChanged,
-      onChangeEnd: onChangeEnd,
+      value: widget.value,
+      min: widget.min,
+      max: widget.max,
+      divisions: widget.divisions,
+      onChangeStart: apple ? _start : null,
+      onChanged: apple ? _change : widget.onChanged,
+      onChangeEnd: apple ? _end : widget.onChangeEnd,
       // Not slideThumb: that one looks where the finger is once it has moved
       // 18 px, when a quick one has long left the thumb. The slider then
       // ignores the whole drag.
       allowedInteraction: apple ? SliderInteraction.slideOnly : null,
     );
     if (!apple) return slider;
-    final share = max > min ? (value - min) / (max - min) : 0.0;
+    final share = widget.max > widget.min
+        ? (widget.value - widget.min) / (widget.max - widget.min)
+        : 0.0;
     return _ThumbOnly(
       thumb:
           Directionality.of(context) == TextDirection.ltr ? share : 1 - share,
@@ -58,7 +92,7 @@ class AppSlider extends StatelessWidget {
 }
 
 /// Lets a finger through to the slider only where it touches down on the
-/// thumb, as `CupertinoSlider` does it.
+/// thumb or near it, as `CupertinoSlider` does it.
 class _ThumbOnly extends SingleChildRenderObjectWidget {
   const _ThumbOnly({
     required this.thumb,
@@ -91,8 +125,9 @@ class _RenderThumbOnly extends RenderProxyBox {
   double thumb;
   SliderThemeData theme;
 
-  /// The thumb and 8 around it, as `CupertinoSlider` has it.
-  static const _reach = CupertinoThumbPainter.radius + 8;
+  /// The thumb and 30 to each side of it. `CupertinoSlider` has 8, which
+  /// takes aiming.
+  static const _reach = CupertinoThumbPainter.radius + 30;
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {

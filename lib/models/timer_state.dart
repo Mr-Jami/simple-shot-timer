@@ -22,6 +22,7 @@ class TimerState {
     this.savedAt,
     this.beepInaudible = false,
     this.endedByItself = false,
+    this.starting = false,
     this.error,
     this.saveFailure,
   });
@@ -68,6 +69,11 @@ class TimerState {
   /// STOP (a drill of a playlist with auto-play, issue #89). False again
   /// with the next start.
   final bool endedByItself;
+
+  /// START was tapped, and the run does not show yet: the timer waits for
+  /// the permission and the foreground service, with the screen of before
+  /// still up (issue #160).
+  final bool starting;
 
   /// Why the last start did not come about: a key of the translations.
   final String? error;
@@ -135,6 +141,7 @@ class TimerState {
     DateTime? savedAt,
     bool? beepInaudible,
     bool? endedByItself,
+    bool? starting,
     String? error,
     SaveFailure? saveFailure,
     bool clearError = false,
@@ -154,6 +161,7 @@ class TimerState {
         savedAt: clearSavedId ? null : (savedAt ?? this.savedAt),
         beepInaudible: beepInaudible ?? this.beepInaudible,
         endedByItself: endedByItself ?? this.endedByItself,
+        starting: starting ?? this.starting,
         error: clearError ? null : (error ?? this.error),
         saveFailure:
             clearSaveFailure ? null : (saveFailure ?? this.saveFailure),
