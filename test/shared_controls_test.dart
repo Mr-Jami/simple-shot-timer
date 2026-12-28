@@ -49,7 +49,6 @@ const _allowed = {
     'InkWell',
     'ListTile',
     'OutlinedButton',
-    'Slider',
     'TextButton',
   ],
   'it adapts by itself, some with .adaptive, which _rules asks for': [
@@ -170,9 +169,10 @@ const _rules = {
     'AppSegments',
     ['SegmentedButton', 'ToggleButtons'],
   ),
-  // The theme gives Slider its iOS look. The unfilled part of Flutter's own
-  // iOS slider is too faint, and no colour can be set for it.
-  'CupertinoSlider': _Rule('Slider, plain', ['Slider.adaptive', 'RangeSlider']),
+  'CupertinoSlider': _Rule(
+    'SettingsIntSlider, SettingsDoubleSlider or AppSlider',
+    ['Slider', 'RangeSlider'],
+  ),
   'CupertinoSwitch': _Rule(
     'SwitchListTile.adaptive or Switch.adaptive',
     ['Switch(', 'SwitchListTile('],
@@ -431,6 +431,7 @@ void main() {
       'if (context.appleLook) x()',
       'Theme(data: d, child: c)',
       'SliderTheme(data: d, child: c)',
+      'Slider(value: v)',
       'Switch.adaptive(value: v, activeColor: Colors.green)',
       'InkWell(splashFactory: f)',
     ]) {
@@ -442,7 +443,7 @@ void main() {
       'Icon(Icons.adaptive.share_outlined)',
       'AppTextField(controller: c)',
       'AppDialog(title: t)',
-      'Slider(value: v)',
+      'AppSlider(value: v)',
       'AppNavigationBar(selectedIndex: 0)',
       'const BackButtonIcon()',
       'child: ShotTimeDialog()',

@@ -18,6 +18,7 @@ import 'package:simple_shot_timer/widgets/adaptive/app_navigation_bar.dart';
 import 'package:simple_shot_timer/widgets/adaptive/app_picker_tile.dart';
 import 'package:simple_shot_timer/widgets/adaptive/app_progress_bar.dart';
 import 'package:simple_shot_timer/widgets/adaptive/app_segments.dart';
+import 'package:simple_shot_timer/widgets/adaptive/app_slider.dart';
 import 'package:simple_shot_timer/widgets/adaptive/app_text_field.dart';
 import 'package:simple_shot_timer/widgets/confirm_dialog.dart';
 import 'package:simple_shot_timer/widgets/settings_slider.dart';
@@ -747,32 +748,120 @@ void main() {
       }
     }
 
-    testWidgets('a slider has to be taken by its thumb', (tester) async {
-      for (final platform in _platforms) {
-        final values = <int>[];
+    group('a slider', () {
+      late List<int> values;
+
+      /// A slider at 50 of 100, in a list as on every page of the app: the
+      /// list wants the finger too, so the slider can't have it at once.
+      Future<void> show(
+        WidgetTester tester,
+        TargetPlatform platform, {
+        TextDirection direction = TextDirection.ltr,
+        int value = 50,
+      }) async {
+        values = [];
         await pump(
           tester,
           platform,
-          (_) => SettingsIntSlider(
-            label: 'Sensitivity',
-            value: 50,
-            min: 0,
-            max: 100,
-            step: 1,
-            unit: percentUnit,
-            onChanged: values.add,
+          (_) => Directionality(
+            textDirection: direction,
+            child: ListView(
+              children: [
+                SettingsIntSlider(
+                  label: 'Sensitivity',
+                  value: value,
+                  min: 0,
+                  max: 100,
+                  step: 1,
+                  unit: percentUnit,
+                  onChanged: values.add,
+                ),
+                const SizedBox(height: 2000),
+              ],
+            ),
           ),
         );
-        final slider = tester.getRect(find.byType(Slider));
-        await tester.tapAt(Offset(slider.left + 60, slider.center.dy));
-        await tester.pumpAndSettle();
-        expect(values, platform == _iPhone ? isEmpty : isNotEmpty,
-            reason: '$platform');
-        values.clear();
-        await tester.dragFrom(slider.center, const Offset(120, 0));
-        await tester.pumpAndSettle();
-        expect(values.last, greaterThan(50), reason: '$platform');
       }
+
+      /// Drags [distance] to the side from [grip] beside the middle of the
+      /// slider, as a finger does it: in steps, and without resting first.
+      Future<void> drag(
+        WidgetTester tester, {
+        required double grip,
+        required double speed,
+        double distance = 120,
+      }) async {
+        const tick = Duration(microseconds: 16667);
+        final step = speed / 60 * distance.sign;
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byType(AppSlider)) + Offset(grip, 0),
+        );
+        var time = Duration.zero;
+        for (var x = 0.0; x.abs() < distance.abs(); x += step) {
+          time += tick;
+          await tester.pump(tick);
+          await finger.moveBy(Offset(step, 0), timeStamp: time);
+        }
+        await finger.up(timeStamp: time);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('follows a finger on its thumb at any speed', (tester) async {
+        for (final platform in _platforms) {
+          for (final speed in [100.0, 300.0, 800.0, 2000.0]) {
+            for (final grip in [-20.0, -10.0, 0.0, 10.0, 20.0]) {
+              for (final way in [-1, 1]) {
+                await show(tester, platform);
+                await drag(tester,
+                    grip: grip, speed: speed, distance: 120.0 * way);
+                expect(
+                  values.isEmpty ? 0 : (values.last - 50) * way,
+                  greaterThan(5),
+                  reason: '$platform, $speed px/s, $grip beside the middle, '
+                      'way $way',
+                );
+              }
+            }
+          }
+        }
+      });
+
+      testWidgets('on iPhone is moved by its thumb only', (tester) async {
+        for (final platform in _platforms) {
+          final reason = '$platform';
+          final moves = platform == _iPhone ? isEmpty : isNotEmpty;
+          await show(tester, platform);
+          final middle = tester.getCenter(find.byType(AppSlider));
+          await tester.tapAt(middle + const Offset(60, 0));
+          await tester.pumpAndSettle();
+          expect(values, moves, reason: '$reason, tap');
+          // On its edge: it does not jump to the finger either.
+          await show(tester, platform);
+          await tester.tapAt(middle + const Offset(15, 0));
+          await tester.pumpAndSettle();
+          expect(values.where((v) => v != 50), moves, reason: '$reason, edge');
+          await show(tester, platform);
+          // Towards the thumb, and across it.
+          await drag(tester, grip: -60, speed: 300);
+          expect(values, moves, reason: '$reason, drag');
+        }
+      });
+
+      testWidgets('is taken where its thumb is', (tester) async {
+        for (final (direction, value, side) in [
+          (TextDirection.ltr, 0, -1),
+          (TextDirection.ltr, 100, 1),
+          (TextDirection.rtl, 0, 1),
+          (TextDirection.rtl, 100, -1),
+        ]) {
+          await show(tester, _iPhone, direction: direction, value: value);
+          final end = tester.getSize(find.byType(AppSlider)).width / 2 - 22;
+          await drag(tester,
+              grip: end * side, speed: 300, distance: -120.0 * side);
+          expect(values, isNotEmpty, reason: '$direction, $value');
+          expect(values.last, isNot(value), reason: '$direction, $value');
+        }
+      });
     });
 
     testWidgets('a held button fades, and nothing spreads from it',

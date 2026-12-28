@@ -204,7 +204,8 @@ ThemeData _withAppleLook(ThemeData theme) {
     ),
     // Drawn here and not by Slider.adaptive: the unfilled part of Flutter's
     // iOS slider has a grey of its own that can hardly be told from a page
-    // (issue #129), and nothing can change it.
+    // (issue #129), and nothing can change it. How a finger moves it is in
+    // AppSlider.
     sliderTheme: theme.sliderTheme.copyWith(
       trackHeight: 4,
       trackShape: const _EvenTrackShape(),
@@ -215,12 +216,9 @@ ThemeData _withAppleLook(ThemeData theme) {
         elevation: 3,
         pressedElevation: 3,
       ),
-      // Not seen, but it is what a finger can take hold of.
+      // Not seen. It gives the slider its height, and the track its inset.
       overlayColor: Colors.transparent,
       overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
-      // The thumb has to be dragged: a tap beside it, or a scroll that
-      // begins on the slider, changes nothing.
-      allowedInteraction: SliderInteraction.slideThumb,
     ),
     adaptations: const [_AppleSwitch()],
   );

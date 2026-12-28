@@ -168,7 +168,7 @@ never picks one of the two: it uses a control that has both looks.
 | one of a few, as chips | `EnumChoice` | `Radio` |
 | one of many | `AppPickerTile` | `DropdownButton`, `DropdownMenu` |
 | a switch | `SwitchListTile.adaptive`, `Switch.adaptive` | `SwitchListTile`, `Switch` |
-| a slider | `SettingsIntSlider`, `SettingsDoubleSlider`, or a plain `Slider` | `Slider.adaptive` |
+| a slider | `SettingsIntSlider`, `SettingsDoubleSlider`, or `AppSlider` without a label | `Slider`, `Slider.adaptive` |
 | a wait of unknown length | `CircularProgressIndicator.adaptive` | `CircularProgressIndicator` |
 | progress | `AppProgressBar` | `LinearProgressIndicator` |
 | the tabs | `AppNavigationBar` | `NavigationBar`, `TabBar` |

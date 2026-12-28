@@ -8,6 +8,7 @@ import '../i18n/app_localizations.dart';
 import '../utils/slider_math.dart';
 import '../utils/slider_units.dart';
 import 'adaptive/app_dialog.dart';
+import 'adaptive/app_slider.dart';
 import 'adaptive/app_text_field.dart';
 
 /// Settings row with a labeled slider and a tap-to-type value readout.
@@ -67,7 +68,7 @@ class SettingsIntSlider extends StatelessWidget {
       valueText: (display ?? unit.format)(value),
       onEditTap: () => _edit(context),
       contentPadding: contentPadding,
-      slider: Slider(
+      slider: AppSlider(
         value: value.toDouble().clamp(min.toDouble(), max.toDouble()),
         min: min.toDouble(),
         max: max.toDouble(),
@@ -122,7 +123,7 @@ class SettingsDoubleSlider extends StatelessWidget {
       label: label,
       valueText: unit.format(value),
       onEditTap: () => _edit(context),
-      slider: Slider(
+      slider: AppSlider(
         value: value.clamp(min, max),
         min: min,
         max: max,
