@@ -167,6 +167,7 @@ flutter create . --platforms=android,ios,web
 │   ├── theme/                  # Monochrome ThemeData
 │   ├── utils/                  # FFT, slider math + units, motion, time formatting
 │   └── widgets/                # BigTimeDisplay, FlashOverlay, MicLevelMeter, SettingsSlider, etc.
+│       └── adaptive/           # Controls with an Android and an iPhone look; see CONTRIBUTING.md
 ├── test/                       # Unit + widget tests, TimerNotifier runs under FakeAsync
 ├── website/                    # simpleshottimer.com (Vite + Anime.js), see website/README.md
 ├── analysis_options.yaml
@@ -227,6 +228,13 @@ flutter create . --platforms=android,ios,web
   globally to kill M3's elevation-driven hue bloom). High contrast is its
   own palette. `test/theme_monochrome_test.dart` checks that every colour
   role stock widgets read stays grey.
+- **Controls** — Material on Android, iOS on iPhone, in the app's own
+  colours on both. What a theme can change (switches, sliders, buttons, app
+  bars) is in `buildAppTheme`; everything else is a shared control in
+  `lib/widgets/adaptive/` that asks `context.appleLook`.
+  `test/shared_controls_test.dart` fails when a page uses a raw one, or when
+  a Flutter update brings a control nobody has decided about. The list is in
+  [CONTRIBUTING.md](CONTRIBUTING.md#controls).
 
 ## Adding a New Language
 

@@ -42,7 +42,7 @@ import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/services/video/clip_picker.dart';
 import 'package:simple_shot_timer/services/video/video_work_dir.dart';
 import 'package:simple_shot_timer/utils/cancel_token.dart';
-import 'package:simple_shot_timer/widgets/app_navigation_bar.dart';
+import 'package:simple_shot_timer/widgets/adaptive/app_navigation_bar.dart';
 import 'package:simple_shot_timer/widgets/qr_code_view.dart';
 
 import 'timer_harness.dart';

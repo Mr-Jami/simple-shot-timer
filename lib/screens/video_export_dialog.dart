@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../i18n/app_localizations.dart';
 import '../providers/video_export_provider.dart';
 import '../utils/own_page.dart';
+import '../widgets/adaptive/app_dialog.dart';
 
 /// Runs [job] and shows how it goes: a progress ring with the time left,
 /// and a line asking to keep the app open (the screen stays on). Then the
@@ -16,9 +17,9 @@ import '../utils/own_page.dart';
 /// report (a check mark once copied). Back cancels while it runs; once
 /// the video goes to Photos it can no longer be cancelled.
 Future<void> showExportDialog(BuildContext context, ExportJob job) =>
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
-      barrierDismissible: false,
+      dismissible: false,
       builder: (_) => _ExportDialog(job: job),
     );
 
@@ -81,20 +82,16 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
             ],
           ],
         );
-    final shareButton = Builder(builder: (buttonContext) {
-      return TextButton.icon(
-        icon: const Icon(Icons.share_outlined),
-        label: Text(context.tr('export.share')),
-        onPressed: () {
-          final box = buttonContext.findRenderObject()! as RenderBox;
-          _export.deliver(ExportTarget.share,
-              sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size);
-        },
-      );
-    });
-    final doneButton = FilledButton(
+    final share = AppDialogAction.at(
+      label: context.tr('export.share'),
+      icon: Icons.adaptive.share_outlined,
+      onPressedAt: (button) =>
+          _export.deliver(ExportTarget.share, sharePositionOrigin: button),
+    );
+    final done = AppDialogAction(
+      label: context.tr('export.done'),
+      role: AppDialogRole.confirm,
       onPressed: close,
-      child: Text(context.tr('export.done')),
     );
 
     final (content, actions) = switch (state) {
@@ -142,9 +139,10 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
             ],
           ),
           [
-            TextButton(
+            AppDialogAction(
+              label: context.tr('common.cancel'),
+              role: AppDialogRole.cancel,
               onPressed: _export.cancel,
-              child: Text(context.tr('common.cancel')),
             ),
           ],
         ),
@@ -154,52 +152,56 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
             children: [
               const SizedBox.square(
                 dimension: 96,
-                child: CircularProgressIndicator(strokeWidth: 6),
+                child: CircularProgressIndicator.adaptive(strokeWidth: 6),
               ),
               const SizedBox(height: 16),
               Text(context.tr('export.saving'),
                   style: theme.textTheme.titleMedium),
             ],
           ),
-          const <Widget>[],
+          const <AppDialogAction>[],
         ),
       ExportDone(:final saved, :final shareFailed) => (
           shareFailed
               ? result(Icons.error_outline, context.tr('export.shareFailed'))
               : result(Icons.check_circle_outline,
                   context.tr(saved ? 'export.saved' : 'export.ready')),
-          [shareButton, doneButton],
+          [share, done],
         ),
       ExportNotSaved(:final denied) => (
           result(
             denied ? Icons.no_photography_outlined : Icons.error_outline,
             context.tr(denied ? 'export.noAccess' : 'export.saveFailed'),
           ),
-          [shareButton, doneButton],
+          [share, done],
         ),
       // A full storage says what to do; any other failure shows its detail
       // to copy into a bug report.
       ExportFailed(noSpace: true) => (
           result(Icons.error_outline, context.tr('export.noSpace')),
-          [doneButton],
+          [done],
         ),
       ExportFailed(:final detail) => (
           result(Icons.error_outline, context.tr('export.failed'),
               detail: detail),
           [
             if (detail != null)
-              TextButton.icon(
-                icon: Icon(_copied ? Icons.check : Icons.copy_outlined),
-                label: Text(context.tr('export.copy')),
+              AppDialogAction(
+                icon: Icons.copy_outlined,
+                done: _copied,
+                label: context.tr('export.copy'),
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: detail));
                   if (mounted) setState(() => _copied = true);
                 },
               ),
-            doneButton,
+            done,
           ],
         ),
-      ExportCancelled() => (const SizedBox.shrink(), const <Widget>[]),
+      ExportCancelled() => (
+          const SizedBox.shrink(),
+          const <AppDialogAction>[],
+        ),
     };
 
     return PopScope(
@@ -207,7 +209,7 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _export.cancel();
       },
-      child: AlertDialog(
+      child: AppDialog(
         content: SizedBox(width: 280, child: content),
         actionsAlignment: MainAxisAlignment.spaceBetween,
         actions: actions,

@@ -13,6 +13,7 @@ import '../models/drill_playlist.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../utils/own_page.dart';
+import '../widgets/adaptive/app_menu_button.dart';
 import '../widgets/collapsible_text.dart';
 import '../widgets/hold_to_move_list.dart';
 import '../widgets/pill_button.dart';
@@ -47,7 +48,7 @@ class DrillPlaylistScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(playlist.name),
         actions: [
-          PopupMenuButton<_PlaylistAction>(
+          AppMenuButton<_PlaylistAction>(
             onSelected: (action) async {
               switch (action) {
                 case _PlaylistAction.rename:
@@ -59,21 +60,19 @@ class DrillPlaylistScreen extends ConsumerWidget {
                   if (deleted && context.mounted) closeOwnPage(context);
               }
             },
-            itemBuilder: (_) => [
-              PopupMenuItem(
+            items: [
+              AppMenuItem(
                 value: _PlaylistAction.rename,
-                child: Text(context.tr('common.rename')),
+                label: context.tr('common.rename'),
               ),
-              PopupMenuItem(
+              AppMenuItem(
                 value: _PlaylistAction.share,
-                child: Text(context.tr('share.action')),
+                label: context.tr('share.action'),
               ),
-              PopupMenuItem(
+              AppMenuItem(
                 value: _PlaylistAction.delete,
-                child: Text(
-                  context.tr('common.delete'),
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
+                label: context.tr('common.delete'),
+                destructive: true,
               ),
             ],
           ),
@@ -91,7 +90,7 @@ class DrillPlaylistScreen extends ConsumerWidget {
                       notes: playlist.notes,
                       onEdit: () => editPlaylistNotes(context, ref, playlist),
                     ),
-                    SwitchListTile(
+                    SwitchListTile.adaptive(
                       title: Text(context.tr('playlists.autoPlay')),
                       subtitle: Text(context.tr(
                         playlist.autoPlay

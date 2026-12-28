@@ -13,6 +13,7 @@ import '../models/enums.dart';
 import '../providers/settings_provider.dart';
 import '../providers/video_export_provider.dart';
 import '../utils/time_format.dart';
+import '../widgets/adaptive/app_segments.dart';
 
 /// Whether text is so large that things no longer fit side by side: a name
 /// and its selector, Save and Share.
@@ -59,7 +60,7 @@ class ExportOptions extends ConsumerWidget {
 
     // A screen reader says the name with the selector, also where the page
     // doesn't show it.
-    Widget selector<T>(
+    Widget selector<T extends Object>(
       String key, {
       required List<ButtonSegment<T>> segments,
       required T selected,
@@ -69,13 +70,11 @@ class ExportOptions extends ConsumerWidget {
           container: true,
           explicitChildNodes: true,
           label: context.tr(key),
-          child: SegmentedButton<T>(
-            showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8)),
+          child: AppSegments<T>(
+            narrow: true,
             segments: segments,
-            selected: {selected},
-            onSelectionChanged: (s) => onChanged(s.single),
+            selected: selected,
+            onChanged: onChanged,
           ),
         );
 
@@ -132,7 +131,7 @@ class ExportOptions extends ConsumerWidget {
         ExcludeSemantics(child: Text(context.tr(key), style: nameStyle));
 
     Widget choice(String key, bool value, ValueChanged<bool> onChanged) =>
-        SwitchListTile(
+        SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           visualDensity: VisualDensity.compact,
           title: Text(context.tr(key), style: nameStyle),
@@ -240,7 +239,7 @@ class _ExportButtonsState extends State<ExportButtons> {
     final share = Builder(
       builder: (button) => OutlinedButton.icon(
         style: OutlinedButton.styleFrom(minimumSize: size, padding: padding),
-        icon: const Icon(Icons.share_outlined),
+        icon: Icon(Icons.adaptive.share_outlined),
         label: label('export.share'),
         onPressed: () => _tap(button, ExportTarget.share),
       ),

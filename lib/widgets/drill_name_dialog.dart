@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 
 import '../i18n/app_localizations.dart';
 import '../models/custom_drill.dart';
+import 'adaptive/app_dialog.dart';
+import 'adaptive/app_text_field.dart';
 
 /// Prompts for a name that follows the rules of a drill's name
 /// ([CustomDrill.normalizeName], [CustomDrill.maxNameLength]): the name of a
@@ -23,7 +25,7 @@ Future<String?> showDrillNameDialog(
   String initial = '',
   String? Function(String normalized)? validate,
 }) =>
-    showDialog<String>(
+    showAppDialog<String>(
       context: context,
       builder: (_) => _DrillNameDialog(
         title: title,
@@ -91,9 +93,9 @@ class _DrillNameDialogState extends State<_DrillNameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
+    return AppDialog(
+      title: widget.title,
+      content: AppTextField(
         controller: _controller,
         autofocus: true,
         textCapitalization: TextCapitalization.sentences,
@@ -101,20 +103,20 @@ class _DrillNameDialogState extends State<_DrillNameDialog> {
         inputFormatters: [
           LengthLimitingTextInputFormatter(CustomDrill.maxNameLength),
         ],
-        decoration: InputDecoration(
-          labelText: widget.fieldLabel,
-          errorText: _error,
-        ),
+        label: widget.fieldLabel,
+        error: _error,
         onSubmitted: (_) => _confirm(),
       ),
       actions: [
-        TextButton(
+        AppDialogAction(
+          label: context.tr('common.cancel'),
+          role: AppDialogRole.cancel,
           onPressed: () => Navigator.pop(context),
-          child: Text(context.tr('common.cancel')),
         ),
-        FilledButton(
+        AppDialogAction(
+          label: widget.confirmLabel,
+          role: AppDialogRole.confirm,
           onPressed: _canConfirm ? _confirm : null,
-          child: Text(widget.confirmLabel),
         ),
       ],
     );

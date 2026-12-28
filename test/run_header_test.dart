@@ -22,7 +22,7 @@ import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/screens/main_shell.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/theme/app_theme.dart';
-import 'package:simple_shot_timer/widgets/app_navigation_bar.dart';
+import 'package:simple_shot_timer/widgets/adaptive/app_navigation_bar.dart';
 import 'package:simple_shot_timer/widgets/big_time_display.dart';
 import 'package:simple_shot_timer/widgets/drill_controls.dart';
 import 'package:simple_shot_timer/widgets/mic_level_meter.dart';

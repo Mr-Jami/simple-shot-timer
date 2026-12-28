@@ -16,7 +16,7 @@ import '../providers/settings_provider.dart';
 import '../providers/timer_provider.dart';
 import '../services/video/clip_audio_source.dart';
 import '../utils/motion.dart';
-import '../widgets/app_navigation_bar.dart';
+import '../widgets/adaptive/app_navigation_bar.dart';
 import '../widgets/flash_overlay.dart';
 import 'custom_drill_flows.dart';
 import 'custom_drills_screen.dart';

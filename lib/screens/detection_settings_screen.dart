@@ -67,7 +67,7 @@ class DetectionSettingsScreen extends ConsumerWidget {
               onChanged: (v) =>
                   notifier.update((c) => c.copyWith(echoFilterMs: v)),
             ),
-            SwitchListTile(
+            SwitchListTile.adaptive(
               title: Text(context.tr('settings.bandFilter')),
               subtitle: Text(context.tr('settings.bandFilterHint')),
               value: s.bandFilterEnabled,

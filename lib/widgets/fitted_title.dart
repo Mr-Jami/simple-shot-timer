@@ -18,7 +18,7 @@ class FittedTitle extends StatelessWidget {
     this.text, {
     super.key,
     this.style,
-    this.maxHeight = kToolbarHeight,
+    this.maxHeight,
   });
 
   /// The size of the letters below which one line becomes two.
@@ -29,16 +29,24 @@ class FittedTitle extends StatelessWidget {
   /// The app bar's own style when null.
   final TextStyle? style;
 
-  /// The height of an app bar, which does not keep its title from growing
-  /// past its edges. A heading that is as high as its title has no limit.
-  final double maxHeight;
+  /// The height of an app bar when null, which does not keep its title from
+  /// growing past its edges. A heading that is as high as its title has no
+  /// limit.
+  final double? maxHeight;
+
+  /// Between two lines and the edges of the low bar of an iPhone.
+  static const double _barInset = 2;
 
   @override
   Widget build(BuildContext context) {
+    final lowBar = AppBarTheme.of(context).toolbarHeight;
     final fontSize = MediaQuery.textScalerOf(context)
         .scale(DefaultTextStyle.of(context).style.merge(style).fontSize!);
     return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
+      constraints: BoxConstraints(
+        maxHeight: maxHeight ??
+            (lowBar == null ? kToolbarHeight : lowBar - 2 * _barInset),
+      ),
       child: LayoutBuilder(
         builder: (context, room) => FittedBox(
           fit: BoxFit.scaleDown,

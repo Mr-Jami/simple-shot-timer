@@ -18,6 +18,8 @@ import '../providers/providers.dart';
 import '../providers/string_provider.dart';
 import '../utils/own_page.dart';
 import '../utils/shot_time.dart';
+import '../widgets/adaptive/app_menu_button.dart';
+import '../widgets/adaptive/app_text_field.dart';
 import '../widgets/delete_semantics.dart';
 import '../widgets/fitted_title.dart';
 import '../widgets/load_failed.dart';
@@ -81,7 +83,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           Builder(builder: (shareContext) {
             return IconButton(
               tooltip: context.tr('review.shareCsv'),
-              icon: const Icon(Icons.ios_share),
+              icon: Icon(Icons.adaptive.share_outlined),
               onPressed: stringAsync.hasError
                   ? null
                   : () async {
@@ -98,23 +100,22 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           }),
           // One entry, behind a menu: a slip beside Share must not delete.
           if (!stringAsync.hasError && stringAsync.value != null)
-            PopupMenuButton<bool>(
+            AppMenuButton<bool>(
               onSelected: (_) => unawaited(_delete()),
-              itemBuilder: (context) => [
-                PopupMenuItem(
+              items: [
+                AppMenuItem(
                   value: true,
-                  child: Text(
-                    context.tr('common.delete'),
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error),
-                  ),
+                  label: context.tr('common.delete'),
+                  destructive: true,
                 ),
               ],
             ),
         ],
       ),
       body: stringAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(
+          child: CircularProgressIndicator.adaptive(),
+        ),
         error: (_, __) => LoadFailed(
           message: context.tr('review.loadFailed'),
           onRetry: () => ref.refresh(stringByIdProvider(stringId).future),
@@ -624,25 +625,21 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody>
             else
               StringSummaryGrid(string: s),
             const SizedBox(height: 16),
-            TextField(
+            AppTextField(
               controller: _labelCtrl,
-              decoration: InputDecoration(
-                labelText: context.tr('review.label'),
-                border: const OutlineInputBorder(),
-              ),
+              label: context.tr('review.label'),
+              boxed: true,
               onChanged: (_) => _saveSoon(),
               // Done closes the keyboard: no reason to wait for the delay.
               onSubmitted: (_) => unawaited(_flush()),
             ),
             const SizedBox(height: 12),
-            TextField(
+            AppTextField(
               controller: _notesCtrl,
               minLines: 2,
               maxLines: 4,
-              decoration: InputDecoration(
-                labelText: context.tr('review.notes'),
-                border: const OutlineInputBorder(),
-              ),
+              label: context.tr('review.notes'),
+              boxed: true,
               onChanged: (_) => _saveSoon(),
             ),
             const SizedBox(height: 12),

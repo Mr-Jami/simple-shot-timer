@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import '../i18n/app_localizations.dart';
 import '../i18n/units.dart';
 import '../utils/shot_time.dart';
+import 'adaptive/app_dialog.dart';
+import 'adaptive/app_text_field.dart';
 
 /// Asks for the time of a shot in seconds, prefilled with [initialMs].
 /// Resolves to the time in ms, or to null when cancelled.
@@ -20,7 +22,7 @@ Future<int?> showShotTimeDialog(
   required String confirmLabel,
   required int initialMs,
 }) =>
-    showDialog<int>(
+    showAppDialog<int>(
       context: context,
       builder: (_) => _ShotTimeDialog(
         title: title,
@@ -85,29 +87,29 @@ class _ShotTimeDialogState extends State<_ShotTimeDialog> {
       if (ms != null) Navigator.pop(context, ms);
     }
 
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
+    return AppDialog(
+      title: widget.title,
+      content: AppTextField(
         controller: _controller,
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         textInputAction: TextInputAction.done,
-        decoration: InputDecoration(
-          labelText: context.tr('review.timeSecondsLabel'),
-          helperText: range,
-          // An empty field is not wrong yet: the time is still to come.
-          errorText: text.isEmpty || ms != null ? null : range,
-        ),
+        label: context.tr('review.timeSecondsLabel'),
+        helper: range,
+        // An empty field is not wrong yet: the time is still to come.
+        error: text.isEmpty || ms != null ? null : range,
         onSubmitted: (_) => confirm(),
       ),
       actions: [
-        TextButton(
+        AppDialogAction(
+          label: context.tr('common.cancel'),
+          role: AppDialogRole.cancel,
           onPressed: () => Navigator.pop(context),
-          child: Text(context.tr('common.cancel')),
         ),
-        FilledButton(
+        AppDialogAction(
+          label: widget.confirmLabel,
+          role: AppDialogRole.confirm,
           onPressed: ms == null ? null : confirm,
-          child: Text(widget.confirmLabel),
         ),
       ],
     );

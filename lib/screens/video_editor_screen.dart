@@ -26,6 +26,7 @@ import '../utils/cancel_token.dart';
 import '../utils/motion.dart';
 import '../utils/own_page.dart';
 import '../utils/timeline_math.dart';
+import '../widgets/adaptive/app_menu_button.dart';
 import '../widgets/clip_video.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/editor/editor_transport.dart';
@@ -1082,7 +1083,7 @@ class _VideoPane extends StatelessWidget {
                 child: IconButton(
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   color: Colors.white,
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const BackButtonIcon(),
                   onPressed: onBack,
                 ),
               ),
@@ -1104,17 +1105,14 @@ class _VideoPane extends StatelessWidget {
                 Positioned(
                   right: 4,
                   top: 4,
-                  child: PopupMenuButton<bool>(
+                  child: AppMenuButton<bool>(
                     iconColor: Colors.white,
                     onSelected: (_) => onDiscard(),
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
+                    items: [
+                      AppMenuItem(
                         value: true,
-                        child: Text(
-                          context.tr('editor.deleteString'),
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.error),
-                        ),
+                        label: context.tr('editor.deleteString'),
+                        destructive: true,
                       ),
                     ],
                   ),

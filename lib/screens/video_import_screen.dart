@@ -12,6 +12,7 @@ import '../providers/video_import_provider.dart';
 import '../services/video/clip_check.dart';
 import '../services/video/clip_picker.dart';
 import '../utils/own_page.dart';
+import '../widgets/adaptive/app_progress_bar.dart';
 import '../widgets/confirm_dialog.dart';
 import 'video_editor_screen.dart';
 import 'video_flows.dart';
@@ -245,7 +246,7 @@ class _StepRow extends StatelessWidget {
                     Icon(Icons.check_circle, color: scheme.onSurface),
                   _StepState.current => const Padding(
                       padding: EdgeInsets.all(3),
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                      child: CircularProgressIndicator.adaptive(strokeWidth: 2.5),
                     ),
                   _StepState.upcoming =>
                     Icon(Icons.circle_outlined, color: scheme.onSurfaceVariant),
@@ -265,7 +266,7 @@ class _StepRow extends StatelessWidget {
           if (state == _StepState.current && progress != null)
             Padding(
               padding: const EdgeInsets.only(left: 36, top: 8),
-              child: LinearProgressIndicator(value: progress),
+              child: AppProgressBar(value: progress!),
             ),
         ],
       ),

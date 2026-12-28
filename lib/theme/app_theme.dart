@@ -2,7 +2,10 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'apple_look.dart';
 
 /// As far from black as from white, about 4.5:1 to either. So it keeps 3:1
 /// to the ink and to every surface, in each of the themes.
@@ -15,9 +18,32 @@ const kMiddleGrey = Color(0xFF767676);
 /// red. Every Material colour role a stock widget can pick up is overridden
 /// in [monochromeScheme]; `test/theme_monochrome_test.dart` guards that no
 /// seed hue leaks back in.
-ThemeData buildAppTheme(Brightness brightness, {required bool highContrast}) {
+///
+/// [platform] is the one the app runs on; tests and previews name another.
+/// On iPhone the theme also gives sliders, switches, buttons and app bars
+/// their iOS look (issue #124), so that the plain Flutter widget is right on
+/// both. What a theme can't change has a control in `lib/widgets/adaptive/`.
+ThemeData buildAppTheme(
+  Brightness brightness, {
+  required bool highContrast,
+  TargetPlatform? platform,
+}) {
+  final theme = _baseTheme(
+    brightness,
+    highContrast: highContrast,
+    platform: platform ?? defaultTargetPlatform,
+  );
+  return drawsAppleControls(theme.platform) ? _withAppleLook(theme) : theme;
+}
+
+ThemeData _baseTheme(
+  Brightness brightness, {
+  required bool highContrast,
+  required TargetPlatform platform,
+}) {
   final scheme = monochromeScheme(brightness, highContrast: highContrast);
   return ThemeData(
+    platform: platform,
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
@@ -136,6 +162,125 @@ ThemeData buildAppTheme(Brightness brightness, {required bool highContrast}) {
       displayColor: scheme.onSurface,
     ),
   );
+}
+
+/// [theme] with the look of iOS, in the app's own colours.
+ThemeData _withAppleLook(ThemeData theme) {
+  final scheme = theme.colorScheme;
+  // A button fades under the finger. Nothing spreads from it.
+  final fading = ButtonStyle(
+    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+    foregroundBuilder: (_, states, child) => AnimatedOpacity(
+      opacity: states.contains(WidgetState.pressed) ? 0.4 : 1,
+      duration: const Duration(milliseconds: 100),
+      child: child,
+    ),
+  );
+  return theme.copyWith(
+    // A row that is held turns grey at once, as an iOS list does it.
+    splashFactory: NoSplash.splashFactory,
+    textButtonTheme: TextButtonThemeData(style: fading),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: fading),
+    iconButtonTheme: IconButtonThemeData(style: fading),
+    filledButtonTheme: FilledButtonThemeData(
+      style: ButtonStyle(
+        overlayColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.pressed)
+              ? scheme.surface.withValues(alpha: 0.35)
+              : Colors.transparent,
+        ),
+      ),
+    ),
+    appBarTheme: theme.appBarTheme.copyWith(
+      centerTitle: true,
+      toolbarHeight: 44,
+      titleTextStyle: theme.textTheme.titleMedium!.copyWith(
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.4,
+        color: scheme.onSurface,
+      ),
+      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+    ),
+    // Drawn here and not by Slider.adaptive: the unfilled part of Flutter's
+    // iOS slider has a grey of its own that can hardly be told from a page
+    // (issue #129), and nothing can change it. How a finger moves it is in
+    // AppSlider.
+    sliderTheme: theme.sliderTheme.copyWith(
+      trackHeight: 4,
+      trackShape: const _EvenTrackShape(),
+      tickMarkShape: SliderTickMarkShape.noTickMark,
+      thumbColor: Colors.white,
+      thumbShape: const RoundSliderThumbShape(
+        enabledThumbRadius: 14,
+        elevation: 3,
+        pressedElevation: 3,
+      ),
+      // Not seen. It gives the slider its height, and the track its inset.
+      overlayColor: Colors.transparent,
+      overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
+    ),
+    adaptations: const [_AppleSwitch()],
+  );
+}
+
+/// The colours of `Switch.adaptive` on iPhone, which has none of the theme's
+/// by itself and is green when on. On is ink. Off is [kMiddleGrey], like the
+/// unfilled part of a slider: the grey of iOS can hardly be seen on a page
+/// (issue #129).
+class _AppleSwitch extends Adaptation<SwitchThemeData> {
+  const _AppleSwitch();
+
+  @override
+  SwitchThemeData adapt(ThemeData theme, SwitchThemeData defaultValue) {
+    final scheme = theme.colorScheme;
+    return SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.surface
+            : Colors.white,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.onSurface
+            : kMiddleGrey,
+      ),
+    );
+  }
+}
+
+/// A slider's track with both parts equally high. Material makes the filled
+/// one 2 higher.
+class _EvenTrackShape extends RoundedRectSliderTrackShape {
+  const _EvenTrackShape();
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 0,
+  }) =>
+      super.paint(
+        context,
+        offset,
+        parentBox: parentBox,
+        sliderTheme: sliderTheme,
+        enableAnimation: enableAnimation,
+        textDirection: textDirection,
+        thumbCenter: thumbCenter,
+        secondaryOffset: secondaryOffset,
+        isDiscrete: isDiscrete,
+        isEnabled: isEnabled,
+        additionalActiveTrackHeight: 0,
+      );
 }
 
 /// True-monochrome [ColorScheme]. Every role is a grey (saturation 0) except
