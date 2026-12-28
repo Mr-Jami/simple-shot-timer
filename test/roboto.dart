@@ -13,10 +13,18 @@ import 'package:flutter/services.dart';
 Future<void> loadRoboto() async {
   final fonts =
       '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
-  final roboto = FontLoader('Roboto');
-  for (final weight in ['Regular', 'Medium', 'Bold']) {
-    final bytes = File('$fonts/Roboto-$weight.ttf').readAsBytesSync();
-    roboto.addFont(Future.value(ByteData.sublistView(bytes)));
+  for (final family in [
+    'Roboto',
+    // The names Flutter has for the font of iOS, which only a Mac has.
+    // Roboto is about as wide.
+    'CupertinoSystemText',
+    'CupertinoSystemDisplay',
+  ]) {
+    final font = FontLoader(family);
+    for (final weight in ['Regular', 'Medium', 'Bold']) {
+      final bytes = File('$fonts/Roboto-$weight.ttf').readAsBytesSync();
+      font.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await font.load();
   }
-  await roboto.load();
 }

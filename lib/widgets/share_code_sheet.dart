@@ -137,7 +137,7 @@ class _ShareCodeSheetState extends State<_ShareCodeSheet> {
               Builder(
                 builder: (button) => FilledButton.icon(
                   style: big,
-                  icon: const Icon(Icons.share),
+                  icon: Icon(Icons.adaptive.share_outlined),
                   label: Text(context.tr('share.sendLink')),
                   onPressed: () {
                     final box = button.findRenderObject()! as RenderBox;

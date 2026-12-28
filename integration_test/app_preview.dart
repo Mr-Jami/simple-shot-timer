@@ -26,6 +26,7 @@ import 'package:simple_shot_timer/services/database_service.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/services/timer_ports.dart';
 import 'package:simple_shot_timer/services/volume_service.dart';
+import 'package:simple_shot_timer/widgets/adaptive/app_navigation_bar.dart';
 
 /// Plays the App Store preview video's story in the real app, so a screen
 /// recording of the simulator is the video: Ready, START, the beep, five
@@ -445,7 +446,7 @@ void _note(String line) {
 void _mark(String step) => _note('PREVIEW_MARK $step');
 
 Finder _tab(String label) => find.descendant(
-      of: find.byType(NavigationBar),
+      of: find.byType(AppNavigationBar),
       matching: find.text(label),
     );
 

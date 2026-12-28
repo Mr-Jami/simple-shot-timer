@@ -41,8 +41,11 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(MaterialApp(
-      theme: buildAppTheme(Brightness.light, highContrast: false)
-          .copyWith(platform: platform),
+      theme: buildAppTheme(
+        Brightness.light,
+        highContrast: false,
+        platform: platform,
+      ),
       home: home,
     ));
   }
@@ -65,7 +68,8 @@ void main() {
     expect(linesOf(tester, title), lessThanOrEqualTo(title.split(' ').length),
         reason: '$what breaks inside a word');
     final shown = tester.getRect(find.text(title));
-    // The bar is 56 high; a tab's heading is as high as its title.
+    // The bar is 56 high, 44 on an iPhone; a tab's heading is as high as its
+    // title.
     final bar = find.byType(AppBar);
     final room = bar.evaluate().isEmpty
         ? tester.getRect(find.byType(TabHeader))

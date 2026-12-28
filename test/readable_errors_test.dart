@@ -419,7 +419,7 @@ void main() {
     expectNoRawText(tester);
     // There is nothing to share, or to delete, yet.
     IconButton share() => tester
-        .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.ios_share));
+        .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.share_outlined));
     expect(share().onPressed, isNull);
     expect(find.byType(PopupMenuButton<bool>), findsNothing);
 

@@ -37,6 +37,7 @@ import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/services/shot_detector.dart';
 import 'package:simple_shot_timer/services/timer_ports.dart';
 import 'package:simple_shot_timer/services/volume_service.dart';
+import 'package:simple_shot_timer/widgets/adaptive/app_navigation_bar.dart';
 
 const platform = String.fromEnvironment('PLATFORM', defaultValue: 'ios');
 const localeCode = String.fromEnvironment('LOCALE', defaultValue: 'en');
@@ -339,7 +340,7 @@ void main() {
     }
 
     // The i18n file loads off the test clock.
-    for (var i = 0; find.byType(NavigationBar).evaluate().isEmpty && i < 200; i++) {
+    for (var i = 0; find.byType(AppNavigationBar).evaluate().isEmpty && i < 200; i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump();
@@ -361,7 +362,9 @@ void main() {
     }
 
     Future<void> tab(int i) async {
-      await tester.tap(find.byType(NavigationDestination).at(i));
+      // By place: the bar of an iPhone is another widget than Android's.
+      final bar = tester.getRect(find.byType(AppNavigationBar));
+      await tester.tapAt(Offset(bar.width / 5 * (i + 0.5), bar.top + 24));
       await settle();
     }
 
@@ -387,7 +390,7 @@ void main() {
     // Its Review, with a label.
     await tester.tap(find.byIcon(Icons.list_alt));
     await settle();
-    await tester.enterText(find.byType(TextField).first, 'El Presidente');
+    await tester.enterText(find.byType(EditableText).first, 'El Presidente');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(8);
     FocusManager.instance.primaryFocus?.unfocus();

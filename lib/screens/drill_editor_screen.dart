@@ -10,6 +10,7 @@ import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
 import '../utils/insert_limit_formatter.dart';
 import '../utils/own_page.dart';
+import '../widgets/adaptive/app_text_field.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/drill_controls.dart';
 import '../widgets/fitted_title.dart';
@@ -163,7 +164,7 @@ class _DrillEditorScreenState extends State<DrillEditorScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 // Not focused when the page opens: the keyboard would cover
                 // the controls the page is there for.
-                child: TextField(
+                child: AppTextField(
                   controller: _name,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.done,
@@ -174,11 +175,9 @@ class _DrillEditorScreenState extends State<DrillEditorScreen> {
                     const InsertLimitFormatter(CustomDrill.maxNameLength),
                     LengthLimitingTextInputFormatter(CustomDrill.maxNameLength),
                   ],
-                  decoration: InputDecoration(
-                    labelText: context.tr('drills.nameLabel'),
-                    errorText: _taken ? context.tr('drills.nameExists') : null,
-                    border: const OutlineInputBorder(),
-                  ),
+                  label: context.tr('drills.nameLabel'),
+                  error: _taken ? context.tr('drills.nameExists') : null,
+                  boxed: true,
                 ),
               ),
               if (current != null)

@@ -11,6 +11,10 @@ See README → "Commit messages are store release notes".
 
 ## Test plan
 
+<!-- For a change to the UI: dialogs, menus, fields, switches and the like
+     come from the shared controls, which look right on Android and on iPhone.
+     See CONTRIBUTING.md → Controls. Say how it looks on both. -->
+
 ## Contributor terms
 
 <!-- Outside contributors: tick the box. A PR can't be merged without it. -->

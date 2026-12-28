@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../i18n/app_localizations.dart';
 import '../providers/history_provider.dart';
 import '../utils/failures.dart';
+import '../widgets/adaptive/app_menu_button.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/delete_semantics.dart';
 import '../widgets/load_failed.dart';
 import '../widgets/string_tile.dart';
@@ -30,7 +32,7 @@ class HistoryScreen extends ConsumerWidget {
             title: context.tr('history.title'),
             actions: [
               Builder(builder: (shareContext) {
-                return PopupMenuButton<String>(
+                return AppMenuButton<String>(
                   onSelected: (value) async {
                     if (value == 'export') {
                       final items = history.valueOrNull ?? const [];
@@ -43,24 +45,13 @@ class HistoryScreen extends ConsumerWidget {
                     } else if (value == 'clear') {
                       final messenger = ScaffoldMessenger.of(context);
                       final failed = context.tr('settings.historyPruneFailed');
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: Text(context.tr('history.clearConfirmTitle')),
-                          content: Text(context.tr('history.clearConfirmBody')),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: Text(context.tr('common.cancel')),
-                            ),
-                            FilledButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: Text(context.tr('common.deleteAll')),
-                            ),
-                          ],
-                        ),
+                      final confirm = await confirmDialog(
+                        context,
+                        title: context.tr('history.clearConfirmTitle'),
+                        body: context.tr('history.clearConfirmBody'),
+                        confirmLabel: context.tr('common.deleteAll'),
                       );
-                      if (confirm == true) {
+                      if (confirm) {
                         // An Undo that still shows would bring nothing back.
                         messenger.clearSnackBars();
                         try {
@@ -72,15 +63,15 @@ class HistoryScreen extends ConsumerWidget {
                       }
                     }
                   },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
+                  items: [
+                    AppMenuItem(
                       value: 'export',
+                      label: context.tr('history.exportAll'),
                       enabled: !history.hasError,
-                      child: Text(context.tr('history.exportAll')),
                     ),
-                    PopupMenuItem(
+                    AppMenuItem(
                       value: 'clear',
-                      child: Text(context.tr('history.clearAll')),
+                      label: context.tr('history.clearAll'),
                     ),
                   ],
                 );
@@ -89,7 +80,9 @@ class HistoryScreen extends ConsumerWidget {
           ),
           Expanded(
             child: history.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(
+                child: CircularProgressIndicator.adaptive(),
+              ),
               error: (_, __) => LoadFailed(
                 message: context.tr('history.loadFailed'),
                 onRetry: () => ref.refresh(historyProvider.future),

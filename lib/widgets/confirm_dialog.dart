@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/app_localizations.dart';
+import 'adaptive/app_dialog.dart';
 
 /// Asks [title], with [body] under it where the question needs more words;
 /// true only when the user picks [confirmLabel]. The other button says
@@ -20,31 +21,29 @@ Future<bool> confirmDialog(
   bool dismissible = true,
   bool destructive = false,
 }) async {
-  final result = await showDialog<bool>(
+  final result = await showAppDialog<bool>(
     context: context,
-    barrierDismissible: dismissible,
+    dismissible: dismissible,
     builder: (ctx) => PopScope(
       canPop: dismissible,
-      child: AlertDialog(
+      child: AppDialog(
         // Large text can need more room than the screen has. Without this
         // the end of [body] is cut off, with nothing to show for it.
         scrollable: true,
-        title: Text(title),
+        title: title,
         content: body == null ? null : Text(body),
         actions: [
-          TextButton(
+          AppDialogAction(
+            label: cancelLabel ?? ctx.tr('common.cancel'),
+            role: AppDialogRole.cancel,
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(cancelLabel ?? ctx.tr('common.cancel')),
           ),
-          FilledButton(
-            style: destructive
-                ? FilledButton.styleFrom(
-                    backgroundColor: Theme.of(ctx).colorScheme.error,
-                    foregroundColor: Theme.of(ctx).colorScheme.onError,
-                  )
-                : null,
+          AppDialogAction(
+            label: confirmLabel,
+            role: destructive
+                ? AppDialogRole.destructive
+                : AppDialogRole.confirm,
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(confirmLabel),
           ),
         ],
       ),
