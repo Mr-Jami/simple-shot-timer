@@ -520,7 +520,7 @@ Future<void> _preview(LiveWidgetController screen) async {
     await _until(find.text('2.37'));
     mark('last-shot');
     await _until(find.text('5'));
-    await _until(find.text('1.42'));
+    await _until(find.text('1.42s'));
     await _until(find.text('0.22s'));
     await stay(_afterLastShot);
 
