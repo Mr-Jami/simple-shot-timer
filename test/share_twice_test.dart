@@ -163,8 +163,8 @@ void main() {
     ));
     await settle(tester);
     for (var i = 0; i < 2; i++) {
-      await tester.ensureVisible(find.byIcon(Icons.share));
-      await tester.tap(find.byIcon(Icons.share));
+      await tester.ensureVisible(find.text('Share link'));
+      await tester.tap(find.text('Share link'));
       await settle(tester);
     }
     final uncaught = tester.takeException();
