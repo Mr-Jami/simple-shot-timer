@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 import '../i18n/app_localizations.dart';
 import '../utils/slider_math.dart';
 import '../utils/slider_units.dart';
+import 'adaptive/app_dialog.dart';
+import 'adaptive/app_slider.dart';
+import 'adaptive/app_text_field.dart';
 
 /// Settings row with a labeled slider and a tap-to-type value readout.
 /// Tapping the value opens a numeric edit dialog; typed values are parsed by
@@ -65,7 +68,7 @@ class SettingsIntSlider extends StatelessWidget {
       valueText: (display ?? unit.format)(value),
       onEditTap: () => _edit(context),
       contentPadding: contentPadding,
-      slider: Slider(
+      slider: AppSlider(
         value: value.toDouble().clamp(min.toDouble(), max.toDouble()),
         min: min.toDouble(),
         max: max.toDouble(),
@@ -120,7 +123,7 @@ class SettingsDoubleSlider extends StatelessWidget {
       label: label,
       valueText: unit.format(value),
       onEditTap: () => _edit(context),
-      slider: Slider(
+      slider: AppSlider(
         value: value.clamp(min, max),
         min: min,
         max: max,
@@ -207,31 +210,31 @@ Future<void> _showSliderEditDialog<T extends num>({
     return parsed == null ? null : clampAndSnap(parsed);
   }
 
-  final result = await showDialog<T>(
+  final result = await showAppDialog<T>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(label),
-      content: TextField(
+    builder: (ctx) => AppDialog(
+      title: label,
+      content: AppTextField(
         controller: controller,
         autofocus: true,
         keyboardType: TextInputType.numberWithOptions(decimal: unit.isDecimal),
-        decoration: InputDecoration(
-          suffixText: unit.suffix.trim(),
-          helperText: ctx.tr(
-            'settings.editRange',
-            args: {'range': unit.rangeHint(min, max)},
-          ),
+        suffix: unit.suffix.trim(),
+        helper: ctx.tr(
+          'settings.editRange',
+          args: {'range': unit.rangeHint(min, max)},
         ),
         onSubmitted: (text) => Navigator.pop(ctx, submit(text)),
       ),
       actions: [
-        TextButton(
+        AppDialogAction(
+          label: ctx.tr('common.cancel'),
+          role: AppDialogRole.cancel,
           onPressed: () => Navigator.pop(ctx),
-          child: Text(ctx.tr('common.cancel')),
         ),
-        FilledButton(
+        AppDialogAction(
+          label: ctx.tr('common.ok'),
+          role: AppDialogRole.confirm,
           onPressed: () => Navigator.pop(ctx, submit(controller.text)),
-          child: Text(ctx.tr('common.ok')),
         ),
       ],
     ),

@@ -66,16 +66,21 @@ Future<CustomDrill?> createDrill(
 /// place in the list and in its playlists.
 ///
 /// The settings are not changed, also not when [drill] is the one they
-/// hold: it then stops being the active drill until it is applied again.
+/// hold: with other values it then stops being the active drill, until the
+/// settings hold those too, as they do once it is applied again.
 /// The editor offers the other direction, taking over what the settings
 /// hold, which is how a sensitivity found by Auto-configure gets into a
 /// saved drill.
+///
+/// An edit after which the drill's playlists skip it asks first (issue
+/// #131).
 Future<void> editDrill(
   BuildContext context,
   WidgetRef ref,
   CustomDrill drill,
 ) async {
   final drills = ref.read(customDrillsProvider.notifier);
+  final playlists = ref.read(drillPlaylistsProvider.notifier);
   final draft = await _openEditor(
     context,
     DrillEditorScreen(
@@ -83,6 +88,13 @@ Future<void> editDrill(
       initialName: drill.name,
       initialConfig: drill.config,
       nameTaken: (name) => drills.findByName(name, excludeId: drill.id) != null,
+      confirmSave: (context, config) async {
+        if (!drill.config.hasLastBeep || config.hasLastBeep) return true;
+        // Counted at Save: a playlist someone shared can be added while the
+        // editor is open.
+        final count = playlists.countWith(drill.id);
+        return count == 0 || await _confirmSkipped(context, count);
+      },
       // As they are now. Nothing changes them while the editor is open: it
       // covers the tabs and every control that writes a setting.
       currentSettings: DrillConfig.fromSettings(ref.read(settingsProvider)),
@@ -100,6 +112,16 @@ Future<void> editDrill(
     context.tr('drills.updatedSnack', args: {'name': draft.name}),
   );
 }
+
+/// Asks whether to save a drill as a Standard drill, which the [count]
+/// playlists it is in then skip.
+Future<bool> _confirmSkipped(BuildContext context, int count) => confirmDialog(
+      context,
+      title: context.tr('drills.saveStandardTitle'),
+      body: context.tr('drills.saveStandardBody', args: {'count': count}),
+      confirmLabel: context.tr('common.save'),
+      cancelLabel: context.tr('common.keepEditing'),
+    );
 
 /// Pushes [editor] and answers with what its Save handed back.
 Future<DrillDraft?> _openEditor(
@@ -123,7 +145,7 @@ Future<void> applyDrill(
   WidgetRef ref,
   CustomDrill drill,
 ) async {
-  await ref.read(settingsProvider.notifier).applyDrill(drill.config);
+  await ref.read(settingsProvider.notifier).applyDrill(drill);
   if (!context.mounted) return;
   showSnack(
     context,
@@ -140,9 +162,8 @@ Future<void> deleteDrill(
   CustomDrill drill,
 ) async {
   final drills = ref.read(customDrillsProvider.notifier);
-  final inPlaylists = ref
-      .read(drillPlaylistsProvider)
-      .any((p) => p.drillIds.contains(drill.id));
+  final inPlaylists =
+      ref.read(drillPlaylistsProvider.notifier).countWith(drill.id) > 0;
   final confirmed = await confirmDialog(
     context,
     title: context.tr('drills.deleteTitle'),

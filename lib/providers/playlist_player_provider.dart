@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
 import '../models/drill_playlist.dart';
 import '../models/enums.dart';
@@ -27,9 +28,10 @@ import 'timer_provider.dart';
 /// there.
 ///
 /// A playlist plays for as long as the timer is set to its current drill.
-/// Loading another drill, changing a drill setting, or changing which
-/// drills the playlist runs ends it, the same way the active drill chip
-/// goes away. A new name, break or auto-play setting is taken over instead.
+/// Loading another drill, even one with the same values (issue #112),
+/// changing a drill setting, or changing which drills the playlist runs ends
+/// it, the same way the active drill chip goes away. A new name, break or
+/// auto-play setting is taken over instead.
 class PlaylistPlayer extends Notifier<PlaylistSession?> {
   Timer? _breakTimer;
   int _plays = 0;
@@ -51,7 +53,7 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     ref.onDispose(_cancelBreakTimer);
     ref.listen(timerProvider, _onTimer);
     ref.listen(
-      settingsProvider.select(DrillConfig.fromSettings),
+      settingsProvider.select((s) => (DrillConfig.fromSettings(s), s.drillId)),
       (_, __) => _sync(),
     );
     ref.listen(drillPlaylistsProvider, (_, __) => _sync());
@@ -63,10 +65,8 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
 
   bool get _busy => _launching || ref.read(timerProvider).inProgress;
 
-  List<PlaylistStep> _stepsOf(DrillPlaylist playlist) => [
-        for (final d in playlist.playableFrom(ref.read(customDrillsProvider)))
-          PlaylistStep(name: d.name, config: d.config),
-      ];
+  List<CustomDrill> _stepsOf(DrillPlaylist playlist) =>
+      playlist.playableFrom(ref.read(customDrillsProvider));
 
   /// Starts playing [playlist] at its first drill: loads that drill, and
   /// START runs it. False when there is nothing to play, or a string is in
@@ -76,6 +76,8 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     final steps = _stepsOf(playlist);
     if (steps.isEmpty) return false;
     _stopBreak();
+    // Of another drill, it would pass for one of the playlist.
+    _timer.resetIfFinished();
     _moveTo(PlaylistSession(
       playId: ++_plays,
       playlistId: playlist.id,
@@ -106,7 +108,19 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
   Future<void> startOver() async {
     final s = state;
     if (s == null || _busy) return;
-    await _run(_moveTo(s.at(0)));
+    await _run(_moveTo(s.at(0).copyWith(ran: const {})));
+  }
+
+  /// A tap on the mark of a drill (issue #160): goes to the drill at [index],
+  /// ahead or back, and loads it. START runs it: nothing starts by itself,
+  /// also not under auto-play, and a break that was running is over.
+  void goTo(int index) {
+    final s = state;
+    if (s == null || _busy || index < 0 || index >= s.steps.length) return;
+    if (index == s.index && !s.stepDone) return;
+    _stopBreak();
+    _timer.resetIfFinished();
+    _moveTo(s.at(index));
   }
 
   /// STOP during a break: the next drill no longer starts by itself, and
@@ -162,7 +176,7 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     try {
       state = session;
       unawaited(
-        ref.read(settingsProvider.notifier).applyDrill(session.current.config),
+        ref.read(settingsProvider.notifier).applyDrill(session.current),
       );
     } finally {
       _moving = false;
@@ -173,7 +187,7 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
   void _onTimer(TimerState? previous, TimerState next) {
     final ranBefore = previous?.inProgress ?? false;
     if (!ranBefore || next.phase != TimerPhase.finished) return;
-    final s = state?.copyWith(stepDone: true);
+    final s = state?.afterRun();
     state = s;
     if (s != null &&
         next.endedByItself &&
@@ -233,12 +247,12 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     final s = state;
     if (s == null || _moving) return;
     final playlist = _stored(s.playlistId);
-    final steps =
-        playlist == null ? const <PlaylistStep>[] : _stepsOf(playlist);
-    final settings = DrillConfig.fromSettings(ref.read(settingsProvider));
+    final steps = playlist == null ? const <CustomDrill>[] : _stepsOf(playlist);
+    final settings = ref.read(settingsProvider);
     if (playlist == null ||
         !_sameDrills(steps, s.steps) ||
-        settings != s.current.config) {
+        settings.drillId != s.current.id ||
+        DrillConfig.fromSettings(settings) != s.current.config) {
       end();
       return;
     }
@@ -265,10 +279,12 @@ class PlaylistPlayer extends Notifier<PlaylistSession?> {
     return null;
   }
 
-  static bool _sameDrills(List<PlaylistStep> a, List<PlaylistStep> b) {
+  /// Whether [a] and [b] run the same drills in the same order. A drill that
+  /// only got a new name is still the same one.
+  static bool _sameDrills(List<CustomDrill> a, List<CustomDrill> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      if (a[i].config != b[i].config) return false;
+      if (a[i].id != b[i].id || a[i].config != b[i].config) return false;
     }
     return true;
   }

@@ -46,7 +46,7 @@ void main() {
     colorFix: true,
     overlays: [
       OverlaySequence(
-          dir: '/work/overlay/box',
+          dir: '/work/overlay/clock',
           width: 486,
           height: 572,
           timesUs: [0, 2950000],
@@ -124,6 +124,17 @@ void main() {
       throwsA(isA<ExportException>()
           .having((e) => e.error, 'error', ExportError.unavailable)),
     );
+  });
+
+  test('the free storage, or null where the platform doesn\'t say', () async {
+    installHandler((_) => 3000000000);
+    expect(await exporter.freeBytes('/work'), 3000000000);
+    expect(calls.single.method, 'freeBytes');
+    expect((calls.single.arguments as Map)['folder'], '/work');
+    installHandler((_) => throw PlatformException(code: 'error'));
+    expect(await exporter.freeBytes('/work'), isNull);
+    messenger.setMockMethodCallHandler(channel, null);
+    expect(await exporter.freeBytes('/work'), isNull);
   });
 
   test('only a BT.601 encoder needs the colour fix', () async {

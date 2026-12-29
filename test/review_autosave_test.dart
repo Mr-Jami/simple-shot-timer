@@ -236,6 +236,63 @@ void main() {
     expect(tester.testTextInput.isVisible, isFalse);
   });
 
+  testWidgets('a tap beside the field or a scroll closes the keyboard',
+      (tester) async {
+    // Issue #160: the keyboard of the notes has no Done key.
+    await openReview(tester);
+    // Low enough for the page to scroll.
+    tester.view.physicalSize = const Size(360 * 3, 500 * 3);
+    await tester.pumpAndSettle();
+    final date = find.textContaining('Dec 21, 2026');
+    final page = find.byType(ListView);
+
+    for (final field in [label, notes]) {
+      for (final (how, close) in [
+        ('a tap', () => tester.tap(date)),
+        ('a scroll', () => tester.drag(page, const Offset(0, -60))),
+        (
+          'a scroll on the field',
+          () => tester.drag(field, const Offset(0, -60))
+        ),
+      ]) {
+        await tester.showKeyboard(field);
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isTrue);
+        await close();
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isFalse,
+            reason: '$how, ${field.describeMatch(Plurality.one)}');
+        await tester.drag(page, const Offset(0, 400));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    // Not a scroll inside a note that is longer than its field.
+    await tester.enterText(
+        notes, [for (var i = 0; i < 12; i++) '$i'].join('\n'));
+    await tester.pumpAndSettle();
+    final inside = tester
+        .state<ScrollableState>(
+            find.descendant(of: notes, matching: find.byType(Scrollable)))
+        .position;
+    final before = inside.pixels;
+    expect(before, greaterThan(0));
+    await tester.drag(notes, const Offset(0, 60));
+    await tester.pumpAndSettle();
+    expect(inside.pixels, lessThan(before));
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    // Return makes a new line, and what was typed is saved as before.
+    await tester.tap(notes);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.setClientArgs!['inputAction'],
+        'TextInputAction.newline');
+    await tester.enterText(notes, 'Grip slipped');
+    await tester.tap(date);
+    await tester.pumpAndSettle(ReviewScreen.autosaveDelay);
+    expect(store.string.notes, 'Grip slipped');
+  });
+
   testWidgets('what is typed while a save is read back stays in the field',
       (tester) async {
     await openReview(tester);

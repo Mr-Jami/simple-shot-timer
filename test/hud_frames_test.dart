@@ -11,10 +11,12 @@ import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
 import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/services/video/clip_audio_source.dart';
+import 'package:simple_shot_timer/services/video/clip_exporter.dart';
 import 'package:simple_shot_timer/services/video/export_plan.dart';
 import 'package:simple_shot_timer/services/video/hud.dart';
 import 'package:simple_shot_timer/services/video/hud_frames.dart';
 import 'package:simple_shot_timer/services/video/hud_painter.dart';
+import 'package:simple_shot_timer/utils/cancel_token.dart';
 
 void main() {
   // START at 10 s; shots 1.0 and 1.5 s after it; a 640x360 clip at 10 fps
@@ -47,7 +49,7 @@ void main() {
     locale: 'en',
   );
 
-  testWidgets('draws a still, a frame per frame of the run, and the card fade',
+  testWidgets('draws a still per shot, a clock per frame, and the card fade',
       (tester) async {
     await tester.runAsync(() async {
       await initializeDateFormatting('en');
@@ -62,18 +64,21 @@ void main() {
         labels: labels,
         onProgress: progress.add,
       );
-      final [shade, box, card] = sequences;
+      final [still, clock, card] = sequences;
 
-      // One shade for the whole export.
-      expect(shade.timesUs, [0]);
+      // Before the first shot, then one from each shot's frame on (11.0 and
+      // 11.5 s), as early as the clock's image of that frame.
+      expect(still.timesUs,
+          [0, (11000 - 7000 - 50) * 1000, (11500 - 7000 - 50) * 1000]);
+      expect(clock.timesUs, containsAll(still.timesUs));
 
-      // The still, then frames from START (10.0 s) to the first past the
-      // last shot's tick (11.62 s), each half a frame (50 ms) early.
-      expect(box.timesUs.first, 0);
-      expect(box.timesUs[1], (10000 - 7000 - 50) * 1000);
-      expect(box.timesUs, hasLength(1 + 18));
-      for (var i = 1; i < box.timesUs.length; i++) {
-        expect(box.timesUs[i], greaterThan(box.timesUs[i - 1]));
+      // 0.00, then frames from START (10.0 s) to the first past the last
+      // shot's tick (11.62 s), each half a frame (50 ms) early.
+      expect(clock.timesUs.first, 0);
+      expect(clock.timesUs[1], (10000 - 7000 - 50) * 1000);
+      expect(clock.timesUs, hasLength(1 + 18));
+      for (var i = 1; i < clock.timesUs.length; i++) {
+        expect(clock.timesUs[i], greaterThan(clock.timesUs[i - 1]));
       }
       // Nothing, then the fade from 12.0 s to 12.3 s and one more.
       expect(card.timesUs.first, 0);
@@ -84,7 +89,7 @@ void main() {
         expect(images, hasLength(s.timesUs.length));
         final pixels = zlib.decode(File('${s.dir}/0.z').readAsBytesSync());
         expect(pixels, hasLength(s.width * s.height * 4));
-        // Inside the frame, the box's room for its shadow too.
+        // Inside the frame, the room for the soft shadow too.
         expect(s.x, greaterThanOrEqualTo(0));
         expect(s.y, greaterThanOrEqualTo(0));
         expect(s.x * 640 + s.width, lessThanOrEqualTo(641));
@@ -113,8 +118,8 @@ void main() {
           expect(s.x * 640, closeTo((s.x * 640).roundToDouble(), 1e-6));
           expect(s.y * 360, closeTo((s.y * 360).roundToDouble(), 1e-6));
         }
-        final [shade, box, _] = sequences;
-        for (final s in [shade, box]) {
+        final [still, clock, _] = sequences;
+        for (final s in [still, clock]) {
           final pixels = zlib.decode(File('${s.dir}/0.z').readAsBytesSync());
           final drawn = [for (var i = 3; i < pixels.length; i += 4) pixels[i]]
               .where((a) => a > 0)
@@ -137,7 +142,7 @@ void main() {
           frameRate: 10);
       final dir = await Directory.systemTemp.createTemp('hud_frames');
       addTearDown(() => dir.delete(recursive: true));
-      final [_, box, card] = await renderHudFrames(
+      final [_, clock, card] = await renderHudFrames(
         dir: dir,
         plan: ExportPlan(string, tall, fromMs: 0, toMs: 30000),
         string: string,
@@ -145,13 +150,68 @@ void main() {
             corner: HudCorner.bottomRight, clearOfButtons: true),
         labels: labels,
       );
-      // The image holds the box and a unit (18 px) around it for the
-      // type's shadow, on whole pixels: the box ends 20 % from the bottom
-      // and 15 % from the right.
-      expect(box.x * 360 + box.width, closeTo(360 * 0.85 + 18, 1));
-      expect(box.y * 640 + box.height, closeTo(640 * 0.8 + 18, 1));
+      // The image holds the digits and a unit (18 px) around them for the
+      // type's shadow, on whole pixels. The box ends 20 % from the bottom
+      // and 15 % from the right: the digits reach 0.04 of their height (2.9
+      // units) past that at the right, and stand above the mark (0.62 units)
+      // and its gap (0.5).
+      expect(clock.x * 360 + clock.width,
+          closeTo(360 * 0.85 + 0.04 * 2.9 * 18 + 18, 1));
+      expect(clock.y * 640 + clock.height,
+          closeTo(640 * 0.8 - (0.62 + 0.5) * 18 + 18, 1));
       // The end card where it always is.
       expect(card.x * 360 + card.width / 2, closeTo(180, 1));
+    });
+  });
+
+  testWidgets('one image that fails stops the rest', (tester) async {
+    await tester.runAsync(() async {
+      await initializeDateFormatting('en');
+      final dir = await Directory.systemTemp.createTemp('hud_frames');
+      addTearDown(() => dir.delete(recursive: true));
+      var drawn = 0;
+      await expectLater(
+        renderHudFrames(
+          dir: dir,
+          plan: plan,
+          string: string,
+          options: const HudOptions(),
+          labels: labels,
+          onProgress: (_) {
+            if (++drawn == 1) throw const FileSystemException('storage full');
+          },
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      // Those already begun, a few at a time, of 28.
+      expect(drawn, lessThan(8));
+    });
+  });
+
+  testWidgets('a cancel stops the drawing', (tester) async {
+    await tester.runAsync(() async {
+      await initializeDateFormatting('en');
+      final dir = await Directory.systemTemp.createTemp('hud_frames');
+      addTearDown(() => dir.delete(recursive: true));
+      final cancel = CancelToken();
+      var drawn = 0;
+      await expectLater(
+        renderHudFrames(
+          dir: dir,
+          plan: plan,
+          string: string,
+          options: const HudOptions(),
+          labels: labels,
+          onProgress: (_) {
+            drawn++;
+            cancel.cancel();
+          },
+          cancel: cancel,
+        ),
+        throwsA(isA<ExportException>()
+            .having((e) => e.error, 'error', ExportError.cancelled)),
+      );
+      expect(drawn, lessThan(8));
     });
   });
 
@@ -161,7 +221,7 @@ void main() {
       for (final straight in [false, true]) {
         final dir = await Directory.systemTemp.createTemp('hud_frames');
         addTearDown(() => dir.delete(recursive: true));
-        final [_, box, _] = await renderHudFrames(
+        final [_, clock, _] = await renderHudFrames(
           dir: dir,
           plan: plan,
           string: string,
@@ -169,10 +229,10 @@ void main() {
           labels: labels,
           straightAlpha: straight,
         );
-        expect(box.straightAlpha, straight);
-        final last = box.timesUs.length - 1;
+        expect(clock.straightAlpha, straight);
+        final last = clock.timesUs.length - 1;
         final pixels =
-            zlib.decode(File('${box.dir}/$last.z').readAsBytesSync());
+            zlib.decode(File('${clock.dir}/$last.z').readAsBytesSync());
         // Premultiplied, no colour channel exceeds alpha; straight, the
         // edges of white and yellow do.
         var brighter = 0;
@@ -192,7 +252,7 @@ void main() {
       await initializeDateFormatting('en');
       final dir = await Directory.systemTemp.createTemp('hud_frames');
       addTearDown(() => dir.delete(recursive: true));
-      final [_, box, card] = await renderHudFrames(
+      final [_, clock, card] = await renderHudFrames(
         dir: dir,
         plan: ExportPlan.whole(info),
         string: string,
@@ -200,9 +260,9 @@ void main() {
         labels: labels,
       );
 
-      // Clip time is output time: the still from 0, START at 10 s.
-      expect(box.timesUs[1], (10000 - 50) * 1000);
-      expect(box.timesUs, hasLength(1 + 18));
+      // Clip time is output time: 0.00 from 0, START at 10 s.
+      expect(clock.timesUs[1], (10000 - 50) * 1000);
+      expect(clock.timesUs, hasLength(1 + 18));
       // Nothing, the fade in, then the fade out from 16.0 s to 16.3 s and
       // one more.
       expect(card.timesUs, hasLength(1 + 5 + 5));

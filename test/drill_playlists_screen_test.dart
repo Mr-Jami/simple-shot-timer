@@ -23,6 +23,7 @@ import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/screens/custom_drills_screen.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
+import 'package:simple_shot_timer/theme/app_theme.dart';
 import 'package:simple_shot_timer/widgets/hold_to_move_list.dart';
 
 import 'timer_harness.dart';
@@ -84,11 +85,25 @@ void main() {
       tester.getCenter(find.text(lower)).dy -
       tester.getCenter(find.text(upper)).dy;
 
+  /// The actions that the row of [name] brings for a screen reader.
+  Set<String> moves(WidgetTester tester, String name) => {
+        for (final id in tester
+                .getSemantics(find.ancestor(
+                  of: find.text(name),
+                  matching: find.byType(HoldToMoveRow),
+                ))
+                .getSemanticsData()
+                .customSemanticsActionIds ??
+            const <int>[])
+          CustomSemanticsAction.getAction(id)!.label!,
+      };
+
   /// Pumps the Drills tab over four saved drills (two par drills, a stage
   /// drill and a standard one) and [playlists].
   Future<ProviderContainer> pumpDrillsTab(
     WidgetTester tester, {
     List<DrillPlaylist> playlists = const [],
+    ThemeData? theme,
   }) async {
     // Tall enough to show a playlist of four drills whole.
     tester.view.devicePixelRatio = 1;
@@ -114,15 +129,16 @@ void main() {
 
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: [
+      child: MaterialApp(
+        theme: theme,
+        locale: const Locale('en'),
+        localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: Scaffold(body: CustomDrillsScreen()),
+        home: const Scaffold(body: CustomDrillsScreen()),
       ),
     ));
     // AppLocalizations reads its JSON from the asset bundle: real I/O.
@@ -133,6 +149,75 @@ void main() {
     }
     return container;
   }
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('a new name is never reported as taken, $platform',
+        (tester) async {
+      // Issue #160: the dialog looked at the name again while it closed, and
+      // found the playlist it had just made.
+      final container = await pumpDrillsTab(
+        tester,
+        playlists: const [DrillPlaylist(id: 1, name: 'Routine', drillIds: [])],
+        theme: buildAppTheme(
+          Brightness.light,
+          highContrast: false,
+          platform: platform,
+        ),
+      );
+      final taken = find.textContaining('already exists');
+      await tester.tap(find.text('Playlists').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('New playlist'));
+      await tester.pumpAndSettle();
+      // The keyboard, which goes with the dialog and has it built again.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+
+      final field = find.byType(EditableText);
+      await tester.enterText(field, 'Routine');
+      await tester.pumpAndSettle();
+      expect(taken, findsOneWidget, reason: 'one that is taken');
+
+      // The last word underlined, as a keyboard with suggestions has it.
+      tester.testTextInput.updateEditingValue(const TextEditingValue(
+        text: 'Warm up',
+        selection: TextSelection.collapsed(offset: 7),
+        composing: TextRange(start: 5, end: 7),
+      ));
+      await tester.pumpAndSettle();
+      expect(taken, findsNothing);
+      await tester.tap(find.text('Add'));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      for (var ms = 0; ms < 800; ms += 16) {
+        expect(taken, findsNothing, reason: '$ms ms after Add');
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(
+        [for (final p in container.read(drillPlaylistsProvider)) p.name],
+        ['Routine', 'Warm up'],
+      );
+    });
+  }
+
+  testWidgets('a drag down on the drills to add closes their sheet',
+      (tester) async {
+    await pumpDrillsTab(
+      tester,
+      playlists: const [
+        DrillPlaylist(id: 1, name: 'Routine', drillIds: [1])
+      ],
+    );
+    await tester.tap(find.text('Playlists'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Routine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add drill'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.fling(find.text('Long stage'), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+  });
 
   testWidgets(
       'a playlist is made, filled, put in order, trimmed and played '
@@ -184,16 +269,13 @@ void main() {
         container.read(drillPlaylistsProvider).single.drillIds;
     expect(stored(), [1, 2, 4, 1]);
 
-    // Drag the first drill below the second by its handle.
-    final handles = find.byIcon(Icons.drag_handle);
-    final rowHeight =
-        tester.getCenter(handles.at(1)).dy - tester.getCenter(handles.at(0)).dy;
-    await tester.timedDrag(
-      handles.first,
-      Offset(0, rowHeight * 1.2),
-      const Duration(milliseconds: 400),
+    // Hold the first drill and move it below the second.
+    final row = rowHeight(tester, 'Long stage', 'Dot drill');
+    await holdAndMove(
+      tester,
+      find.text('Bill Drill').first,
+      Offset(0, row * 1.2),
     );
-    await tester.pumpAndSettle();
     expect(stored(), [2, 1, 4, 1]);
 
     // Take the last Bill Drill out again, and switch auto-play off.
@@ -369,23 +451,12 @@ void main() {
 
     // For a screen reader each row brings the actions that move it.
     final semantics = tester.ensureSemantics();
-    Set<String> moves(String name) => {
-          for (final id in tester
-                  .getSemantics(find.ancestor(
-                    of: find.text(name),
-                    matching: find.byType(HoldToMoveRow),
-                  ))
-                  .getSemanticsData()
-                  .customSemanticsActionIds ??
-              const <int>[])
-            CustomSemanticsAction.getAction(id)!.label!,
-        };
-    expect(moves('Long stage'), {'Move down', 'Move to the end'});
+    expect(moves(tester, 'Long stage'), {'Move down', 'Move to the end'});
     expect(
-      moves('Free fire'),
+      moves(tester, 'Free fire'),
       {'Move to the start', 'Move up', 'Move down', 'Move to the end'},
     );
-    expect(moves('Dot drill'), {'Move to the start', 'Move up'});
+    expect(moves(tester, 'Dot drill'), {'Move to the start', 'Move up'});
     semantics.dispose();
 
     // A hold that starts on a row's menu button moves the row as well,
@@ -462,8 +533,8 @@ void main() {
   });
 
   testWidgets(
-      'on its page a drill moves when its row is held, and at once by its '
-      'handle (#108)', (tester) async {
+      'on its page a drill moves when its row is held, and only then: the '
+      'remove button is all there is at its end (#108, #128)', (tester) async {
     final container = await pumpDrillsTab(tester, playlists: const [
       DrillPlaylist(id: 1, name: 'Warm-up', drillIds: [1, 2, 4]),
     ]);
@@ -487,20 +558,32 @@ void main() {
     );
     expect(stored(), [2, 4, 1]);
 
-    // The handle needs no hold.
+    // No handle beside it, and a swipe that starts there is no hold: the
+    // drill is neither moved nor removed.
+    expect(find.byIcon(Icons.drag_handle), findsNothing);
     await tester.timedDrag(
-      find.byIcon(Icons.drag_handle).first,
+      find.byTooltip('Remove from playlist').first,
       Offset(0, row * 1.2),
       const Duration(milliseconds: 400),
     );
     await tester.pumpAndSettle();
-    expect(stored(), [4, 2, 1]);
-    expect(haptics, hasLength(3));
+    expect(stored(), [2, 4, 1]);
+    expect(haptics, hasLength(2));
+
+    // A screen reader moves the drills with the actions of their rows.
+    final semantics = tester.ensureSemantics();
+    expect(moves(tester, 'Long stage'), {'Move down', 'Move to the end'});
+    expect(
+      moves(tester, 'Dot drill'),
+      {'Move to the start', 'Move up', 'Move down', 'Move to the end'},
+    );
+    expect(moves(tester, 'Bill Drill'), {'Move to the start', 'Move up'});
+    semantics.dispose();
 
     // A tap on the remove button removes.
     await tester.tap(find.byTooltip('Remove from playlist').first);
     await tester.pumpAndSettle();
-    expect(stored(), [2, 1]);
+    expect(stored(), [4, 1]);
   });
 
   testWidgets(

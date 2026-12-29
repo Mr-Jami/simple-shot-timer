@@ -83,6 +83,10 @@ class HudMoment {
   /// string's export, so only the whole video shows it go.
   static const int endCardShowMs = 4000;
 
+  /// How long before the end card's fade in a preview goes there
+  /// ([whereSeen]): after the last shot, so that one isn't heard again.
+  static const int endCardLeadMs = 200;
+
   /// At clip time [ms]: the clock reads 0 before START, runs, and stops on
   /// the last shot; each shot pulses it for [tickMs] unless [pulse] is off
   /// (the preview under reduced motion); the end card fades in
@@ -118,6 +122,22 @@ class HudMoment {
       tick: tick,
       endCard: card,
     );
+  }
+
+  /// Where a preview at clip time [ms] has to go to show a change of the
+  /// overlay's choices from [before] to [now]. Once the end card is turned
+  /// on: to just before it. For another style, as long as no shot has fired:
+  /// to the middle of the string, as only the splits tell the styles apart.
+  /// Null for any other change: it shows at once.
+  static int? whereSeen(
+      HudString s, HudOptions before, HudOptions now, int ms) {
+    if (now.endCard && !before.endCard) {
+      return s.endMs + endCardDelayMs - endCardLeadMs;
+    }
+    if (now.style != before.style && s.shotCount > 0 && ms < s.shotMs(0)) {
+      return s.shotMs(s.shotCount ~/ 2);
+    }
+    return null;
   }
 
   final int clockMs;
@@ -179,10 +199,21 @@ class HudLayout {
     final whole = Offset.zero & frame;
     final corner =
         Offset(right ? box.right : box.left, bottom ? box.bottom : box.top);
+    // From the corner in: the mark, a gap, then the clock under its label.
+    const brand = brandUnits + brandGapUnits;
+    final clock = Rect.fromLTWH(
+      box.left,
+      bottom
+          ? box.bottom - (brand + clockUnits) * unit
+          : box.top + (brand + labelUnits + labelGapUnits) * unit,
+      box.width,
+      clockUnits * unit,
+    );
     return HudLayout._(
       frame: frame,
       unit: unit,
       box: box,
+      clock: clock,
       card: card,
       shadeCentre: corner,
       shade: Rect.fromCircle(center: corner, radius: shadeUnits * unit)
@@ -197,6 +228,7 @@ class HudLayout {
     required this.frame,
     required this.unit,
     required this.box,
+    required this.clock,
     required this.card,
     required this.shadeCentre,
     required this.shade,
@@ -256,6 +288,9 @@ class HudLayout {
 
   /// The corner overlay: mark and name, clock, splits.
   final Rect box;
+
+  /// The row of the clock's digits in [box]. A long time can reach past it.
+  final Rect clock;
 
   /// The end card.
   final Rect card;

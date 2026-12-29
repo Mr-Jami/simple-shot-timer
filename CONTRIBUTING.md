@@ -124,6 +124,8 @@ the [README](README.md).
   (see `test/ios_project_test.dart`).
 - **Both platforms.** A feature works on Android and on iOS, or the pull
   request says why it is for one platform only and what the other one does.
+- **Controls.** Dialogs, menus, text fields, switches and the like come from
+  the shared ones; see [Controls](#controls).
 - **File header.** Every `.dart`, `.kt` and `.swift` file starts with these
   three lines; `test/legal_test.dart` checks them:
 
@@ -150,6 +152,55 @@ the [README](README.md).
   in `pubspec.yaml` and `CHANGELOG.md` (release-please writes both), the
   bundle ID and `applicationId`, signing settings and team IDs, and the
   store texts in `fastlane/metadata/`.
+
+### Controls
+
+The app draws Material controls on Android and iOS controls on iPhone. A page
+never picks one of the two: it uses a control that has both looks.
+
+| For | Use | Not |
+| --- | --- | --- |
+| a question with two answers | `confirmDialog` | `showDialog`, `AlertDialog` |
+| any other dialog | `showAppDialog` with an `AppDialog` | `showDialog`, `AlertDialog`, `AlertDialog.adaptive` |
+| a menu behind three dots | `AppMenuButton` | `PopupMenuButton`, `showMenu` |
+| a text field | `AppTextField` | `TextField`, `TextFormField` |
+| one of a few, side by side | `AppSegments` | `SegmentedButton` |
+| one of a few, as chips | `EnumChoice` | `Radio` |
+| one of many | `AppPickerTile` | `DropdownButton`, `DropdownMenu` |
+| a switch | `SwitchListTile.adaptive`, `Switch.adaptive` | `SwitchListTile`, `Switch` |
+| a slider | `SettingsIntSlider`, `SettingsDoubleSlider`, or `AppSlider` without a label | `Slider`, `Slider.adaptive` |
+| a wait of unknown length | `CircularProgressIndicator.adaptive` | `CircularProgressIndicator` |
+| progress | `AppProgressBar` | `LinearProgressIndicator` |
+| the tabs | `AppNavigationBar` | `NavigationBar`, `TabBar` |
+| an icon that differs by platform (share, more, forward) | `Icons.adaptive.share_outlined` and so on | `Icons.share`, `Icons.ios_share` |
+| the icon for back | `BackButtonIcon` | `Icons.arrow_back` |
+
+Buttons, app bars, list rows, chips, bottom sheets and snack bars are the
+plain Flutter ones. The theme (`lib/theme/app_theme.dart`) gives them what
+they need on iPhone. A page does not ask which platform it is on to look
+different there, and has no theme or switch colour of its own.
+
+What scrolls in a bottom sheet goes into a `SheetScroll`. Without it a drag
+down on the list cannot close the sheet, on either platform.
+
+`test/shared_controls_test.dart` enforces all of this. It fails when a page
+uses a control of the last column, and names the one to use. It also fails
+when a page uses a Material widget the app has not used before: someone first
+has to decide how that one looks on an iPhone. Then either
+
+- it looks right on both, or the theme can make it so: add it to `_allowed`
+  in that test, under the reason that fits; or
+- it needs a shared version:
+  1. Add it to `lib/widgets/adaptive/`, with both looks. It asks
+     `context.appleLook` which one to draw.
+  2. Test both in `test/adaptive_controls_test.dart`.
+  3. Name it in `_rules` in `test/shared_controls_test.dart` and in the table
+     above.
+
+A Flutter update can bring new controls. The same test then fails until each
+of them has a rule or a reason why it needs none. (CI runs the Flutter version
+named above. With another one on your machine, this can fail for you alone.)
+Don't change a list or add an exception only to make the test pass.
 
 ## Pull request title and description
 

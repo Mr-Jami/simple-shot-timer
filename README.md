@@ -16,6 +16,13 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   by distinct start/end beeps), and Stage (long single-window timer up
   to 200s for scenario practice).
 - **Start delay** — Instant, fixed, or random within a min/max range.
+- **Timer setup** — The Timer tab shows what START will run: the mode, the
+  start delay and the par or stage time. Tap one of them to change it, before
+  a string or right on its result. The name of a saved drill next to them
+  opens the Drills tab. While a playlist is playing it decides the setup.
+- **While a string runs** — The time is as large as the screen is wide, on
+  the result too. Above it stand the saved drill and its par or stage time;
+  with several par cycles also which one is running.
 - **Saved drills** — Make a drill on the Drills tab: **New drill** opens
   an editor for its name, mode, start delay, par/stage timing and
   detection sensitivity. It starts from the current settings and leaves
@@ -51,7 +58,8 @@ and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653).
   through the mic, rather than the moment playback was requested. A manual
   latency offset covers output the mic can't hear, such as Bluetooth
   earbuds. The flash and haptic are delayed by the learned output latency so
-  they land with the sound.
+  they land with the sound, and the running time waits at 0.00 for as long,
+  so it starts about when the beep sounds rather than ahead of it.
 - **Live mic test** — Level meter with the threshold line to dial in
   sensitivity before going hot (Settings → Shot detection).
 - **Background tracking** — A string keeps detecting shots and playing par
@@ -158,6 +166,7 @@ flutter create . --platforms=android,ios,web
 │   ├── theme/                  # Monochrome ThemeData
 │   ├── utils/                  # FFT, slider math + units, motion, time formatting
 │   └── widgets/                # BigTimeDisplay, FlashOverlay, MicLevelMeter, SettingsSlider, etc.
+│       └── adaptive/           # Controls with an Android and an iPhone look; see CONTRIBUTING.md
 ├── test/                       # Unit + widget tests, TimerNotifier runs under FakeAsync
 ├── website/                    # simpleshottimer.com (Vite + Anime.js), see website/README.md
 ├── analysis_options.yaml
@@ -194,7 +203,9 @@ flutter create . --platforms=android,ios,web
   - **Beep onset:** before each start/par beep the detector arms a one-shot
     onset detector on the unfiltered signal. The timer anchors `t=0` to the
     audible onset and keeps a running estimate of the output latency
-    (`beepLatencyEstimateMs`) that delays the flash and haptic.
+    (`beepLatencyEstimateMs`) that delays the flash and haptic. The time on
+    screen (`ShownTime`) waits for that estimate too, and takes up the
+    measured `t=0` by running a little fast or slow rather than in one step.
   - **Playback:** `audioplayers` plays an in-memory sine-wave WAV. The
     Android `AudioContext` is configured with `audioFocus: none` and the
     media usage stream so the beep does not pause the active `AudioRecord`
@@ -216,6 +227,13 @@ flutter create . --platforms=android,ios,web
   globally to kill M3's elevation-driven hue bloom). High contrast is its
   own palette. `test/theme_monochrome_test.dart` checks that every colour
   role stock widgets read stays grey.
+- **Controls** — Material on Android, iOS on iPhone, in the app's own
+  colours on both. What a theme can change (switches, sliders, buttons, app
+  bars) is in `buildAppTheme`; everything else is a shared control in
+  `lib/widgets/adaptive/` that asks `context.appleLook`.
+  `test/shared_controls_test.dart` fails when a page uses a raw one, or when
+  a Flutter update brings a control nobody has decided about. The list is in
+  [CONTRIBUTING.md](CONTRIBUTING.md#controls).
 
 ## Adding a New Language
 

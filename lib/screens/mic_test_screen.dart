@@ -8,10 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
+import '../providers/mic_access_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
+import '../services/page_microphone.dart';
 import '../utils/slider_units.dart';
+import '../widgets/fitted_title.dart';
 import '../widgets/mic_level_meter.dart';
+import '../widgets/mic_refused_panel.dart';
+import '../widgets/notice_panel.dart';
 import '../widgets/settings_slider.dart';
 
 /// Live microphone meter used to dial in sensitivity without running a string.
@@ -32,33 +37,35 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
   DateTime _peakAt = DateTime.fromMillisecondsSinceEpoch(0);
   double? _dominantFreqHz;
   double _dominantFreqStrength = 0;
-  String? _error;
-  Future<void> Function()? _release;
+  bool _failed = false;
+  late final PageMicrophone _mic;
 
   @override
   void initState() {
     super.initState();
+    _mic = PageMicrophone(
+      ref.read(shotDetectorProvider),
+      onAnswer: ref.read(micRefusedProvider.notifier).answered,
+      onLeave: _pause,
+      onReturn: _start,
+    );
     _start();
   }
 
   Future<void> _start() async {
     final detector = ref.read(shotDetectorProvider);
-    final owner = Object();
-    _release = () => detector.release(owner);
     final settings = ref.read(settingsProvider);
-    try {
-      await detector.startMonitoring(
+    final opening = await _mic.open(
+      (owner) => detector.startMonitoring(
         owner: owner,
         bandFilterEnabled: settings.bandFilterEnabled,
         bandLowHz: settings.bandLowHz,
         bandHighHz: settings.bandHighHz,
-      );
-    } catch (e) {
-      _release = null;
-      if (mounted) setState(() => _error = '$e');
-      return;
-    }
-    if (!mounted) return;
+      ),
+    );
+    if (!mounted || opening == MicOpening.calledOff) return;
+    setState(() => _failed = opening == MicOpening.failed);
+    if (opening != MicOpening.listening) return;
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
       final lvl = detector.lastPeak;
       setState(() {
@@ -75,10 +82,21 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
     });
   }
 
+  /// Nothing is heard while the app is out of sight, so nothing shows.
+  void _pause() {
+    _ticker?.cancel();
+    setState(() {
+      _level = 0;
+      _peakHold = 0;
+      _dominantFreqHz = null;
+      _dominantFreqStrength = 0;
+    });
+  }
+
   @override
   void dispose() {
     _ticker?.cancel();
-    unawaited(_release?.call());
+    _mic.dispose();
     super.dispose();
   }
 
@@ -87,81 +105,88 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final threshold = settings.detectionThreshold;
+    // This page listens for as long as it shows, so it picks up where it
+    // was refused once the microphone is allowed in the settings.
+    ref.listen(micRefusedProvider, (_, refused) {
+      if (!refused) _start();
+    });
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('micTest.title'))),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  _error!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
+      appBar: AppBar(title: FittedTitle(context.tr('micTest.title'))),
+      // Scrolls: with the panel on top, a short screen has no room for all.
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const MicRefusedPanel(),
+              // This page has no Start of its own to tap again.
+              NoticePanel(
+                icon: Icons.error_outline,
+                text: _failed ? context.tr('errors.micStartFailed') : null,
+                actionLabel: context.tr('common.tryAgain'),
+                onAction: _start,
+              ),
+              Text(context.tr('micTest.instruction')),
+              const SizedBox(height: 24),
+              MicLevelMeter(level: _level, threshold: threshold, height: 22),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.tr('micTest.peakHold',
+                          args: {'percent': (_peakHold * 100).round()}),
+                    ),
                   ),
+                  Expanded(
+                    child: Text(
+                      context.tr('micTest.threshold',
+                          args: {'percent': (threshold * 100).round()}),
+                      textAlign: TextAlign.right,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _FrequencyReadout(
+                freqHz: _dominantFreqHz,
+                strength: _dominantFreqStrength,
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    final audio = ref.read(audioServiceProvider);
+                    final volume = ref.read(settingsProvider).beepVolume;
+                    audio.playStartBeep(volume: volume);
+                  },
+                  icon: const Icon(Icons.graphic_eq),
+                  label: Text(context.tr('micTest.playTestBeep')),
                 ),
               ),
-            Text(context.tr('micTest.instruction')),
-            const SizedBox(height: 24),
-            MicLevelMeter(level: _level, threshold: threshold, height: 22),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr('micTest.peakHold',
-                        args: {'percent': (_peakHold * 100).round()}),
-                  ),
+              const SizedBox(height: 32),
+              SettingsIntSlider(
+                label: context.tr('micTest.sensitivity'),
+                value: settings.sensitivityPercent,
+                min: 0,
+                max: 100,
+                step: 1,
+                unit: percentUnit,
+                contentPadding: EdgeInsets.zero,
+                onChanged: (v) => notifier.update(
+                  (c) => c.copyWith(sensitivityPercent: v),
                 ),
-                Expanded(
-                  child: Text(
-                    context.tr('micTest.threshold',
-                        args: {'percent': (threshold * 100).round()}),
-                    textAlign: TextAlign.right,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _FrequencyReadout(
-              freqHz: _dominantFreqHz,
-              strength: _dominantFreqStrength,
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  final audio = ref.read(audioServiceProvider);
-                  final volume = ref.read(settingsProvider).beepVolume;
-                  audio.playStartBeep(volume: volume);
-                },
-                icon: const Icon(Icons.graphic_eq),
-                label: Text(context.tr('micTest.playTestBeep')),
               ),
-            ),
-            const SizedBox(height: 32),
-            SettingsIntSlider(
-              label: context.tr('micTest.sensitivity'),
-              value: settings.sensitivityPercent,
-              min: 0,
-              max: 100,
-              step: 1,
-              unit: percentUnit,
-              contentPadding: EdgeInsets.zero,
-              onChanged: (v) => notifier.update(
-                (c) => c.copyWith(sensitivityPercent: v),
+              const SizedBox(height: 16),
+              Text(
+                context.tr('micTest.tip'),
+                style: Theme.of(context).textTheme.bodySmall,
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              context.tr('micTest.tip'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

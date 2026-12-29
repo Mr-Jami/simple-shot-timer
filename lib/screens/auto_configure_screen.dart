@@ -8,11 +8,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/calibration_shot.dart';
+import '../providers/mic_access_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
 import '../services/auto_configure.dart';
+import '../services/page_microphone.dart';
 import '../utils/own_page.dart';
+import '../widgets/fitted_title.dart';
+import '../widgets/mic_refused_panel.dart';
+import '../widgets/notice_panel.dart';
 
 /// Listens to a series of shots fired by the user, then proposes a sensitivity
 /// + frequency band tuned to that environment / ammunition.
@@ -28,33 +34,40 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   final List<CalibrationShot> _shots = [];
   StreamSubscription<CalibrationShot>? _sub;
   bool _running = false;
-  String? _error;
-  Future<void> Function()? _release;
+  bool _failed = false;
+  late final PageMicrophone _mic;
   CalibrationSuggestion? _suggestion;
 
   /// Captures that survived clustering (treated as shots). Identity-based so
   /// the list view can dim the captures that were discarded as noise.
   Set<CalibrationShot> _usedShots = {};
 
+  @override
+  void initState() {
+    super.initState();
+    _mic = PageMicrophone(
+      ref.read(shotDetectorProvider),
+      onAnswer: ref.read(micRefusedProvider.notifier).answered,
+      // As if Stop was tapped: the shots heard so far make the suggestion.
+      onLeave: _stop,
+    );
+  }
+
   Future<void> _start() async {
-    if (_release != null) return;
+    if (_mic.held) return;
     final detector = ref.read(shotDetectorProvider);
-    final owner = Object();
-    _release = () => detector.release(owner);
     setState(() {
       _shots.clear();
       _suggestion = null;
       _usedShots = {};
-      _error = null;
+      _failed = false;
     });
-    try {
-      await detector.startCalibration(owner: owner);
-    } catch (e) {
-      _release = null;
-      if (mounted) setState(() => _error = '$e');
-      return;
-    }
+    final opening = await _mic.open(
+      (owner) => detector.startCalibration(owner: owner),
+    );
     if (!mounted) return;
+    if (opening == MicOpening.failed) setState(() => _failed = true);
+    if (opening != MicOpening.listening) return;
     _sub = detector.calibrationEvents.listen((shot) {
       setState(() => _shots.add(shot));
     });
@@ -62,12 +75,10 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   }
 
   Future<void> _stop() async {
-    final release = _release;
-    if (release == null) return;
-    _release = null;
+    if (!_mic.held) return;
     final cancelled = _sub?.cancel();
     _sub = null;
-    await release();
+    await _mic.release();
     await cancelled;
     if (!mounted) return;
     setState(() {
@@ -114,7 +125,7 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   @override
   void dispose() {
     _sub?.cancel();
-    unawaited(_release?.call());
+    _mic.dispose();
     super.dispose();
   }
 
@@ -122,22 +133,34 @@ class _AutoConfigureScreenState extends ConsumerState<AutoConfigureScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('autoConfig.title'))),
+      appBar: AppBar(title: FittedTitle(context.tr('autoConfig.title'))),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(context.tr('autoConfig.instruction')),
-            const SizedBox(height: 16),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: theme.colorScheme.error),
+            // As tall as its content, but with very large text it scrolls
+            // rather than push Start off the screen.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const MicRefusedPanel(),
+                    NoticePanel(
+                      icon: Icons.error_outline,
+                      text:
+                          _failed ? context.tr('errors.micStartFailed') : null,
+                    ),
+                    Text(context.tr('autoConfig.instruction')),
+                  ],
                 ),
               ),
+            ),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
@@ -300,12 +323,10 @@ class _SuggestionCard extends StatelessWidget {
   final VoidCallback onApply;
   final VoidCallback onDiscard;
 
-  String _formatHz(int hz) =>
-      hz >= 1000 ? '${(hz / 1000).toStringAsFixed(1)} kHz' : '$hz Hz';
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hertz = context.hertzUnit;
     return Card(
       margin: const EdgeInsets.only(top: 16),
       child: Padding(
@@ -343,7 +364,7 @@ class _SuggestionCard extends StatelessWidget {
             _SuggestionRow(
               label: context.tr('autoConfig.suggestBand'),
               value:
-                  '${_formatHz(suggestion.bandLowHz)} – ${_formatHz(suggestion.bandHighHz)}',
+                  '${hertz.format(suggestion.bandLowHz)} – ${hertz.format(suggestion.bandHighHz)}',
             ),
             const SizedBox(height: 16),
             Row(
@@ -351,7 +372,7 @@ class _SuggestionCard extends StatelessWidget {
               children: [
                 TextButton(
                   onPressed: onDiscard,
-                  child: Text(context.tr('common.discard')),
+                  child: Text(context.tr('autoConfig.dismiss')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(

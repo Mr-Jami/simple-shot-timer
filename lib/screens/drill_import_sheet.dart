@@ -18,6 +18,7 @@ import '../providers/drill_inbox_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/labelled_text.dart';
+import '../widgets/sheet_scroll.dart';
 
 /// The preview of a shared drill or playlist (issue #92): what the code in
 /// the inbox holds, and one button that adds it. Until that button is
@@ -62,6 +63,11 @@ class _DrillImportSheetState extends ConsumerState<DrillImportSheet> {
   /// Runs while the content has just changed.
   Timer? _settling;
 
+  /// Set once the button that adds was tapped: what it adds. The sheet
+  /// slides away as it was then. Compared with what is saved by now, it
+  /// would say "already saved" about its own drill (issue #160).
+  ImportPlan? _adding;
+
   @override
   void dispose() {
     _settling?.cancel();
@@ -69,9 +75,10 @@ class _DrillImportSheetState extends ConsumerState<DrillImportSheet> {
   }
 
   /// Closes the sheet, then saves: the list behind it changes with the
-  /// sheet out of the way, and the sheet never says "already saved" about
-  /// the drill it is saving.
-  Future<void> _save(SharedItem item) async {
+  /// sheet on its way out.
+  Future<void> _save(SharedItem item, ImportPlan plan) async {
+    if (_adding != null) return;
+    setState(() => _adding = plan);
     final importer = ref.read(drillImporterProvider);
     final onSaved = widget.onSaved;
     final onFailed = widget.onFailed;
@@ -100,7 +107,10 @@ class _DrillImportSheetState extends ConsumerState<DrillImportSheet> {
         });
       });
     });
-    final code = _shown = ref.watch(drillInboxProvider) ?? _shown;
+    final waiting = ref.watch(drillInboxProvider);
+    // A code that comes in now is for the next sheet.
+    if (_adding == null) _shown = waiting ?? _shown;
+    final code = _shown;
     final sensitivity =
         ref.watch(settingsProvider.select((s) => s.sensitivityPercent));
     final result = code == null
@@ -125,7 +135,8 @@ class _DrillImportSheetState extends ConsumerState<DrillImportSheet> {
             DrillCodeValid(:final item) => _Preview(
                 item: item,
                 sensitivity: sensitivity,
-                onSave: _settling == null ? () => _save(item) : null,
+                adding: _adding,
+                onSave: _settling == null ? (plan) => _save(item, plan) : null,
               ),
             DrillCodeInvalid() => const _Notice(
                 icon: Icons.link_off,
@@ -189,28 +200,34 @@ class _Preview extends ConsumerWidget {
   const _Preview({
     required this.item,
     required this.sensitivity,
+    required this.adding,
     required this.onSave,
   });
 
   final SharedItem item;
   final int sensitivity;
 
+  /// What the sheet is adding, once it closes for that.
+  final ImportPlan? adding;
+
   /// Null while the button that adds is off.
-  final VoidCallback? onSave;
+  final ValueChanged<ImportPlan>? onSave;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Against what is saved now, so the preview says "already saved" the
-    // moment that is true.
-    final plan = ImportPlan.of(
-      item,
-      drills: ref.watch(customDrillsProvider),
-      playlists: ref.watch(drillPlaylistsProvider),
-    );
+    // moment that is true. Not about what it is adding itself.
+    final plan = adding ??
+        ImportPlan.of(
+          item,
+          drills: ref.watch(customDrillsProvider),
+          playlists: ref.watch(drillPlaylistsProvider),
+        );
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final onSave = this.onSave;
     final shared = item;
     final isDrill = shared is SharedDrill;
 
@@ -257,46 +274,48 @@ class _Preview extends ConsumerWidget {
         ),
         if (shared is SharedPlaylist)
           Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.only(top: 4),
-              children: [
-                // In the part that scrolls, so the button that adds stays
-                // in view. Long ones open on a tap: the drills under
-                // them start where they can be seen.
-                if (shared.notes.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                    child: LabelledText(
-                      label: context.tr('playlists.notes'),
-                      text: shared.notes,
-                      maxLines: 6,
-                      opens: true,
-                    ),
-                  ),
-                for (final (i, drill) in shared.drills.indexed)
-                  ListTile(
-                    dense: true,
-                    leading: SizedBox(
-                      width: 24,
-                      child: Text(
-                        '${i + 1}',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+            child: SheetScroll(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(top: 4),
+                children: [
+                  // In the part that scrolls, so the button that adds stays
+                  // in view. Long ones open on a tap: the drills under
+                  // them start where they can be seen.
+                  if (shared.notes.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                      child: LabelledText(
+                        label: context.tr('playlists.notes'),
+                        text: shared.notes,
+                        maxLines: 6,
+                        opens: true,
                       ),
                     ),
-                    title: Text(
-                      drill.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                  for (final (i, drill) in shared.drills.indexed)
+                    ListTile(
+                      dense: true,
+                      leading: SizedBox(
+                        width: 24,
+                        child: Text(
+                          '${i + 1}',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      title: Text(
+                        drill.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(drill.timing(context)),
                     ),
-                    subtitle: Text(drill.timing(context)),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         Padding(
@@ -313,7 +332,7 @@ class _Preview extends ConsumerWidget {
                   label: context.tr(
                     isDrill ? 'import.addDrill' : 'import.addPlaylist',
                   ),
-                  onPressed: onSave,
+                  onPressed: onSave == null ? null : () => onSave(plan),
                 )
               : _BigButton(
                   label: context.tr('common.ok'),

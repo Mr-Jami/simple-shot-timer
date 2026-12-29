@@ -129,4 +129,5 @@ class HistoryNotifier extends AsyncNotifier<List<TimerString>> {
 final historyProvider =
     AsyncNotifierProvider<HistoryNotifier, List<TimerString>>(
   HistoryNotifier.new,
+  name: 'History', // for the log
 );

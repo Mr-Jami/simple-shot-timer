@@ -3,6 +3,7 @@
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,6 +123,22 @@ void main() {
         tester.element(find.byType(CustomDrillsScreen, skipOffstage: false)),
       ).t(key);
 
+  /// The title of the page can be read to its end (issue #132), next to
+  /// Save.
+  void expectTitle(WidgetTester tester, String key, String what) {
+    final title = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.text(t(tester, key)),
+    );
+    expectOnScreen(tester, title, what);
+    final text = tester.renderObject<RenderParagraph>(title);
+    expect(text.didExceedMaxLines, isFalse, reason: '$what is cut off');
+    expect(
+        tester.getRect(title).right,
+        lessThan(tester.getRect(find.text(t(tester, 'common.save'))).left),
+        reason: what);
+  }
+
   /// Scrolls the editor from its top to its last control and back, with a
   /// look for an overflow at every stop: its rows are built as they come
   /// into view.
@@ -168,8 +185,7 @@ void main() {
       // New drill, from the button in the heading.
       await tester.tap(find.byTooltip(t(tester, 'drills.new')));
       await tester.pumpAndSettle();
-      expect(
-          find.widgetWithText(AppBar, t(tester, 'drills.new')), findsOneWidget);
+      expectTitle(tester, 'drills.new', '$code: title (new)');
       expectOnScreen(
           tester, find.text(t(tester, 'common.save')), '$code: Save (new)');
       await walk(tester, '$code: new drill');
@@ -196,8 +212,7 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$code: menu');
       await tester.tap(find.text(t(tester, 'common.edit')));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, t(tester, 'drills.editTitle')),
-          findsOneWidget);
+      expectTitle(tester, 'drills.editTitle', '$code: title (edit)');
       expectOnScreen(
           tester, find.text(t(tester, 'common.save')), '$code: Save (edit)');
       final use = find.text(t(tester, 'drills.useCurrentSettings'));
@@ -214,6 +229,53 @@ void main() {
       // What it says it did fits too.
       expect(find.byType(SnackBar), findsOneWidget);
       expect(tester.takeException(), isNull, reason: '$code: updated');
+    });
+
+    testWidgets('$code: the question about playlists that skip a drill fits',
+        (tester) async {
+      await pump(
+        tester,
+        code,
+        settings: _busy,
+        drills: [CustomDrill(id: 1, name: _longName, config: _stage)],
+      );
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t(tester, 'common.edit')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t(tester, 'enums.drillMode.standard')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t(tester, 'common.save')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$code: question');
+      Finder inDialog(String text) => find.descendant(
+          of: find.byType(AlertDialog), matching: find.text(text));
+      expectOnScreen(tester, inDialog(t(tester, 'drills.saveStandardTitle')),
+          '$code: title');
+      expectOnScreen(
+          tester,
+          inDialog(t(tester, 'drills.saveStandardBody')
+              .replaceFirst('{count}', '1')),
+          '$code: body');
+      expectOnScreen(tester, inDialog(t(tester, 'common.keepEditing')),
+          '$code: Keep editing');
+      expectOnScreen(tester, inDialog(t(tester, 'common.save')), '$code: Save');
+
+      // In the largest text it may have to scroll, but no word is cut off
+      // and both answers stay on the screen.
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      final body = tester.renderObject<RenderParagraph>(inDialog(
+          t(tester, 'drills.saveStandardBody').replaceFirst('{count}', '1')));
+      expect(
+        body.size.height,
+        greaterThanOrEqualTo(body.getMaxIntrinsicHeight(body.size.width)),
+        reason: '$code: the text is cut off',
+      );
+      expectOnScreen(tester, inDialog(t(tester, 'common.keepEditing')),
+          '$code: Keep editing, large');
+      expectOnScreen(
+          tester, inDialog(t(tester, 'common.save')), '$code: Save, large');
     });
 
     testWidgets('$code: the New drill row and its editor fit in a playlist',

@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simple_shot_timer/utils/shot_time.dart';
+import 'package:simple_shot_timer/utils/slider_units.dart';
 
 /// Issues #114 and #130: which typed text is the time of a shot.
 void main() {
@@ -13,7 +14,14 @@ void main() {
     expect(parseShotTimeMs('12'), 12000);
     expect(parseShotTimeMs(',5'), 500);
     expect(parseShotTimeMs(' 1.25 '), 1250);
-    expect(parseShotTimeMs('1.25s'), 1250);
+  });
+
+  test('the unit that is shown may be typed too', () {
+    const unit = ScaledIntUnit(divisor: 1000, decimals: 2, suffix: 's');
+    expect(parseShotTimeMs('1.25s', unit: unit), 1250);
+    expect(parseShotTimeMs('1,25 s', unit: unit), 1250);
+    expect(parseShotTimeMs('1000s', unit: unit), isNull);
+    expect(parseShotTimeMs('1.25x', unit: unit), isNull);
   });
 
   test('a time is kept in whole milliseconds', () {
@@ -56,8 +64,7 @@ void main() {
     expect(parseShotTimeMs('-'), isNull);
   });
 
-  test('the range is shown with two decimals', () {
-    expect(shotTimeUnit.rangeHint(0, maxShotTimeMs), '0.00s – 999.99s');
+  test('a time is shown with two decimals', () {
     expect(shotTimeUnit.editText(1700), '1.70');
   });
 }

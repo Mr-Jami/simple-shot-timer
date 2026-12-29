@@ -4,10 +4,10 @@
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,29 +22,32 @@ import '../services/video/clip_signal.dart';
 import '../services/video/export_plan.dart';
 import '../services/video/hud.dart';
 import '../services/video/marker_doc.dart';
+import '../utils/cancel_token.dart';
 import '../utils/motion.dart';
 import '../utils/own_page.dart';
-import '../utils/time_format.dart';
 import '../utils/timeline_math.dart';
+import '../widgets/adaptive/app_menu_button.dart';
 import '../widgets/clip_video.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/editor/editor_transport.dart';
 import '../widgets/editor/marker_panel.dart';
 import '../widgets/editor/sensitivity_selector.dart';
-import '../widgets/shot_badge.dart';
-import '../widgets/string_summary_grid.dart';
 import '../widgets/timeline/shot_timeline.dart';
 import '../widgets/timeline/timeline_controller.dart';
 import '../widgets/timeline/timeline_minimap.dart';
+import '../widgets/video/clear_area_hint.dart';
 import '../widgets/video/hud_overlay.dart';
 import 'undo_flows.dart';
 import 'video_export_dialog.dart';
-import 'video_export_sheet.dart';
+import 'video_export_options.dart';
 
 /// The video editor: the clip pinned on top, the time readout and
 /// transport, the timeline (the clip's waveform scrolling under a fixed
-/// playhead, shot badges and splits), the minimap and the marker panel;
-/// sensitivity, stats, shots and notes below.
+/// playhead, shot badges and splits), the minimap and the marker panel, with
+/// the sensitivity of a fresh clip. It is for placing START and the shots
+/// and for exporting; label, notes and penalty are set in Review. Export
+/// video puts the export options in place of all but the video, on which the
+/// export then plays as chosen.
 ///
 /// The markers live in [ClipEditorNotifier]; the playhead lives in a
 /// [TimelineController], so playback and scrolling never rebuild the page.
@@ -62,8 +65,18 @@ class VideoEditorScreen extends ConsumerStatefulWidget {
 
 class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  late final _player =
-      ClipPlayer(widget.args.session.clipPath, info: widget.args.clip.info);
+  /// The clip's video. An export lets go of it ([_releasePlayer]) and a new
+  /// one takes over afterwards.
+  late ClipPlayer _player = _newPlayer();
+  var _released = false;
+
+  /// Set while the player after an export opens; done once it has (or can't).
+  Completer<void>? _reopening;
+
+  /// The picture the video stands on, in its place while there is no player,
+  /// and over the next one until that shows the same.
+  ui.Image? _still;
+
   late final Ticker _playback = createTicker(_followPlayback);
   late final TimelineController _timeline = TimelineController(
     vsync: this,
@@ -76,8 +89,6 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   late final Float32List _loudness =
       loudness(frameLevels(widget.args.clip.analysis.spectrogram));
   late final _provider = clipEditorProvider(widget.args);
-  late final TextEditingController _label;
-  late final TextEditingController _notes;
 
   final _sinceReport = Stopwatch();
   var _reportedMs = 0;
@@ -87,7 +98,13 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   /// The overlay preview over the video (the eye button).
   var _showHud = true;
 
-  /// While the Export sheet is open, the exported range plays in a loop.
+  /// The string the export options are open for; null while the editor shows
+  /// its own tools.
+  HudString? _exporting;
+
+  /// The range the chosen export covers, which plays in a loop while the
+  /// options are open. Null once the export itself has begun, and while they
+  /// are closed.
   (int, int)? _loop;
 
   /// Where a loop restart waiting for its seek lands.
@@ -96,7 +113,6 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   /// The editor's own snack bars: "Shot deleted · Undo" goes with the
   /// editor and never shows, or acts, on the tab below.
   final _messenger = GlobalKey<ScaffoldMessengerState>();
-  final _videoHeight = _KeptHeight();
 
   /// The markers right after the last delete, while its Undo is offered.
   MarkerDoc? _undoable;
@@ -112,26 +128,14 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    final state = ref.read(_provider);
-    _label = TextEditingController(text: state.label ?? '');
-    _notes = TextEditingController(text: state.notes ?? '');
     // Open just before START, so the beep and first shot are a tap away.
-    final start = state.doc.startMs;
+    final start = ref.read(_provider).doc.startMs;
     final from = widget.args.clip.fromMs;
     _timeline.centreOn(
       start == null ? from : math.max(from, start - 1500),
       animate: false,
     );
-    _player.initialize().then((_) {
-      if (!mounted) return;
-      _player.addListener(_onPlayer);
-      final at = _timeline.playheadMs.round();
-      _reportedMs = at;
-      unawaited(_player.settle(at));
-    }, onError: (Object _) {
-      // A video this phone can't play: the markers can still be checked on
-      // the timeline, over a black picture.
-    });
+    unawaited(_openPlayer());
   }
 
   @override
@@ -141,9 +145,109 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     _playback.dispose();
     _timeline.dispose();
     _player.dispose();
-    _label.dispose();
-    _notes.dispose();
+    _still?.dispose();
     super.dispose();
+  }
+
+  // The player ------------------------------------------------------------
+
+  ClipPlayer _newPlayer() =>
+      ClipPlayer(widget.args.session.clipPath, info: widget.args.clip.info);
+
+  /// Opens the video at the playhead, with a new player if the last one was
+  /// let go. A still from before goes once it shows the same.
+  Future<void> _openPlayer() async {
+    if (_released) {
+      _player = _newPlayer();
+      _released = false;
+      _reopening = Completer<void>();
+    }
+    final player = _player;
+    final still = _still;
+    try {
+      await player.initialize();
+      // Closed, or let go for the next export already.
+      if (!mounted || _released) return;
+      player.addListener(_onPlayer);
+      final at = _timeline.playheadMs.round();
+      _reportedMs = at;
+      unawaited(player.settle(at));
+      _endReopening();
+      if (still == null) return;
+      await player.landed();
+      // The picture comes a moment after the seek is reported done.
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    } catch (_) {
+      // A video this phone can't play: the markers can still be checked on
+      // the timeline, over a black picture.
+      _endReopening();
+    }
+    if (mounted && still != null && still == _still) _showStill(null);
+  }
+
+  void _endReopening() {
+    final reopening = _reopening;
+    if (reopening == null || !mounted) return;
+    setState(() => _reopening = null);
+    reopening.complete();
+  }
+
+  /// Lets go of the player while an export makes its video, until [over]. An
+  /// open player keeps its decoder and its pictures, which took 400 MB of the
+  /// S21 FE's memory with a 4K HDR clip (issue #154). A still of the frame it
+  /// stands on takes its place, if there is one in time.
+  Future<void> _releasePlayer(CancelToken over) async {
+    final still = await _stillAt(_timeline.playheadMs.round(), over);
+    if (!mounted || over.isCancelled) {
+      still?.dispose();
+      return;
+    }
+    _showStill(still);
+    // On screen before the video goes; in the background no frame comes.
+    await WidgetsBinding.instance.endOfFrame
+        .timeout(const Duration(milliseconds: 500), onTimeout: () {});
+    if (!mounted) return;
+    if (over.isCancelled) return _showStill(null);
+    setState(() => _released = true);
+    final opened = _player.value.isInitialized;
+    final gone = _player.dispose();
+    // One that couldn't open the clip has nothing to give back, and never
+    // says that it's gone.
+    if (!opened) return gone.ignore();
+    try {
+      await gone;
+    } on Exception {
+      // The export goes on without the room it would have had.
+    }
+  }
+
+  void _showStill(ui.Image? still) {
+    final before = _still;
+    setState(() => _still = still);
+    before?.dispose();
+  }
+
+  /// The clip's frame at [ms], or null if the phone can't make one or takes
+  /// too long over it: the export waits for this.
+  Future<ui.Image?> _stillAt(int ms, CancelToken cancel) async {
+    Uint8List? jpeg;
+    try {
+      await ref
+          .read(clipAudioSourceProvider)
+          .thumbnails(
+            widget.args.session.clipPath,
+            timesMs: [ms],
+            width: 1080,
+            exact: true,
+            onFrame: (_, bytes) => jpeg = bytes,
+            cancel: cancel,
+          )
+          .timeout(const Duration(seconds: 3));
+      final bytes = jpeg;
+      return bytes == null ? null : await decodeImageFromList(bytes);
+    } on Exception {
+      return null;
+    }
   }
 
   @override
@@ -151,6 +255,9 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     if (state == AppLifecycleState.paused) {
       _player.pause();
       unawaited(_editor.flush());
+    } else if (state == AppLifecycleState.resumed && _loop != null) {
+      // The export options have no Play.
+      unawaited(_player.play());
     }
   }
 
@@ -171,14 +278,17 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
 
   /// While the video plays, the timeline follows it, running on between
   /// the player's position reports (every 100 ms). Playback stops at the
-  /// end of the analysed part, or loops while the Export sheet is open (also
-  /// when the video itself ends first).
+  /// end of the analysed part, or loops while the export options are open
+  /// (also when the video itself ends first).
   ///
   /// Runs on every frame, so only while the video plays (and while the
-  /// Export sheet loops it): a paused editor draws nothing.
+  /// export options loop it): a paused editor draws nothing.
   void _followPlayback(Duration elapsed) {
     final value = _player.value;
     final loop = _loop;
+    // On its way elsewhere in the loop: the timeline is there already, and
+    // the player still reports where it was.
+    if (loop != null && _restartAt != null) return;
     if (!value.isPlaying) {
       if (loop != null && value.isCompleted) {
         unawaited(_playFrom(loop.$1));
@@ -201,9 +311,9 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
 
   /// Plays from [ms]: the timeline jumps there and follows from it. Plays
   /// once the seek has landed: at the end of the video, play() would start
-  /// over at 0 instead. Another [ms] while that seek runs (the length
-  /// changed in the Export sheet) takes it over; a sheet closed meanwhile
-  /// ends the loop, and nothing plays.
+  /// over at 0 instead. Another [ms] while that seek runs (another export
+  /// option changed) takes it over; options closed meanwhile end the loop,
+  /// and nothing plays.
   Future<void> _playFrom(int ms) async {
     if (_restartAt == ms) return;
     final restarting = _restartAt != null;
@@ -221,7 +331,14 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     } finally {
       _restartAt = null;
     }
-    if (mounted && _loop != null) await _player.play();
+    // From here, not from when the seek began.
+    _sinceReport.reset();
+    // In the background the loop waits until the app is back.
+    if (mounted &&
+        _loop != null &&
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused) {
+      await _player.play();
+    }
   }
 
   Future<void> _togglePlay() async {
@@ -237,6 +354,11 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     // At the end, play the clip (or part) again from its start.
     if (_timeline.playheadMs >= clip.toMs - 100) {
       _timeline.centreOn(clip.fromMs, animate: false);
+    }
+    // Only just back from an export: the player opens first, at this spot.
+    if (_reopening case final reopening?) {
+      await reopening.future;
+      if (!mounted) return;
     }
     // Once the seek to that spot has landed: sooner, the video would play
     // from where the glide last sent it and then jump, and at the end of
@@ -261,6 +383,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
   }
 
   /// The overlay over the video, once START is set and its size is known.
+  /// With the export options open on a tall clip, also [ClearAreaHint].
   Widget? _hud(ClipEditorState state) {
     final start = state.doc.startMs;
     final info = widget.args.clip.info;
@@ -268,15 +391,25 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         ? Size(info.width!.toDouble(), info.height!.toDouble())
         : _player.value.size;
     if (!_showHud || start == null || frame.isEmpty) return null;
-    return HudOverlay(
-      frame: frame,
-      string: HudString(_editor.draft, startMs: start),
-      options: ref.watch(hudOptionsProvider),
-      labels: context.hudLabels,
-      timeMs: _hudTimeMs,
-      repaint: _timeline,
-      logo: ref.watch(hudLogoProvider).valueOrNull,
-      reduceMotion: _reduced,
+    final options = ref.watch(hudOptionsProvider);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        HudOverlay(
+          frame: frame,
+          string: _exporting ?? HudString(_editor.draft, startMs: start),
+          options: options,
+          labels: context.hudLabels,
+          timeMs: _hudTimeMs,
+          repaint: _timeline,
+          logo: ref.watch(hudLogoProvider).valueOrNull,
+          reduceMotion: _reduced,
+        ),
+        // On top: the overlay is clear of it, but the shade behind the
+        // overlay would dim it.
+        if (_exporting != null && _tall)
+          ClearAreaHint(frame: frame, options: options),
+      ],
     );
   }
 
@@ -393,68 +526,123 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
 
   // Export ----------------------------------------------------------------
 
-  /// The Export sheet over the playing export, then the export itself. The
-  /// string is saved first: exporting counts as keeping it. Should that
-  /// fail, the export waits for Try again or Export anyway.
-  Future<void> _export(Rect sharePositionOrigin) async {
-    final start = ref.read(_provider).doc.startMs;
-    if (start == null) return;
+  /// What an export of [string] covers: the seconds around it, or the whole
+  /// video.
+  ExportPlan _plan(HudString string, {required bool whole}) {
     final clip = widget.args.clip;
-    final string = HudString(_editor.draft, startMs: start);
-    ExportPlan planFor(bool whole) => whole
+    return whole
         ? ExportPlan.whole(clip.info)
         : ExportPlan(string, clip.info, fromMs: clip.fromMs, toMs: clip.toMs);
-    final wholeVideo = settingsProvider.select((s) => s.exportWholeVideo);
+  }
 
-    // The chosen export plays in a loop; of a long video's whole length only
-    // the analysed part, which is all the timeline has.
-    void loop(bool whole) {
-      final plan = planFor(whole);
-      final range = (
-        math.max(plan.startMs, clip.fromMs),
-        math.min(plan.endMs, clip.toMs),
-      );
-      _loop = range;
-      unawaited(_playFrom(range.$1));
-    }
+  /// Whether the export is tall enough for the apps' buttons to matter.
+  bool get _tall =>
+      HudLayout.isTall(ExportPlan.whole(widget.args.clip.info).frame);
 
+  /// Opens the export options in place of the editor's tools.
+  void _openExport() {
     _editor.select(null);
-    setState(() => _showHud = true);
-    loop(ref.read(wholeVideo));
-    final length = ref.listenManual(wholeVideo, (_, whole) => loop(whole));
-    final around = planFor(false);
-    final target = await showExportSheet(
-      context,
-      stringMs: around.endMs - around.startMs,
-      wholeMs: clip.info.durationMs,
-      tallFrame: HudLayout.isTall(around.frame),
-    );
-    length.close();
+    // An Undo there would cover the options and change the string under them.
+    _messenger.currentState?.clearSnackBars();
+    _showHud = true;
+    _exportDraft();
+  }
+
+  /// Shows the export options for the string as it is now, and plays its
+  /// export.
+  void _exportDraft() {
+    final start = ref.read(_provider).doc.startMs;
+    if (start == null) return;
+    setState(() => _exporting = HudString(_editor.draft, startMs: start));
+    _playExport();
+  }
+
+  /// Back to the editor's tools, at the spot the video has reached.
+  void _closeExport() {
+    setState(() {
+      _exporting = null;
+      _loop = null;
+    });
+    unawaited(_player.pause());
+  }
+
+  /// Plays the chosen export in a loop from its start; of a long video's
+  /// whole length only the analysed part, which is all the timeline has.
+  void _playExport() {
+    final clip = widget.args.clip;
+    final plan =
+        _plan(_exporting!, whole: ref.read(settingsProvider).exportWholeVideo);
+    final from = math.max(plan.startMs, clip.fromMs);
+    _loop = (from, math.min(plan.endMs, clip.toMs));
+    unawaited(_playFrom(from));
+  }
+
+  /// The overlay's choices changed in the export options. A change that
+  /// can't be seen where the loop is now takes it to where it can, and it
+  /// goes on from there.
+  void _showChange(HudOptions? before, HudOptions now) {
+    final string = _exporting;
+    final loop = _loop;
+    if (before == null || string == null || loop == null) return;
+    final at = HudMoment.whereSeen(string, before, now, _hudTimeMs());
+    if (at != null && at < loop.$2) unawaited(_playFrom(at));
+  }
+
+  /// Exports as the options have it. The string is saved first: exporting
+  /// counts as keeping it. Should that fail, the export waits for Try again
+  /// or Export anyway. The options stay, with the video paused, until the
+  /// export is over; the player goes meanwhile ([_releasePlayer]).
+  Future<void> _export(ExportTarget target, Rect sharePositionOrigin) async {
+    final string = _exporting;
+    // Without a loop the export has begun: a second tap starts no other.
+    if (string == null || _loop == null) return;
     _loop = null;
-    await _player.pause();
-    if (target == null || !mounted) return;
-    final plan = planFor(ref.read(wholeVideo));
-    await _save(body: 'editor.saveFailedExport', giveUp: 'editor.exportAnyway');
-    if (!mounted) return;
-    await showExportDialog(
-      context,
-      ExportJob(
-        clip: clip,
-        session: widget.args.session,
-        string: string,
-        plan: plan,
-        options: ref.read(hudOptionsProvider),
-        labels: context.hudLabels,
-        logo: ref.read(hudLogoProvider).valueOrNull,
-        target: target,
-        sharePositionOrigin: sharePositionOrigin,
-      ),
-    );
+    final over = CancelToken();
+    try {
+      await _player.pause();
+      if (!mounted) return;
+      await _save(
+          body: 'editor.saveFailedExport', giveUp: 'editor.exportAnyway');
+      if (!mounted) return;
+      await showExportDialog(
+        context,
+        ExportJob(
+          clip: widget.args.clip,
+          session: widget.args.session,
+          string: string,
+          plan:
+              _plan(string, whole: ref.read(settingsProvider).exportWholeVideo),
+          options: ref.read(hudOptionsProvider),
+          labels: context.hudLabels,
+          logo: ref.read(hudLogoProvider).valueOrNull,
+          target: target,
+          sharePositionOrigin: sharePositionOrigin,
+          playerReleased: _releasePlayer(over),
+        ),
+      );
+    } finally {
+      over.cancel();
+      if (mounted) {
+        if (_released) unawaited(_openPlayer());
+        _closeExport();
+      }
+    }
   }
 
   // Leaving ---------------------------------------------------------------
 
-  /// Back, the back button or gesture. A string that can't be saved yet
+  /// The back button or gesture: from the export options to the editor's
+  /// tools, and from there out of the editor.
+  void _back() {
+    if (_exporting == null) {
+      unawaited(_leave());
+    } else if (_loop != null) {
+      _closeExport();
+    }
+    // Else the export has begun and its dialog, with Cancel, is about to open.
+  }
+
+  /// Leaves the editor. A string that can't be saved yet
   /// (no START or no shot) asks first: on Android an edge swipe on the
   /// timeline is Back too.
   Future<void> _leave() async {
@@ -475,7 +663,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         return;
       }
     }
-    await _save(body: 'editor.saveFailedBody', giveUp: 'common.discard');
+    await _save(body: 'editor.saveFailedBody', giveUp: 'editor.leaveUnsaved');
     if (mounted) closeOwnPage(context);
   }
 
@@ -491,8 +679,8 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         title: context.tr('editor.saveFailedTitle'),
         body: context.tr(body),
         cancelLabel: context.tr(giveUp),
-        confirmLabel: context.tr('editor.retry'),
-        // Only the buttons: a stray tap must not discard the string.
+        confirmLabel: context.tr('common.tryAgain'),
+        // Only the buttons: a stray tap must not lose the string.
         dismissible: false,
       );
       if (!retry) return;
@@ -503,9 +691,10 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     if (ref.read(_provider).savedId != null) {
       final sure = await confirmDialog(
         context,
-        title: context.tr('editor.discardTitle'),
-        body: context.tr('editor.discardBody'),
-        confirmLabel: context.tr('common.discard'),
+        title: context.tr('editor.deleteTitle'),
+        body: context.tr('editor.deleteBody'),
+        confirmLabel: context.tr('common.delete'),
+        destructive: true,
       );
       if (!sure || !mounted) return;
     }
@@ -517,7 +706,7 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
       _leaving = false;
       if (mounted) {
         _messenger.currentState?.showSnackBar(
-            SnackBar(content: Text(context.tr('editor.discardFailed'))));
+            SnackBar(content: Text(context.tr('editor.deleteFailed'))));
       }
       if (e is Exception) return;
       rethrow;
@@ -559,124 +748,107 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         _undoable = null;
         _messenger.currentState?.hideCurrentSnackBar();
       }
+      // With the export options open: the shots for a sensitivity chosen just
+      // before.
+      if (_loop == null) return;
+      if (doc.isComplete) {
+        _exportDraft();
+      } else {
+        _closeExport();
+      }
     });
-    // While the keyboard is up (label, notes), only the details show, so
-    // the field being typed in stays in view; the rest keeps its state.
-    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final pageIcons = scheme.brightness == Brightness.dark
-        ? Brightness.light
-        : Brightness.dark;
+    ref.listen(settingsProvider.select((s) => s.exportWholeVideo), (_, __) {
+      if (_loop != null) _playExport();
+    });
+    ref.listen(hudOptionsProvider, _showChange);
+    final exporting = _exporting;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _leave();
+        if (!didPop) _back();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         // Light status bar icons over the black video; the navigation bar
         // keeps the page's colour.
         value: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: typing ? pageIcons : Brightness.light,
-          statusBarBrightness: typing ? scheme.brightness : Brightness.dark,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
           systemNavigationBarColor: scheme.surface,
-          systemNavigationBarIconBrightness: pageIcons,
+          systemNavigationBarIconBrightness:
+              scheme.brightness == Brightness.dark
+                  ? Brightness.light
+                  : Brightness.dark,
         ),
         child: ScaffoldMessenger(
           key: _messenger,
           child: Scaffold(
             body: Column(
               children: [
-                // Export first takes its room at the bottom; the rest is
-                // laid out above it.
+                // The buttons first take their room at the bottom; the rest is
+                // laid out above them.
                 Expanded(
                   child: CustomMultiChildLayout(
                     delegate: _EditorLayout(
-                      videoHeight: MediaQuery.paddingOf(context).top +
-                          MediaQuery.sizeOf(context).height * 0.3,
-                      typing: typing,
-                      kept: _videoHeight,
+                      // The export options are there for what they do on the
+                      // video, so with them it keeps a good third of the
+                      // screen.
+                      leastVideo: exporting != null
+                          ? MediaQuery.sizeOf(context).height * 0.35
+                          : MediaQuery.paddingOf(context).top +
+                              _VideoPane.buttonRow,
                     ),
                     children: [
                       LayoutId(
                         id: _Part.video,
-                        child: Offstage(
-                          offstage: typing,
-                          child: _VideoPane(
-                            player: _player,
-                            aspectRatio: widget.args.clip.info.aspectRatio,
-                            overlay: _hud(state),
-                            showOverlay: _showHud,
-                            onToggleOverlay: () =>
-                                setState(() => _showHud = !_showHud),
-                            onBack: _leave,
-                            onDiscard: _discard,
-                          ),
+                        child: _VideoPane(
+                          player: _released ? null : _player,
+                          still: _still,
+                          aspectRatio: widget.args.clip.info.aspectRatio,
+                          overlay: _hud(state),
+                          showOverlay: _showHud,
+                          onToggleOverlay: () =>
+                              setState(() => _showHud = !_showHud),
+                          onBack: _back,
+                          onDiscard: _discard,
+                          onlyBack: exporting != null,
                         ),
                       ),
-                      LayoutId(
-                        id: _Part.tools,
-                        child: Offstage(
-                          offstage: typing,
+                      if (exporting != null)
+                        LayoutId(
+                          id: _Part.panels,
+                          child: _scrolling(_exportOptions(exporting)),
+                        )
+                      else ...[
+                        LayoutId(
+                          id: _Part.tools,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: _tools(state, frameMs),
                           ),
                         ),
-                      ),
-                      LayoutId(
-                        id: _Part.panel,
-                        child: Offstage(
-                          offstage: typing,
-                          child: _panel(state),
-                        ),
-                      ),
-                      // Never shown, only measured: the room the panel
-                      // takes once a shot is selected.
-                      LayoutId(
-                        id: _Part.tallestPanel,
-                        child: const _Unseen(
-                          child: ExcludeFocus(
-                            child: _PanelFrame(panel: MarkerPanel.tallest()),
-                          ),
-                        ),
-                      ),
-                      LayoutId(
-                        id: _Part.details,
-                        child: SafeArea(
-                          top: typing,
-                          bottom: false,
-                          child: _details(context, state),
-                        ),
-                      ),
+                        LayoutId(id: _Part.panels, child: _panels(state)),
+                      ],
                     ],
                   ),
                 ),
-                if (!typing)
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: Builder(builder: (buttonContext) {
-                        return FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: exporting != null
+                        ? ExportButtons(onExport: _export)
+                        : FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                            ),
+                            icon: const Icon(Icons.movie_outlined),
+                            label: Text(context.tr('editor.export')),
+                            onPressed:
+                                state.doc.isComplete ? _openExport : null,
                           ),
-                          icon: const Icon(Icons.movie_outlined),
-                          label: Text(context.tr('editor.export')),
-                          onPressed: state.doc.isComplete
-                              ? () {
-                                  // The export options sheet closes before
-                                  // sharing. Anchor to the editor's button.
-                                  final box = buttonContext.findRenderObject()!
-                                      as RenderBox;
-                                  _export(box.localToGlobal(Offset.zero) &
-                                      box.size);
-                                }
-                              : null,
-                        );
-                      }),
-                    ),
                   ),
+                ),
               ],
             ),
           ),
@@ -685,13 +857,32 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
     );
   }
 
-  /// Between the video and the marker panel: the transport, the timeline
-  /// and its minimap.
+  /// The export options for [string]. A screen reader says that they opened,
+  /// as for a page of their own.
+  Widget _exportOptions(HudString string) {
+    final around = _plan(string, whole: false);
+    return Semantics(
+      scopesRoute: true,
+      namesRoute: true,
+      explicitChildNodes: true,
+      label: context.tr('export.title'),
+      child: ExportOptions(
+        stringMs: around.endMs - around.startMs,
+        wholeMs: widget.args.clip.info.durationMs,
+        tallFrame: _tall,
+      ),
+    );
+  }
+
+  /// Between the video and the panels: the transport, the timeline and its
+  /// minimap.
   List<Widget> _tools(ClipEditorState state, double frameMs) => [
         EditorTransport(
           player: _player,
           timeline: _timeline,
           startMs: state.doc.startMs,
+          shots: state.doc.activeShots,
+          reopening: _reopening != null,
           onPlay: _togglePlay,
           onPrevious: () => _jump(forward: false),
           onNext: () => _jump(forward: true),
@@ -731,260 +922,143 @@ class _VideoEditorScreenState extends ConsumerState<VideoEditorScreen>
         ),
       ];
 
-  Widget _panel(ClipEditorState state) => _PanelFrame(
-        panel: MarkerPanel(
-          selected: state.selected,
-          shots: state.doc.activeShots,
-          startMs: state.doc.startMs,
-          onSetStart: () => _editor.setStart(_timeline.playheadMs.round()),
-          onAddShot: _addShot,
-          onNudgeStart: _editor.beginGesture,
-          onNudge: _nudge,
-          onNudgeEnd: _editor.endGesture,
-          onDelete: _delete,
-          onLastShot: (shot) => _editor.setLastShot(shot.id),
-          onDone: () => _editor.select(null),
-        ),
-      );
-
-  /// Below the marker panel: sensitivity (fresh clips only), stats, the
-  /// shots, then label, notes and penalty.
-  Widget _details(BuildContext context, ClipEditorState state) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+  /// Under the tools, one of two panels: without a selected shot, Set START
+  /// and + Shot with a fresh clip's sensitivity under them; with one, what
+  /// can be done to it, which covers the sensitivity until Done.
+  ///
+  /// The room is as high as the tallest of them needs, whichever shows, so
+  /// nothing moves when a shot is selected, and Done comes up where + Shot
+  /// was.
+  Widget _panels(ClipEditorState state) {
+    final selected = state.selected;
+    return IndexedStack(
+      sizing: StackFit.passthrough,
+      // 1 and 2 never show: they are there for their height.
+      index: selected == null ? 0 : 3,
       children: [
-        if (!state.reopened) ...[
-          SensitivitySelector(
-            value: state.sensitivity,
-            busy: state.sensitivityBusy,
-            onChanged: _editor.setSensitivity,
-          ),
-          const SizedBox(height: 16),
-        ],
-        StringSummaryGrid(string: _editor.draft),
-        const SizedBox(height: 8),
-        ..._shotRows(context, state),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _label,
-          decoration: InputDecoration(
-            labelText: context.tr('review.label'),
-            border: const OutlineInputBorder(),
-          ),
-          onChanged: _editor.setLabel,
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _notes,
-          minLines: 2,
-          maxLines: 4,
-          decoration: InputDecoration(
-            labelText: context.tr('review.notes'),
-            border: const OutlineInputBorder(),
-          ),
-          onChanged: _editor.setNotes,
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: Text(context.tr('review.penalty', args: {
-                'seconds': formatSeconds(state.penaltyMs),
-              })),
-            ),
-            IconButton(
-              onPressed: () => _editor.setPenalty(state.penaltyMs - 1000),
-              tooltip: context.tr('review.penaltyLess'),
-              icon: const Icon(Icons.remove),
-            ),
-            IconButton(
-              onPressed: () => _editor.setPenalty(state.penaltyMs + 1000),
-              tooltip: context.tr('review.penaltyMore'),
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
+        _scrolling(_resting(state, startMs: state.doc.startMs)),
+        _scrolling(const MarkerPanel.tallest()),
+        // On a clip without a beep the hint above Set START goes once START
+        // is set. Its room stays, or the timeline would jump just then.
+        if (widget.args.clip.startMs == null)
+          _scrolling(_resting(state, startMs: null))
+        else
+          const SizedBox.shrink(),
+        if (selected != null)
+          _scrolling(_markerPanel(state,
+              selected: selected, startMs: state.doc.startMs)),
       ],
     );
   }
 
-  List<Widget> _shotRows(BuildContext context, ClipEditorState state) {
-    final theme = Theme.of(context);
-    final start = state.doc.startMs;
-    final shots = state.doc.activeShots;
-    const tabular = [FontFeature.tabularFigures()];
-    return [
-      if (start != null)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.flag_outlined),
-          title: Text(context.tr('editor.start')),
-          subtitle: Text(context.tr('editor.startAt', args: {
-            'seconds': formatSeconds(start, decimals: 3),
-          })),
-          onTap: () {
-            _editor.select(null);
-            _centre(start);
-          },
-        ),
-      for (var i = 0; i < shots.length; i++)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          selected: shots[i].id == state.selectedId,
-          leading: ShotBadge(
-            ordinal: i + 1,
-            manual: shots[i].origin != ShotOrigin.detected,
-          ),
-          title: Text(
-            '${formatSeconds(shots[i].ms - (start ?? 0), decimals: 3)}s',
-            style: theme.textTheme.titleMedium?.copyWith(fontFeatures: tabular),
-          ),
-          subtitle: Text(
-            i == 0
-                ? context.tr('review.splitFirst')
-                : context.tr('review.splitOther', args: {
-                    'seconds': formatSeconds(shots[i].ms - shots[i - 1].ms,
-                        decimals: 3),
-                  }),
-            style: const TextStyle(fontFeatures: tabular),
-          ),
-          onTap: () {
-            _editor.select(shots[i].id);
-            _centre(shots[i].ms);
-          },
-        ),
-    ];
-  }
-}
-
-/// The marker panel and the line under it.
-class _PanelFrame extends StatelessWidget {
-  const _PanelFrame({required this.panel});
-
-  final MarkerPanel panel;
-
-  @override
-  Widget build(BuildContext context) => Column(
+  /// The panel with no shot selected.
+  Widget _resting(ClipEditorState state, {required int? startMs}) => Column(
         mainAxisSize: MainAxisSize.min,
-        children: [panel, const Divider(height: 1)],
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _markerPanel(state, startMs: startMs),
+          if (!state.reopened) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SensitivitySelector(
+                value: state.sensitivity,
+                busy: state.sensitivityBusy,
+                onChanged: _editor.setSensitivity,
+              ),
+            ),
+          ],
+        ],
+      );
+
+  /// Scrolls only where the screen is too short for [child], as with large
+  /// text on a small phone.
+  Widget _scrolling(Widget child) =>
+      SingleChildScrollView(primary: false, child: child);
+
+  Widget _markerPanel(
+    ClipEditorState state, {
+    EditShot? selected,
+    required int? startMs,
+  }) =>
+      MarkerPanel(
+        selected: selected,
+        shots: state.doc.activeShots,
+        startMs: startMs,
+        onSetStart: () => _editor.setStart(_timeline.playheadMs.round()),
+        onAddShot: _addShot,
+        onNudgeStart: _editor.beginGesture,
+        onNudge: _nudge,
+        onNudgeEnd: _editor.endGesture,
+        onDelete: _delete,
+        onLastShot: (shot) => _editor.setLastShot(shot.id),
+        onDone: () => _editor.select(null),
       );
 }
 
-/// Takes the room its child would and shows nothing of it: no painting,
-/// no touches, no semantics. [Offstage] takes no room, and an invisible
-/// [Visibility] leaves its child where widget tests still find it.
-class _Unseen extends SingleChildRenderObjectWidget {
-  const _Unseen({required Widget super.child});
+enum _Part { video, tools, panels }
 
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderUnseen();
-
-  @override
-  SingleChildRenderObjectElement createElement() => _UnseenElement(this);
-}
-
-class _UnseenElement extends SingleChildRenderObjectElement {
-  _UnseenElement(_Unseen super.widget);
-
-  @override
-  void debugVisitOnstageChildren(ElementVisitor visitor) {}
-}
-
-class _RenderUnseen extends RenderProxyBox {
-  @override
-  void paint(PaintingContext context, Offset offset) {}
-
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) {}
-}
-
-enum _Part { video, tools, panel, tallestPanel, details }
-
-/// The video's height from the last layout that showed it.
-class _KeptHeight {
-  double? value;
-}
-
-/// The editor above Export, from the top: the video, the tools, the marker
-/// panel and the details.
-///
-/// The video is [videoHeight] high (status bar included) where the screen
-/// has the room. On a short screen it gives way, and by as much as the
-/// panel at its tallest needs, whichever panel shows: so the timeline and
-/// the panel stay where they are when a shot is selected, and Done comes
-/// up where + Shot was. The details get what is left under the panel.
-///
-/// While [typing] only the details show. The rest is off stage, and the
-/// video keeps the height it had ([kept]) instead of following the room
-/// the keyboard leaves.
+/// The editor above Export, from the top: the video, the tools (not with the
+/// export options) and the panels. The tools and the panels take the height
+/// they need and the video gets the rest. It keeps [leastVideo] on a screen
+/// too short for that, and the panels scroll.
 class _EditorLayout extends MultiChildLayoutDelegate {
-  _EditorLayout({
-    required this.videoHeight,
-    required this.typing,
-    required this.kept,
-  });
+  _EditorLayout({required this.leastVideo});
 
-  final double videoHeight;
-  final bool typing;
-  final _KeptHeight kept;
+  final double leastVideo;
 
   @override
   void performLayout(Size size) {
     final wide = BoxConstraints.tightFor(width: size.width);
-    final tools = layoutChild(_Part.tools, wide).height;
-    final panel = layoutChild(_Part.panel, wide).height;
-    final tallest = layoutChild(_Part.tallestPanel, wide).height;
-    final double video;
-    if (typing) {
-      video = kept.value ?? videoHeight;
-    } else {
-      video = (size.height - tools - math.max(panel, tallest))
-          .clamp(0.0, videoHeight);
-      kept.value = video;
-    }
+    final tools =
+        hasChild(_Part.tools) ? layoutChild(_Part.tools, wide).height : 0.0;
+    final room = math.max(0.0, size.height - tools);
+    final panels = layoutChild(
+      _Part.panels,
+      wide.copyWith(maxHeight: math.max(0.0, room - leastVideo)),
+    ).height;
+    final video = room - panels;
     layoutChild(_Part.video, wide.tighten(height: video));
-    // Off stage, the video, the tools and the panel take no room.
-    final top = typing ? 0.0 : video + tools + panel;
-    layoutChild(
-      _Part.details,
-      wide.tighten(height: math.max(0.0, size.height - top)),
-    );
     positionChild(_Part.video, Offset.zero);
-    positionChild(_Part.tools, Offset(0, video));
-    positionChild(_Part.panel, Offset(0, video + tools));
-    positionChild(_Part.tallestPanel, Offset(0, video + tools));
-    positionChild(_Part.details, Offset(0, top));
+    if (hasChild(_Part.tools)) positionChild(_Part.tools, Offset(0, video));
+    positionChild(_Part.panels, Offset(0, video + tools));
   }
 
   @override
   bool shouldRelayout(_EditorLayout oldDelegate) =>
-      oldDelegate.videoHeight != videoHeight || oldDelegate.typing != typing;
+      oldDelegate.leastVideo != leastVideo;
 }
 
 /// The clip on black under the status bar, as high as [_EditorLayout]
 /// makes it, with the [overlay] preview on it, and back, the eye (the
-/// preview on or off) and the ⋮ menu (Discard) over it.
+/// preview on or off) and the ⋮ menu (Delete string) over it. With the export
+/// options open there is [onlyBack].
 class _VideoPane extends StatelessWidget {
   const _VideoPane({
     required this.player,
+    required this.still,
     required this.aspectRatio,
     required this.overlay,
     required this.showOverlay,
     required this.onToggleOverlay,
     required this.onBack,
     required this.onDiscard,
+    required this.onlyBack,
   });
 
-  final ClipPlayer player;
+  /// The row of buttons over the video, under the status bar: 48 dp, with
+  /// 4 above and below.
+  static const double buttonRow = 56;
+
+  final ClipPlayer? player;
+  final ui.Image? still;
   final double? aspectRatio;
   final Widget? overlay;
   final bool showOverlay;
   final VoidCallback onToggleOverlay;
   final VoidCallback onBack;
   final VoidCallback onDiscard;
+  final bool onlyBack;
 
   @override
   Widget build(BuildContext context) {
@@ -999,6 +1073,7 @@ class _VideoPane extends StatelessWidget {
                 child: ClipVideo(
                   player: player,
                   aspectRatio: aspectRatio,
+                  still: still,
                   foreground: overlay,
                 ),
               ),
@@ -1008,42 +1083,41 @@ class _VideoPane extends StatelessWidget {
                 child: IconButton(
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   color: Colors.white,
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const BackButtonIcon(),
                   onPressed: onBack,
                 ),
               ),
-              Positioned(
-                right: 52,
-                top: 4,
-                child: IconButton(
-                  tooltip: context.tr(showOverlay
-                      ? 'editor.hideOverlay'
-                      : 'editor.showOverlay'),
-                  color: Colors.white,
-                  icon: Icon(showOverlay
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined),
-                  onPressed: onToggleOverlay,
+              if (!onlyBack) ...[
+                Positioned(
+                  right: 52,
+                  top: 4,
+                  child: IconButton(
+                    tooltip: context.tr(showOverlay
+                        ? 'editor.hideOverlay'
+                        : 'editor.showOverlay'),
+                    color: Colors.white,
+                    icon: Icon(showOverlay
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined),
+                    onPressed: onToggleOverlay,
+                  ),
                 ),
-              ),
-              Positioned(
-                right: 4,
-                top: 4,
-                child: PopupMenuButton<bool>(
-                  iconColor: Colors.white,
-                  onSelected: (_) => onDiscard(),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: true,
-                      child: Text(
-                        context.tr('common.discard'),
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error),
+                Positioned(
+                  right: 4,
+                  top: 4,
+                  child: AppMenuButton<bool>(
+                    iconColor: Colors.white,
+                    onSelected: (_) => onDiscard(),
+                    items: [
+                      AppMenuItem(
+                        value: true,
+                        label: context.tr('editor.deleteString'),
+                        destructive: true,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

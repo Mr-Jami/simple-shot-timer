@@ -5,8 +5,8 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/timer_string.dart';
-import '../utils/time_format.dart';
 
 /// Total, first shot, fastest, slowest and average split, and the shot
 /// count of a single-cycle string.
@@ -20,31 +20,23 @@ class StringSummaryGrid extends StatelessWidget {
     final items = <_SummaryItem>[
       _SummaryItem(
         context.tr('review.summary.total'),
-        '${formatSeconds(string.totalTimeMs)}s',
+        context.seconds(string.totalTimeMs),
       ),
       _SummaryItem(
         context.tr('review.summary.first'),
-        string.firstShotMs == null
-            ? '--'
-            : '${formatSeconds(string.firstShotMs!)}s',
+        context.seconds(string.firstShotMs),
       ),
       _SummaryItem(
         context.tr('review.summary.fastest'),
-        string.fastestSplitMs == null
-            ? '--'
-            : '${formatSeconds(string.fastestSplitMs!)}s',
+        context.seconds(string.fastestSplitMs),
       ),
       _SummaryItem(
         context.tr('review.summary.slowest'),
-        string.slowestSplitMs == null
-            ? '--'
-            : '${formatSeconds(string.slowestSplitMs!)}s',
+        context.seconds(string.slowestSplitMs),
       ),
       _SummaryItem(
         context.tr('review.summary.average'),
-        string.averageSplitMs == null
-            ? '--'
-            : '${formatSeconds(string.averageSplitMs!)}s',
+        context.seconds(string.averageSplitMs),
       ),
       _SummaryItem(context.tr('review.summary.shots'), '${string.shotCount}'),
     ];

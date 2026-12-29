@@ -222,7 +222,7 @@ class ShotDetector implements ShotSource {
     if (isRunning) throw StateError('Microphone is already in use');
     if (!await hasPermission()) {
       _lastError = 'permission denied';
-      throw StateError('Microphone permission denied');
+      throw const MicPermissionDenied();
     }
     _calibrationMode = true;
     _calibrationThreshold = minPeak.clamp(0.0, 1.0);
@@ -303,7 +303,7 @@ class ShotDetector implements ShotSource {
     if (isRunning) throw StateError('Microphone is already in use');
     if (!await hasPermission()) {
       _lastError = 'permission denied';
-      throw StateError('Microphone permission denied');
+      throw const MicPermissionDenied();
     }
     _threshold = double.infinity;
     _blankingUntilMs = 1 << 30;
@@ -381,7 +381,7 @@ class ShotDetector implements ShotSource {
   }) async {
     if (isRunning) throw StateError('Microphone is already in use');
     if (!await hasPermission()) {
-      throw StateError('Microphone permission denied');
+      throw const MicPermissionDenied();
     }
     _clock = clock;
     _threshold = threshold.clamp(0.0, 1.0);

@@ -16,6 +16,7 @@ import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/providers.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/providers/timer_provider.dart';
+import 'package:simple_shot_timer/services/mic_access_service.dart';
 import 'package:simple_shot_timer/services/timer_ports.dart';
 import 'package:simple_shot_timer/services/volume_service.dart';
 
@@ -39,6 +40,9 @@ class FakeShotSource implements ShotSource {
   /// A shot heard [clockMs] into the run.
   void fire(int clockMs) => _events.add(clockMs);
 
+  /// The beep heard: it sounded [clockMs] into the run.
+  void hearBeep(int clockMs) => _onsets.add(clockMs);
+
   /// How long the permission check takes; zero answers at once. It is the
   /// one wait every start has, so until it is over the timer reports no
   /// string in progress.
@@ -47,11 +51,16 @@ class FakeShotSource implements ShotSource {
   /// Makes the check itself fail: an error the timer has no answer to.
   bool failPermission = false;
 
+  /// What the system answers, and how often it was asked.
+  bool permissionGranted = true;
+  int permissionChecks = 0;
+
   @override
   Future<bool> hasPermission() async {
+    permissionChecks++;
     if (permissionDelay > Duration.zero) await Future.delayed(permissionDelay);
     if (failPermission) throw StateError('no activity');
-    return true;
+    return permissionGranted;
   }
 
   @override
@@ -141,7 +150,17 @@ class FakeEnvironment implements RunEnvironment {
 class MemoryStore implements StringStore {
   final List<TimerString> strings = [];
   Duration insertDelay = Duration.zero;
+  Duration addDelay = Duration.zero;
   bool failInserts = false;
+
+  /// A saved string takes no other shots.
+  bool failReplaces = false;
+
+  /// What a failing write throws.
+  Object failure = StateError('disk full');
+
+  /// How many strings the last insert was told to keep.
+  int? lastCap;
   int _nextId = 0;
 
   @override
@@ -150,7 +169,8 @@ class MemoryStore implements StringStore {
     required int historyCap,
   }) async {
     if (insertDelay > Duration.zero) await Future.delayed(insertDelay);
-    if (failInserts) throw StateError('disk full');
+    if (failInserts) throw failure;
+    lastCap = historyCap;
     final id = ++_nextId;
     final saved = s.copyWith(
       id: id,
@@ -164,7 +184,19 @@ class MemoryStore implements StringStore {
   }
 
   @override
+  Future<List<Shot>> addShots(int stringId, List<Shot> added) async {
+    if (addDelay > Duration.zero) await Future.delayed(addDelay);
+    final held = strings.firstWhere((s) => s.id == stringId).shots;
+    await replaceShots(stringId, orderedShots([
+      ...held,
+      for (final shot in added) shot.copyWith(stringId: stringId),
+    ]));
+    return strings.firstWhere((s) => s.id == stringId).shots;
+  }
+
+  @override
   Future<void> replaceShots(int stringId, List<Shot> shots) async {
+    if (failReplaces) throw failure;
     final i = strings.indexWhere((s) => s.id == stringId);
     strings[i] = strings[i].copyWith(shots: List.of(shots));
   }
@@ -176,6 +208,27 @@ class MemoryStore implements StringStore {
     String? notes,
     int? penaltyMs,
   }) async {}
+}
+
+/// The microphone permission in the system settings.
+class FakeMicAccess implements MicAccessService {
+  FakeMicAccess({this.allowed = true});
+
+  /// Null: the platform cannot say.
+  bool? allowed;
+
+  /// How long looking it up takes; zero answers at once.
+  Duration lookupTakes = Duration.zero;
+  int settingsOpened = 0;
+
+  @override
+  Future<bool?> isAllowed() async {
+    if (lookupTakes > Duration.zero) await Future.delayed(lookupTakes);
+    return allowed;
+  }
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
 }
 
 class AudibleVolume extends VolumeService {
@@ -201,6 +254,7 @@ class TimerHarness {
       beepPlayerProvider.overrideWithValue(beeps),
       stringStoreProvider.overrideWithValue(store),
       runEnvironmentProvider.overrideWithValue(env),
+      micAccessServiceProvider.overrideWithValue(micAccess),
       volumeServiceProvider.overrideWithValue(AudibleVolume()),
       ...overrides,
     ]);
@@ -213,6 +267,7 @@ class TimerHarness {
   final beeps = FakeBeepPlayer();
   final store = MemoryStore();
   final env = FakeEnvironment();
+  final micAccess = FakeMicAccess();
   late final ProviderContainer container;
 
   TimerNotifier get timer => container.read(timerProvider.notifier);

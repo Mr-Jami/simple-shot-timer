@@ -26,6 +26,7 @@ import 'package:simple_shot_timer/services/database_service.dart';
 import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/services/timer_ports.dart';
 import 'package:simple_shot_timer/services/volume_service.dart';
+import 'package:simple_shot_timer/widgets/adaptive/app_navigation_bar.dart';
 
 /// Plays the App Store preview video's story in the real app, so a screen
 /// recording of the simulator is the video: Ready, START, the beep, five
@@ -355,6 +356,10 @@ class _StoreAtNow implements StringStore {
       _db.insertString(s.copyWith(createdAt: _now), historyCap: historyCap);
 
   @override
+  Future<List<Shot>> addShots(int stringId, List<Shot> added) =>
+      _db.addShots(stringId, added);
+
+  @override
   Future<void> replaceShots(int stringId, List<Shot> shots) =>
       _db.replaceShots(stringId, shots);
 
@@ -441,7 +446,7 @@ void _note(String line) {
 void _mark(String step) => _note('PREVIEW_MARK $step');
 
 Finder _tab(String label) => find.descendant(
-      of: find.byType(NavigationBar),
+      of: find.byType(AppNavigationBar),
       matching: find.text(label),
     );
 
@@ -515,7 +520,7 @@ Future<void> _preview(LiveWidgetController screen) async {
     await _until(find.text('2.37'));
     mark('last-shot');
     await _until(find.text('5'));
-    await _until(find.text('1.42'));
+    await _until(find.text('1.42s'));
     await _until(find.text('0.22s'));
     await stay(_afterLastShot);
 

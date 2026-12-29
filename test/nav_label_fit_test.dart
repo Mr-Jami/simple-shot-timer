@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simple_shot_timer/i18n/app_localizations.dart';
 import 'package:simple_shot_timer/services/video/clip_audio_source.dart';
 import 'package:simple_shot_timer/theme/app_theme.dart';
-import 'package:simple_shot_timer/widgets/app_navigation_bar.dart';
+import 'package:simple_shot_timer/widgets/adaptive/app_navigation_bar.dart';
 
 import 'roboto.dart';
 

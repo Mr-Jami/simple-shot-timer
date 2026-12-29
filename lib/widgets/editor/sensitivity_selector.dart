@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../i18n/app_localizations.dart';
 import '../../services/video/clip_analyzer.dart';
+import '../adaptive/app_segments.dart';
 
 /// Fewer / Normal / More shots for a freshly analysed clip, with a spinner
 /// while the analysis runs again.
@@ -35,14 +36,14 @@ class SensitivitySelector extends StatelessWidget {
             SizedBox(
               width: 14,
               height: 14,
-              child:
-                  busy ? const CircularProgressIndicator(strokeWidth: 2) : null,
+              child: busy
+                  ? const CircularProgressIndicator.adaptive(strokeWidth: 2)
+                  : null,
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        SegmentedButton<ShotSensitivity>(
-          showSelectedIcon: false,
+        const SizedBox(height: 4),
+        AppSegments<ShotSensitivity>(
           segments: [
             for (final s in ShotSensitivity.values)
               ButtonSegment(
@@ -54,8 +55,8 @@ class SensitivitySelector extends StatelessWidget {
                 ),
               ),
           ],
-          selected: {value},
-          onSelectionChanged: (s) => onChanged(s.single),
+          selected: value,
+          onChanged: onChanged,
         ),
       ],
     );

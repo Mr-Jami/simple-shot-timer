@@ -15,10 +15,14 @@ import '../models/shot.dart';
 import '../models/timer_state.dart';
 import '../models/timer_string.dart';
 import '../services/beep_constants.dart';
+import '../utils/failures.dart';
+import '../utils/shown_time.dart';
 import 'history_provider.dart';
+import 'mic_access_provider.dart';
 import 'providers.dart';
 import 'screen_wake_provider.dart';
 import 'settings_provider.dart';
+import 'string_provider.dart';
 
 class TimerNotifier extends Notifier<TimerState> {
   final Stopwatch _clock = Stopwatch();
@@ -29,16 +33,13 @@ class TimerNotifier extends Notifier<TimerState> {
   StreamSubscription<int>? _beepOnsetSub;
   Timer? _onsetTimeoutTimer;
 
-  /// Master-clock `t=0` for the current cycle. Shot timestamps and the on-screen
-  /// elapsed counter are both measured from here, so each par cycle reads from
-  /// 0. Initially provisional (set to the beep-playback request time plus the
-  /// manual offset); once the detector reports the *audible* beep onset it is
-  /// rebased onto that, correcting for audio output latency (issue #18).
-  int _cycleStartClockMs = 0;
+  /// The cycle under way: shots are measured in it. For non-par and
+  /// single-cycle runs it stays the first throughout.
+  _Cycle _cycle = _Cycle(number: 1, beepRequestedMs: 0, startMs: 0);
 
-  /// Clock time at which the current cycle's beep playback was requested — the
-  /// reference the measured onset latency is computed against.
-  int _pendingBeepRequestedMs = 0;
+  /// The cycle on screen: [_cycle], or the one before it until the beep that
+  /// separates the two is due.
+  late _Cycle _shownCycle = _cycle;
 
   /// Whether we're still waiting for the audible onset of the current cycle's
   /// beep. Guards against acting on a stale/duplicate onset event.
@@ -52,10 +53,6 @@ class TimerNotifier extends Notifier<TimerState> {
   /// the provisional (request-time + manual offset) base.
   static const int _onsetTimeoutMs = 900;
 
-  /// Currently-active par cycle (1..N). For non-par/single-cycle runs this
-  /// stays at 1 throughout.
-  int _currentCycle = 1;
-
   AppSettings _snapshot = const AppSettings();
   DrillMode _runMode = DrillMode.standard;
   DelayMode _runDelayMode = DelayMode.instant;
@@ -66,9 +63,23 @@ class TimerNotifier extends Notifier<TimerState> {
   int _latencyEstimateMs = AppSettings.defaultBeepLatencyEstimateMs;
   final List<Timer> _signalTimers = [];
 
-  /// A finished run that detected nothing is kept here instead of being
-  /// written to history; it is saved only if the user adds a shot by hand.
+  /// A finished run that is not in the history: one that detected nothing,
+  /// which is saved only if the user adds a shot by hand, or one whose save
+  /// failed, for [saveAgain].
   TimerString? _pendingDraft;
+
+  /// Shots added to the finished run that its row does not hold yet. Only
+  /// these are written to a run that has a row, never all the shots on
+  /// screen: the others may have been changed in Review by then.
+  List<Shot> _added = [];
+
+  /// Counts the runs, and goes up too when a result is dropped: a save that
+  /// was begun for another result than the one on screen by now leaves the
+  /// screen alone.
+  int _run = 0;
+
+  /// The run whose result is being saved; see [_saveResult].
+  int? _savingRun;
 
   /// Where the last run stopped: the cycle it was in and the time within
   /// that cycle, as a shot at that moment would have got them. After the
@@ -120,10 +131,11 @@ class TimerNotifier extends Notifier<TimerState> {
   /// caller starts that drill or calls [releaseKeepAlive]. [label] names the
   /// saved string.
   ///
-  /// A start that cannot be made (no mic permission, or the service or the
-  /// mic will not come on) says so in [TimerState.error] and holds nothing,
-  /// whatever the last run had left. A screen that will not stay on is no
-  /// such case: the run starts without it.
+  /// A start that cannot be made (the service or the mic will not come on)
+  /// says so in [TimerState.error] and holds nothing, whatever the last run
+  /// had left. Without the mic permission it is [micRefusedProvider] that
+  /// says so. A screen that will not stay on is no such case: the run starts
+  /// without it.
   Future<void> start({bool endsByItself = false, String? label}) async {
     if (_starting || _stopping) return;
     _starting = true;
@@ -133,6 +145,8 @@ class TimerNotifier extends Notifier<TimerState> {
     } finally {
       _starting = false;
       _cancelRequested = false;
+      // Still set when no run came of it.
+      if (state.starting) state = state.copyWith(starting: false);
     }
   }
 
@@ -192,21 +206,17 @@ class TimerNotifier extends Notifier<TimerState> {
     if (state.phase != TimerPhase.idle && state.phase != TimerPhase.finished) {
       return;
     }
-    // What the last start or save reported is over. A start that fails the
-    // same way a second time has to be able to say so again, and the screen
-    // only shows an error that is new.
-    if (state.error != null) state = state.copyWith(clearError: true);
+    // What the last start reported is over. A start that fails the same way
+    // a second time has to be seen, and heard, to have failed again.
+    state = state.copyWith(starting: true, clearError: true);
     final settings = ref.read(settingsProvider);
     final detector = ref.read(shotSourceProvider);
-    if (!await detector.hasPermission()) {
+    final micAllowed = await detector.hasPermission();
+    ref.read(micRefusedProvider.notifier).answered(allowed: micAllowed);
+    if (!micAllowed) {
       // No run follows that would take over what the last one left held.
       await _releaseKept();
-      // Set a translation key; the UI listener resolves it through
-      // AppLocalizations so the SnackBar matches the current language.
-      state = state.copyWith(
-        error: 'errors.micPermissionDenied',
-        endedByItself: false,
-      );
+      state = state.copyWith(endedByItself: false);
       return;
     }
 
@@ -223,7 +233,8 @@ class TimerNotifier extends Notifier<TimerState> {
       // prompt in the middle of a playlist, with the next drill waiting
       // behind it.
       if (!_keptAlive) await env.setForeground(true);
-    } catch (_) {
+    } catch (error, stack) {
+      logFailure('Starting the foreground service', error, stack);
       // Like a mic that will not start, only earlier: nothing of this run
       // has shown, so the last result stays on screen. Nothing stays held
       // either: the screen this run had just taken goes back. (Nothing was
@@ -243,6 +254,8 @@ class TimerNotifier extends Notifier<TimerState> {
 
     _endsByItself = endsByItself;
     _runLabel = label;
+    _run++;
+    _added = [];
     _snapshot = settings;
     _runMode = settings.drillMode;
     _runDelayMode = settings.delayMode;
@@ -290,7 +303,8 @@ class TimerNotifier extends Notifier<TimerState> {
         bandLowHz: settings.bandLowHz,
         bandHighHz: settings.bandHighHz,
       );
-    } catch (_) {
+    } catch (error, stack) {
+      logFailure('Starting the microphone', error, stack);
       // A mic that will not start must not leave a countdown with no beep
       // coming and no way out.
       await _abortStart(error: 'errors.micStartFailed');
@@ -324,8 +338,8 @@ class TimerNotifier extends Notifier<TimerState> {
     }
     // Read before the mic is let go: that takes a moment, and the clock
     // runs on until it is done.
-    _stopCycle = _currentCycle;
-    _stopMs = math.max(0, _clock.elapsedMilliseconds - _cycleStartClockMs);
+    _stopCycle = _cycle.number;
+    _stopMs = math.max(0, _clock.elapsedMilliseconds - _cycle.startMs);
     await _teardownRun(keepAlive: byItself);
 
     final shots = List<Shot>.from(state.shots);
@@ -384,29 +398,52 @@ class TimerNotifier extends Notifier<TimerState> {
         endedByItself: byItself && !_stopTapped,
       );
       ref.invalidate(historyProvider);
-    } catch (_) {
-      // Keep the result on screen; the next "Add shot" retries the save.
+    } catch (error, stack) {
+      // Keep the result on screen, for [saveAgain].
       _pendingDraft = draft;
       state = state.copyWith(
         phase: TimerPhase.finished,
         shots: shots,
         clearSavedId: true,
         endedByItself: byItself && !_stopTapped,
-        error: 'errors.saveFailed',
+        saveFailure: _saveFailed(error, stack),
       );
     }
   }
 
   void reset() {
+    _run++;
+    _added = [];
     _cleanup();
     _pendingDraft = null;
     state = _idleKeepingCounter();
   }
 
-  /// Back to idle when the run is over and the result has been seen. A no-op
-  /// while a string is in progress, so leaving Home mid-run is safe.
+  /// Drops the reason why a start failed, once the Timer tab was left. The
+  /// result of a run stays, for whoever comes back to it (issue #160).
+  void clearError() {
+    if (state.error != null) state = state.copyWith(clearError: true);
+  }
+
+  /// The saved string [id] was deleted, in History or in Review. A result
+  /// that shows it goes with it.
+  void stringDeleted(int id) {
+    if (state.phase == TimerPhase.finished && state.savedStringId == id) {
+      reset();
+    }
+  }
+
+  /// Back to idle when a run is over, to make room for a drill that a
+  /// playlist has just loaded. A no-op while a string is in progress. A
+  /// result that is not in the history as it shows stays too: it is held
+  /// nowhere else (issue #120).
   void resetIfFinished() {
-    if (state.phase == TimerPhase.finished) reset();
+    if (state.unsaved || _added.isNotEmpty) return;
+    if (state.phase == TimerPhase.finished) {
+      reset();
+    } else {
+      clearError();
+    }
   }
 
   TimerState _idleKeepingCounter() =>
@@ -425,9 +462,9 @@ class TimerNotifier extends Notifier<TimerState> {
     if (state.phase != TimerPhase.running) return;
     final shot = Shot(
       index: state.shots.length,
-      timeMs: math.max(0, _clock.elapsedMilliseconds - _cycleStartClockMs),
+      timeMs: math.max(0, _clock.elapsedMilliseconds - _cycle.startMs),
       manual: true,
-      cycleIndex: _currentCycle,
+      cycleIndex: _cycle.number,
     );
     state = state.copyWith(shots: [...state.shots, shot]);
   }
@@ -436,68 +473,95 @@ class TimerNotifier extends Notifier<TimerState> {
   /// time is the shooter's: the app has none to give once the run is over
   /// (issue #118). The shot goes into the cycle the run stopped in, which
   /// is the cycle [stopTimeMs] counts in, and into its place by time.
-  Future<void> addShotAfterRun(int timeMs) async {
-    if (state.phase != TimerPhase.finished) return;
-    final updated = orderedShots([
-      ...state.shots,
-      Shot(
-        stringId: state.savedStringId,
-        index: state.shots.length,
-        timeMs: timeMs,
-        manual: true,
-        cycleIndex: _stopCycle,
-      ),
-    ]);
-    state = state.copyWith(shots: updated);
-    final store = ref.read(stringStoreProvider);
-    final id = state.savedStringId;
-    if (id != null) {
-      await store.replaceShots(id, updated);
-      ref.invalidate(historyProvider);
+  ///
+  /// False if that run is no longer there to add it to.
+  Future<bool> addShotAfterRun(int timeMs) async {
+    if (state.phase != TimerPhase.finished) return false;
+    final shot = Shot(
+      stringId: state.savedStringId,
+      index: state.shots.length,
+      timeMs: timeMs,
+      manual: true,
+      cycleIndex: _stopCycle,
+    );
+    _added.add(shot);
+    state = state.copyWith(shots: orderedShots([...state.shots, shot]));
+    await _saveResult();
+    return true;
+  }
+
+  /// Tries once more to save the finished string on screen, as it is: no
+  /// shot is added (issue #120). Only after a save that failed.
+  Future<void> saveAgain() async {
+    if (state.saveFailure != null) await _saveResult();
+  }
+
+  /// What the history holds of a string by now: it was changed in Review.
+  /// The result follows it, in its shots and its penalty, together with a
+  /// shot that was added here and is still not saved.
+  void showHeld(TimerString held) {
+    if (held.id != state.savedStringId || state.phase != TimerPhase.finished) {
       return;
     }
-    // First shot on a run that detected nothing: now it is worth saving.
-    final draft = _pendingDraft;
-    // Null here means a save is already in flight; the shot is in state and
-    // the in-flight save reconciles it below.
-    if (draft == null) return;
-    _pendingDraft = null; // before the await: a second tap must not insert it
+    state = state.copyWith(
+      shots: orderedShots([...held.shots, ..._added]),
+      penaltyMs: held.penaltyMs,
+    );
+  }
+
+  /// Saves what the history does not hold of the finished run: the run, if
+  /// it has no row yet, and after that the shots in [_added]. A save that
+  /// fails sets [TimerState.saveFailure].
+  Future<void> _saveResult() async {
+    // One at a time: the save under way takes along what was added since.
+    if (_savingRun == _run) return;
+    final run = _savingRun = _run;
+    final store = ref.read(stringStoreProvider);
     try {
-      final saved = await store.insertString(
-        draft.copyWith(shots: updated),
-        historyCap: _snapshot.historyCap,
-      );
-      if (state.phase != TimerPhase.finished) {
-        // Reset while saving; the row exists, the screen has moved on.
+      if (_pendingDraft case final draft?) {
+        final added = _added.length;
+        final saved = await store.insertString(
+          draft.copyWith(shots: state.shots),
+          // As it is set now: the string may have waited for this while
+          // "Keep most recent" was changed.
+          historyCap: ref.read(settingsProvider).historyCap,
+        );
         ref.invalidate(historyProvider);
-        return;
-      }
-      // Shots added or removed while saving live only in state. Make the
-      // row match state rather than the other way round.
-      final current = state.shots;
-      if (current.length == saved.shots.length) {
+        // The row exists, the screen has moved on.
+        if (run != _run) return;
+        // The row is known before anything else can fail, or the next try
+        // would add a second one.
+        _pendingDraft = null;
+        _added.removeRange(0, added);
         state = state.copyWith(
-          shots: saved.shots,
-          savedStringId: saved.id,
-          savedAt: saved.createdAt,
-        );
-      } else {
-        final reindexed = [
-          for (var i = 0; i < current.length; i++)
-            current[i].copyWith(index: i, stringId: saved.id),
-        ];
-        await store.replaceShots(saved.id!, reindexed);
-        state = state.copyWith(
-          shots: reindexed,
+          shots: orderedShots([...saved.shots, ..._added]),
           savedStringId: saved.id,
           savedAt: saved.createdAt,
         );
       }
-      ref.invalidate(historyProvider);
-    } catch (_) {
-      _pendingDraft = draft;
-      state = state.copyWith(error: 'errors.saveFailed');
+      while (_added.isNotEmpty) {
+        final id = state.savedStringId!;
+        final added = [..._added];
+        final held = await store.addShots(id, added);
+        ref.invalidate(historyProvider);
+        // Review keeps what it has read of a string.
+        ref.invalidate(stringByIdProvider(id));
+        if (run != _run) return;
+        _added.removeRange(0, added.length);
+        state = state.copyWith(shots: orderedShots([...held, ..._added]));
+      }
+      state = state.copyWith(clearSaveFailure: true);
+    } catch (error, stack) {
+      final failure = _saveFailed(error, stack);
+      if (run == _run) state = state.copyWith(saveFailure: failure);
+    } finally {
+      if (_savingRun == run) _savingRun = null;
     }
+  }
+
+  SaveFailure _saveFailed(Object error, StackTrace stack) {
+    logFailure('Saving a string', error, stack);
+    return isStorageFull(error) ? SaveFailure.storageFull : SaveFailure.other;
   }
 
   Future<void> deleteShot(int index) async {
@@ -608,22 +672,46 @@ class TimerNotifier extends Notifier<TimerState> {
     state = state.copyWith(beepInaudible: true);
   }
 
-  /// Marks the start of a new par cycle: resets the per-cycle clock + state
-  /// so shot timestamps and the on-screen elapsed counter both read from 0.
+  /// Marks the start of a new par cycle: shot timestamps read from 0 again,
+  /// and so does the time on screen.
   ///
   /// The base starts *provisional* — anchored to the playback request time plus
   /// the manual offset — and is rebased onto the audible beep by [_onBeepOnset]
   /// once the detector hears it.
-  void _beginCycle(int cycle) {
-    _currentCycle = cycle;
-    _pendingBeepRequestedMs = _clock.elapsedMilliseconds;
-    _cycleStartClockMs =
-        _pendingBeepRequestedMs + _snapshot.audioLatencyOffsetMs;
-    _armOnsetDetection();
-    state = state.copyWith(
-      elapsedMs: 0,
-      currentParIndex: cycle,
+  ///
+  /// The time on screen does not count from the request: it waits at zero for
+  /// as long as the beep is expected to take, which is what the flash and the
+  /// haptic wait for too (see [_scheduleSignals]). A manual offset is the
+  /// user's own word on that delay, for output the microphone cannot hear
+  /// (Bluetooth): the beep is then expected where the base already stands,
+  /// and the time counts from there with no further wait.
+  ///
+  /// Until the beep is due the cycle before stays on screen and goes on
+  /// counting. The first cycle has none before it and is shown at once.
+  void _beginCycle(int number) {
+    final requestedMs = _clock.elapsedMilliseconds;
+    final offsetMs = _snapshot.audioLatencyOffsetMs;
+    final cycle = _cycle = _Cycle(
+      number: number,
+      beepRequestedMs: requestedMs,
+      startMs: requestedMs + offsetMs,
     );
+    cycle.shown.begin(lagMs: offsetMs > 0 ? 0 : _latencyEstimateMs);
+    _armOnsetDetection();
+    if (number == 1) {
+      _show(cycle);
+    } else {
+      _signalTimers.add(Timer(
+        Duration(milliseconds: offsetMs > 0 ? offsetMs : _latencyEstimateMs),
+        () => _show(cycle),
+      ));
+    }
+  }
+
+  /// Puts [cycle] on screen: its number, its shots and its time.
+  void _show(_Cycle cycle) {
+    _shownCycle = cycle;
+    state = state.copyWith(elapsedMs: 0, currentParIndex: cycle.number);
   }
 
   /// Arms acoustic beep-onset detection for the cycle just started, with a
@@ -637,43 +725,53 @@ class TimerNotifier extends Notifier<TimerState> {
     _onsetTimeoutTimer = Timer(
       const Duration(milliseconds: _onsetTimeoutMs),
       () {
-        _awaitingOnset = false;
+        _endOnsetWait();
         ref.read(shotSourceProvider).cancelBeepDetection();
       },
     );
   }
 
+  /// The wait for the current cycle's beep is over: it was heard, and `t=0`
+  /// has moved [movedByMs] later, or it was not and `t=0` stays where it is.
+  /// From here the time on screen closes in on the measured one.
+  void _endOnsetWait({int movedByMs = 0}) {
+    _awaitingOnset = false;
+    _onsetTimeoutTimer?.cancel();
+    _cycle.shown
+        .settle(nowMs: _clock.elapsedMilliseconds, movedByMs: movedByMs);
+  }
+
   /// Rebases the current cycle's `t=0` onto the moment the beep became audible.
   /// Already-recorded shots in this cycle are shifted by the same correction so
-  /// nothing reads inconsistently, and the elapsed display is refreshed.
+  /// nothing reads inconsistently. The time on screen is not set here: it
+  /// keeps its value and closes in on the new base (see [ShownTime]).
   void _onBeepOnset(int onsetMs) {
     if (!_awaitingOnset) return;
     final result = calibrateBase(
-      requestMs: _pendingBeepRequestedMs,
+      requestMs: _cycle.beepRequestedMs,
       onsetMs: onsetMs,
       manualOffsetMs: _snapshot.audioLatencyOffsetMs,
       maxPlausibleLatencyMs: _maxPlausibleLatencyMs,
     );
-    _awaitingOnset = false;
-    _onsetTimeoutTimer?.cancel();
-    if (result == null) return; // implausible — keep the provisional base
+    if (result == null) {
+      _endOnsetWait(); // implausible — keep the provisional base
+      return;
+    }
 
     _latencyEstimateMs = blendLatency(_latencyEstimateMs, result.latencyMs);
 
-    final delta = result.newBaseMs - _cycleStartClockMs;
+    final delta = result.newBaseMs - _cycle.startMs;
+    _cycle.startMs = result.newBaseMs;
+    _endOnsetWait(movedByMs: delta);
     if (delta == 0) return;
-    _cycleStartClockMs = result.newBaseMs;
     final adjusted = [
       for (final s in state.shots)
-        if (s.cycleIndex == _currentCycle)
+        if (s.cycleIndex == _cycle.number)
           s.copyWith(timeMs: math.max(0, s.timeMs - delta))
         else
           s,
     ];
-    state = state.copyWith(
-      shots: adjusted,
-      elapsedMs: math.max(0, _clock.elapsedMilliseconds - _cycleStartClockMs),
-    );
+    state = state.copyWith(shots: adjusted);
   }
 
   /// Pure latency-calibration math (visible for testing). Given when the beep
@@ -719,7 +817,6 @@ class TimerNotifier extends Notifier<TimerState> {
             event.cycle < totalCycles) {
           _beginCycle(event.cycle + 1);
         }
-        state = state.copyWith(currentParIndex: event.cycle);
         if (event.kind == ParBeepKind.start) {
           _playStartBeep();
         } else {
@@ -754,7 +851,12 @@ class TimerNotifier extends Notifier<TimerState> {
         return;
       }
       state = state.copyWith(
-        elapsedMs: math.max(0, _clock.elapsedMilliseconds - _cycleStartClockMs),
+        // Nothing counts before the start beep: there is no cycle yet
+        // whose time could be shown, and the countdown only needs the mic
+        // level.
+        elapsedMs: state.phase == TimerPhase.running
+            ? _shownCycle.shownMsAt(_clock.elapsedMilliseconds)
+            : null,
         micLevel: detector.lastPeak,
       );
     });
@@ -762,12 +864,12 @@ class TimerNotifier extends Notifier<TimerState> {
 
   void _onDetection(int clockMs) {
     if (state.phase != TimerPhase.running) return;
-    final shotMs = clockMs - _cycleStartClockMs;
+    final shotMs = clockMs - _cycle.startMs;
     if (shotMs < 0) return;
     final shot = Shot(
       index: state.shots.length,
       timeMs: shotMs,
-      cycleIndex: _currentCycle,
+      cycleIndex: _cycle.number,
     );
     state = state.copyWith(shots: [...state.shots, shot]);
   }
@@ -853,6 +955,36 @@ class TimerNotifier extends Notifier<TimerState> {
     env.setForeground(false).catchError((_) {});
     ref.read(shotSourceProvider).stop().catchError((_) {});
   }
+}
+
+/// One par cycle, or the whole of a run without any, from its beep on. All
+/// times are of the run's clock.
+class _Cycle {
+  _Cycle({
+    required this.number,
+    required this.beepRequestedMs,
+    required this.startMs,
+  });
+
+  /// 1..N.
+  final int number;
+
+  /// When the playback of its beep was requested: the reference the measured
+  /// onset latency is computed against.
+  final int beepRequestedMs;
+
+  /// Its `t=0`. Shot timestamps are measured from here, so each cycle reads
+  /// from 0. Initially provisional (the request plus the manual offset); once
+  /// the detector reports the *audible* beep onset it is rebased onto that,
+  /// correcting for audio output latency (issue #18).
+  int startMs;
+
+  /// Its time on screen. It follows the measured time without the step back
+  /// that the rebase of [startMs] would give it (issue #133).
+  final ShownTime shown = ShownTime();
+
+  int shownMsAt(int nowMs) =>
+      shown.at(nowMs: nowMs, measuredMs: nowMs - startMs);
 }
 
 final timerProvider = NotifierProvider<TimerNotifier, TimerState>(

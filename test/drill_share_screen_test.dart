@@ -42,7 +42,7 @@ import 'package:simple_shot_timer/services/settings_service.dart';
 import 'package:simple_shot_timer/services/video/clip_picker.dart';
 import 'package:simple_shot_timer/services/video/video_work_dir.dart';
 import 'package:simple_shot_timer/utils/cancel_token.dart';
-import 'package:simple_shot_timer/widgets/app_navigation_bar.dart';
+import 'package:simple_shot_timer/widgets/adaptive/app_navigation_bar.dart';
 import 'package:simple_shot_timer/widgets/qr_code_view.dart';
 
 import 'timer_harness.dart';
@@ -468,6 +468,81 @@ void main() {
       expect(h.container.read(drillInboxProvider), isNull);
       // The timer's own setup is what it was: nothing was applied.
       expect(h.container.read(settingsProvider).drillMode, DrillMode.standard);
+    });
+
+    testWidgets('the preview never says "already" about what it is adding',
+        (tester) async {
+      // Issue #160: it slid away with "You already have this drill."
+      final h = await pumpDrillsTab(tester);
+      final list = SharedPlaylist(
+        name: 'Match day',
+        autoPlay: false,
+        breakSeconds: 10,
+        drills: [_elPrez],
+      );
+      for (final (item, add) in <(SharedItem, String)>[
+        (_elPrez, 'Add to my drills'),
+        (list, 'Add to my playlists'),
+      ]) {
+        links.controller.add(_link(item));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(add));
+        for (var ms = 0; ms < 500; ms += 16) {
+          expect(find.textContaining('You already have'), findsNothing,
+              reason: '$add, $ms ms after it');
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text(add), findsNothing);
+      }
+      expect(imported, hasLength(2));
+      expect(drillNames(h), ['Bill Drill', 'Free fire', 'El Presidente']);
+
+      // Opened once more, it does say so.
+      links.controller.add(_link(list));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('You already have'), findsOneWidget);
+    });
+
+    testWidgets('a link that comes in as the preview closes gets its own',
+        (tester) async {
+      await pumpDrillsTab(tester);
+      links.controller.add(_link(_elPrez));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add to my drills'));
+      await tester.pump(const Duration(milliseconds: 40));
+      final other = SharedDrill(name: 'Accelerator', config: _par);
+      links.controller.add(_link(other));
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text('El Presidente'),
+          ),
+          findsOneWidget,
+          reason: 'what is being added');
+      await tester.pumpAndSettle();
+      expect(find.text('Accelerator'), findsOneWidget);
+      expect(find.text('Add to my drills'), findsOneWidget);
+      expect(imported.single.name, 'El Presidente');
+    });
+
+    testWidgets('a drag down on the drills of a playlist turns it down',
+        (tester) async {
+      final h = await pumpDrillsTab(tester);
+      links.controller.add(_link(SharedPlaylist(
+        name: 'Match day',
+        autoPlay: false,
+        breakSeconds: 10,
+        drills: [_elPrez, SharedDrill(name: 'Accelerator', config: _par)],
+      )));
+      await tester.pumpAndSettle();
+      await tester.fling(find.text('Accelerator'), const Offset(0, 300), 1000);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(h.container.read(drillInboxProvider), isNull);
+      expect(imported, isEmpty);
     });
 
     testWidgets('turned down, nothing is saved', (tester) async {

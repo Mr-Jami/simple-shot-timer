@@ -170,7 +170,7 @@ void main() {
       expect(canSave(tester), isFalse);
       // A new drill has nothing of its own to compare the settings with.
       expect(useCurrent, findsNothing);
-      // The controls of the Settings tab, over the settings as they are.
+      // The controls of Timer setup, over the settings as they are.
       expect(chosen(tester, 'Par'), isTrue);
       expect(chosen(tester, 'Fixed'), isTrue);
       expect(readout('Fixed delay', '1.5s'), findsOneWidget);
@@ -514,6 +514,196 @@ void main() {
       // The settings are the defaults, and so is Free fire.
       await edit(tester, 'Free fire');
       expect(tester.widget<TextButton>(useCurrent).onPressed, isNull);
+    });
+  });
+
+  group('an edit that makes it a Standard drill (#131)', () {
+    // Bill Drill is in two of them, in one of these twice.
+    const inTwo = [
+      DrillPlaylist(id: 1, name: 'Warm-up', drillIds: [1, 2, 1]),
+      DrillPlaylist(id: 2, name: 'Match day', drillIds: [2]),
+      DrillPlaylist(id: 3, name: 'Dry fire', drillIds: [1]),
+    ];
+    final question = find.text('Save as a Standard drill?');
+    final keep = find.widgetWithText(TextButton, 'Keep editing');
+    final saveAnyway = find.widgetWithText(FilledButton, 'Save');
+
+    Future<void> tapSave(WidgetTester tester) async {
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+    }
+
+    void expectStored(String name, DrillConfig config) {
+      final drill = storedDrills().firstWhere((d) => d.id == 1);
+      expect((drill.name, drill.config), (name, config));
+    }
+
+    testWidgets(
+        'asks at Save with the number of playlists; Keep editing goes back '
+        'to the draft, Save stores it', (tester) async {
+      await pumpDrillsTab(tester, playlists: inTwo);
+      await edit(tester, 'Bill Drill');
+      await name(tester, 'Bill Drill, free');
+      await pick(tester, 'Standard');
+      await slide(tester, 'Sensitivity', 60);
+      await tapSave(tester);
+
+      expect(question, findsOneWidget);
+      expect(
+        find.text('Playlists with this drill: 2. They will skip it, because a '
+            'Standard drill has no last beep to end on.'),
+        findsOneWidget,
+      );
+      await tester.tap(keep);
+      await tester.pumpAndSettle();
+      // The editor is still there, with everything as it was.
+      expect(question, findsNothing);
+      expect(find.widgetWithText(AppBar, 'Edit drill'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          'Bill Drill, free');
+      expect(chosen(tester, 'Standard'), isTrue);
+      expect(readout('Sensitivity', '60%'), findsOneWidget);
+      expectStored('Bill Drill', _par);
+      expect(find.byType(SnackBar), findsNothing);
+
+      // Asked anew at the next Save.
+      await tapSave(tester);
+      expect(question, findsOneWidget);
+      await tester.tap(saveAnyway);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Edit drill'), findsNothing);
+      expect(find.text('Updated “Bill Drill, free”'), findsOneWidget);
+      expectStored(
+        'Bill Drill, free',
+        _par.copyWith(drillMode: DrillMode.standard, sensitivityPercent: 60),
+      );
+      // The playlists keep it, and skip it.
+      expect(
+        [for (final p in container.read(drillPlaylistsProvider)) p.drillIds],
+        [
+          [1, 2, 1],
+          [2],
+          [1],
+        ],
+      );
+    });
+
+    testWidgets('Back and a tap beside the question keep editing',
+        (tester) async {
+      await pumpDrillsTab(tester, playlists: inTwo);
+      await edit(tester, 'Bill Drill');
+      await pick(tester, 'Standard');
+      for (final leave in [
+        () => tester.binding.handlePopRoute(),
+        () => tester.tapAt(const Offset(200, 20)),
+      ]) {
+        await tapSave(tester);
+        expect(question, findsOneWidget);
+        await leave();
+        await tester.pumpAndSettle();
+        expect(question, findsNothing);
+        expect(find.widgetWithText(AppBar, 'Edit drill'), findsOneWidget);
+        expect(chosen(tester, 'Standard'), isTrue);
+        expectStored('Bill Drill', _par);
+      }
+    });
+
+    testWidgets('asks as well when Use current settings made it one',
+        (tester) async {
+      // The settings are the defaults: a Standard drill.
+      await pumpDrillsTab(tester, playlists: inTwo);
+      await edit(tester, 'Long stage');
+      await tester.tap(useCurrent);
+      await tester.pumpAndSettle();
+      await tapSave(tester);
+      expect(question, findsOneWidget);
+      expect(
+          find.textContaining('Playlists with this drill: 2.'), findsOneWidget);
+    });
+
+    testWidgets('counts a playlist that was added while the editor was open',
+        (tester) async {
+      await pumpDrillsTab(tester);
+      await edit(tester, 'Bill Drill');
+      await pick(tester, 'Standard');
+      // A playlist someone shared, with a drill that is saved here already.
+      await container.read(drillPlaylistsProvider.notifier).addFilled(
+            name: 'Shared',
+            notes: '',
+            drillIds: [1],
+            autoPlay: true,
+            breakSeconds: 10,
+          );
+      await tapSave(tester);
+      expect(
+          find.textContaining('Playlists with this drill: 1.'), findsOneWidget);
+    });
+
+    testWidgets('a name taken while it asks is turned down after the answer',
+        (tester) async {
+      await pumpDrillsTab(tester, playlists: inTwo);
+      await edit(tester, 'Bill Drill');
+      await name(tester, 'Fresh');
+      await pick(tester, 'Standard');
+      await tapSave(tester);
+      await container
+          .read(customDrillsProvider.notifier)
+          .addAll([(name: 'Fresh', config: _stage)]);
+      await tester.tap(saveAnyway);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Edit drill'), findsOneWidget);
+      expect(
+          find.text('A drill with this name already exists'), findsOneWidget);
+      expectStored('Bill Drill', _par);
+    });
+
+    testWidgets('does not ask when no playlist has the drill', (tester) async {
+      await pumpDrillsTab(
+        tester,
+        playlists: const [
+          DrillPlaylist(id: 1, name: 'Warm-up', drillIds: [2]),
+        ],
+      );
+      await edit(tester, 'Bill Drill');
+      await pick(tester, 'Standard');
+      await tapSave(tester);
+      expect(question, findsNothing);
+      expect(find.text('Updated “Bill Drill”'), findsOneWidget);
+      expectStored('Bill Drill', _par.copyWith(drillMode: DrillMode.standard));
+    });
+
+    testWidgets('does not ask when the playlists skipped it before',
+        (tester) async {
+      await pumpDrillsTab(
+        tester,
+        saved: [CustomDrill(id: 1, name: 'Free fire', config: _standard)],
+        playlists: inTwo,
+      );
+      await edit(tester, 'Free fire');
+      await slide(tester, 'Sensitivity', 60);
+      await tapSave(tester);
+      expect(question, findsNothing);
+      expectStored('Free fire', _standard.copyWith(sensitivityPercent: 60));
+
+      // Nor when it becomes one they run.
+      await edit(tester, 'Free fire');
+      await pick(tester, 'Stage');
+      await tapSave(tester);
+      expect(question, findsNothing);
+      expect(storedDrills().single.config.drillMode, DrillMode.stage);
+    });
+
+    testWidgets('does not ask about an edit after which the playlists run it',
+        (tester) async {
+      await pumpDrillsTab(tester, playlists: inTwo);
+      await edit(tester, 'Bill Drill');
+      await name(tester, 'Bill Drill, long');
+      await pick(tester, 'Stage');
+      await tapSave(tester);
+      expect(question, findsNothing);
+      expect(find.text('Updated “Bill Drill, long”'), findsOneWidget);
+      expectStored(
+          'Bill Drill, long', _par.copyWith(drillMode: DrillMode.stage));
     });
   });
 

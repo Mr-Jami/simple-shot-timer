@@ -43,7 +43,7 @@ final hudFrameRendererProvider =
 /// at start-up, so the image is ready before any overlay first shows.
 final hudLogoProvider = FutureProvider<ui.Image>((ref) => loadHudLogo());
 
-/// The overlay's choices in the export sheet, as last made.
+/// The overlay's choices in the export options, as last made.
 final hudOptionsProvider = Provider<HudOptions>(
   (ref) => ref.watch(settingsProvider.select((s) => HudOptions(
         style: s.hudStyle,

@@ -10,4 +10,4 @@ import 'providers.dart';
 final stringByIdProvider =
     FutureProvider.family<TimerString?, int>((ref, id) async {
   return ref.read(databaseProvider).getString(id);
-});
+}, name: 'A saved string'); // for the log

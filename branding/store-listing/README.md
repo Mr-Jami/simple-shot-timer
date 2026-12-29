@@ -248,9 +248,9 @@ the developer's chest-mount range videos (no one's face in it), uses the app's
 dark theme and fonts, and stands in a fake video platform whose picture is the
 clip's frame at the playhead, so the editor draws its own overlay preview on
 it. The overlay's text names no font and draws as boxes in a test, so
-`render/render_font.py` names one for the render only (Roboto for Android),
-and the details list is scrolled by 186 so the stats show. Only chest-mount footage without faces goes into the
-listing, never videos of other shooters.
+`render/render_font.py` names one for the render only (Roboto for Android).
+Only chest-mount footage without faces goes into the listing, never videos of
+other shooters.
 
 ## Exporting
 

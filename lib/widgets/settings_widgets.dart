@@ -27,7 +27,7 @@ class SettingsSection extends StatelessWidget {
 }
 
 /// One control style for every "pick one of a few" setting: a row of choice
-/// chips. [labelOf] names each value; [current] is the selected one. A value
+/// chips, on Android and on iPhone. [labelOf] names each value; [current] is the selected one. A value
 /// that [isEnabled] turns down is shown greyed out and can't be picked.
 class EnumChoice<T> extends StatelessWidget {
   const EnumChoice({

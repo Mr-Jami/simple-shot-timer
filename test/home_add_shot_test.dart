@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import 'package:simple_shot_timer/models/timer_string.dart';
 import 'package:simple_shot_timer/providers/history_provider.dart';
 import 'package:simple_shot_timer/providers/settings_provider.dart';
 import 'package:simple_shot_timer/screens/home_screen.dart';
+import 'package:simple_shot_timer/screens/review_screen.dart';
 import 'package:simple_shot_timer/theme/app_theme.dart';
 import 'package:simple_shot_timer/utils/shot_time.dart';
 
@@ -169,12 +171,132 @@ void main() {
     // The result takes the place of "No shots detected", and can be opened.
     expect(find.text('No shots detected'), findsNothing);
     expect(find.text('TOTAL'), findsOneWidget);
+    // FIRST has the unit that SPLIT has (issue #132).
+    expect(find.text('1.25s'), findsOneWidget);
     expect(
       tester
           .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Review'))
           .onPressed,
       isNotNull,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  /// Issue #160: START waits for the permission and the service before the
+  /// run shows. The result stays on screen until then, and for a moment
+  /// longer, while it fades.
+  group('from the tap on START on', () {
+    for (final wait in [Duration.zero, const Duration(milliseconds: 150)]) {
+      testWidgets('nothing opens over the run, start-up $wait', (tester) async {
+        final h = await pumpTimer(tester);
+        await run(tester, h, fired: [5000]);
+        h.source.permissionDelay = wait;
+        final places = [
+          tester.getCenter(find.text('Review')),
+          tester.getCenter(addShot),
+        ];
+
+        await tester.tap(find.text('START'));
+        for (var ms = 0; ms < 400; ms += 40) {
+          for (final place in places) {
+            await tester.tapAt(place);
+          }
+          await tester.pump(const Duration(milliseconds: 40));
+          expect(dialog, findsNothing, reason: '$ms ms');
+          expect(find.byType(ReviewScreen), findsNothing, reason: '$ms ms');
+        }
+        expect(h.phase, TimerPhase.running);
+
+        // STOP is in reach, and the result it leads to works as ever.
+        await tap(tester, 'STOP');
+        await tester.pumpAndSettle();
+        expect(find.text('No shots detected'), findsOneWidget);
+        await tester.tap(addShot);
+        await tester.pumpAndSettle();
+        expect(dialog, findsOneWidget);
+      });
+    }
+
+    testWidgets('a start that comes to nothing gives the buttons back',
+        (tester) async {
+      final h = await pumpTimer(tester);
+      await run(tester, h);
+      h.source.permissionGranted = false;
+      await tap(tester, 'START');
+      await tester.pumpAndSettle();
+      expect(h.phase, TimerPhase.finished);
+
+      await tester.tap(addShot);
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+    });
+  });
+
+  testWidgets('START right after Add shot does not run under the dialog',
+      (tester) async {
+    // Issue #160: both taps before the next frame, so the dialog is not on
+    // screen yet to take the second one. Flutter's Navigator turns it down.
+    final h = await pumpTimer(tester);
+    await run(tester, h);
+    final start = tester.getCenter(find.text('START'));
+    await tester.tap(addShot);
+    await tester.tapAt(start);
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+    expect(h.phase, TimerPhase.finished);
+
+    await tester.enterText(field, '1.25');
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(h.store.strings.single.shots.single.timeMs, 1250);
+  });
+
+  testWidgets('a time that can no longer be added is not dropped in silence',
+      (tester) async {
+    final h = await pumpTimer(tester);
+    await run(tester, h);
+    await tester.tap(addShot);
+    await tester.pumpAndSettle();
+    await tester.enterText(field, '1.25');
+    await tester.pumpAndSettle();
+
+    // No button can do this with the dialog open.
+    h.timer.reset();
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(h.store.strings, isEmpty);
+    expect(find.text('Your changes couldn’t be saved. Please try again.'),
+        findsOneWidget);
+  });
+
+  testWidgets('a long time stays on one line at the largest text',
+      (tester) async {
+    final h = await pumpTimer(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await run(tester, h);
+    for (final typed in ['123.45', '247.9']) {
+      await tester.tap(addShot);
+      await tester.pumpAndSettle();
+      await tester.enterText(field, typed);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (label, time) in [('FIRST', '123.45s'), ('SPLIT', '124.45s')]) {
+      final value = tester.renderObject<RenderParagraph>(find.text(time));
+      expect(value.size.width,
+          closeTo(value.getMaxIntrinsicWidth(double.infinity), 1),
+          reason: '$time is broken into two lines');
+      // In its third of the row, under its label.
+      final box = tester.getRect(find.text(time));
+      expect(box.width, lessThanOrEqualTo(360 / 3), reason: time);
+      expect(box.center.dx, closeTo(tester.getCenter(find.text(label)).dx, 1),
+          reason: time);
+    }
     expect(tester.takeException(), isNull);
   });
 

@@ -16,6 +16,7 @@ import 'services/export_service.dart';
 import 'services/incoming_links.dart';
 import 'services/settings_service.dart';
 import 'services/video/video_work_dir.dart';
+import 'utils/failures.dart';
 import 'utils/legal.dart';
 
 Future<void> main() => startApp();
@@ -54,6 +55,7 @@ Future<void> startApp({List<Override> overrides = const []}) async {
 
   runApp(
     ProviderScope(
+      observers: const [LogProviderFailures()],
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         databaseProvider.overrideWithValue(db),

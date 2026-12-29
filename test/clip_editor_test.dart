@@ -193,7 +193,7 @@ void main() {
       run(args(withBeep), (async, editor, state) {
         editor.flush();
         async.flushMicrotasks();
-        editor.setLabel('Bill drill');
+        editor.setStart(900);
         async.elapse(const Duration(milliseconds: 300));
         editor.addShot(6000);
         async.elapse(const Duration(milliseconds: 300));
@@ -201,7 +201,7 @@ void main() {
         async.elapse(const Duration(milliseconds: 400));
         final s = store.updated.single;
         expect(s.id, 42);
-        expect(s.label, 'Bill drill');
+        expect(s.videoStartMs, 900);
         expect(s.shots.last.manual, isTrue);
       });
     });
@@ -211,11 +211,11 @@ void main() {
       run(args(withBeep), (async, editor, state) {
         editor.flush();
         async.elapse(const Duration(milliseconds: 100));
-        editor.setNotes('slow draw');
+        editor.setStart(900);
         async.elapse(const Duration(milliseconds: 150));
         expect(state().saveStatus, SaveStatus.unsaved);
         async.elapse(const Duration(seconds: 1));
-        expect(store.updated.single.notes, 'slow draw');
+        expect(store.updated.single.videoStartMs, 900);
         expect(state().saveStatus, SaveStatus.saved);
       });
     });
@@ -527,6 +527,8 @@ void main() {
       pars: const [],
       shots: [Shot(index: 0, timeMs: 1500, manual: true)],
       label: 'Bill drill',
+      notes: 'slow draw',
+      penaltyMs: 2000,
       source: StringSource.video,
       videoStartMs: 1000,
     );
@@ -545,7 +547,10 @@ void main() {
       expect(store.inserted, isEmpty);
       final s = store.updated.single;
       expect(s.id, 7);
+      // Set in Review: the editor saves them as they were.
       expect(s.label, 'Bill drill');
+      expect(s.notes, 'slow draw');
+      expect(s.penaltyMs, 2000);
       expect(s.videoStartMs, 1000);
       expect(s.shots.map((x) => x.timeMs), [1500, 2000]);
       expect(s.shots.map((x) => x.manual), [true, true]);

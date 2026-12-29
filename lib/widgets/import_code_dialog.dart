@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 
 import '../i18n/app_localizations.dart';
 import '../models/drill_link.dart';
+import 'adaptive/app_dialog.dart';
+import 'adaptive/app_text_field.dart';
 
 /// Asks for a shared drill's link or code, typed or pasted (issue #92): the
 /// way in that needs no link to be opened, and so works everywhere.
@@ -23,7 +25,7 @@ Future<String?> showImportCodeDialog(
   BuildContext context, {
   required String? Function(String text) check,
 }) =>
-    showDialog<String>(
+    showAppDialog<String>(
       context: context,
       builder: (_) => _ImportCodeDialog(check: check),
     );
@@ -71,15 +73,15 @@ class _ImportCodeDialogState extends State<_ImportCodeDialog> {
       if (canConfirm) Navigator.pop(context, text);
     }
 
-    return AlertDialog(
-      title: Text(context.tr('import.action')),
+    return AppDialog(
+      title: context.tr('import.action'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(context.tr('import.pasteHint')),
           const SizedBox(height: 12),
-          TextField(
+          AppTextField(
             controller: _controller,
             autocorrect: false,
             enableSuggestions: false,
@@ -90,11 +92,8 @@ class _ImportCodeDialogState extends State<_ImportCodeDialog> {
             inputFormatters: [
               LengthLimitingTextInputFormatter(DrillLink.maxTextLength),
             ],
-            decoration: InputDecoration(
-              labelText: context.tr('import.fieldLabel'),
-              errorText: error,
-              errorMaxLines: 3,
-            ),
+            label: context.tr('import.fieldLabel'),
+            error: error,
             onSubmitted: (_) => confirm(),
           ),
           const SizedBox(height: 4),
@@ -106,13 +105,15 @@ class _ImportCodeDialogState extends State<_ImportCodeDialog> {
         ],
       ),
       actions: [
-        TextButton(
+        AppDialogAction(
+          label: context.tr('common.cancel'),
+          role: AppDialogRole.cancel,
           onPressed: () => Navigator.pop(context),
-          child: Text(context.tr('common.cancel')),
         ),
-        FilledButton(
+        AppDialogAction(
+          label: context.tr('import.continue'),
+          role: AppDialogRole.confirm,
           onPressed: canConfirm ? confirm : null,
-          child: Text(context.tr('import.continue')),
         ),
       ],
     );

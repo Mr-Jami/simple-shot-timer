@@ -4,6 +4,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'fitted_title.dart';
+
 /// Heading row for a root tab: a large title on the page surface with the
 /// tab's actions beside it, instead of an app bar. The bottom bar is the only
 /// chrome on a tab; a bar with a back arrow is reserved for pushed detail
@@ -22,10 +24,9 @@ class TabHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: FittedTitle(
               title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxHeight: double.infinity,
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.5,

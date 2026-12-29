@@ -92,13 +92,15 @@ class CustomDrillsNotifier extends Notifier<List<CustomDrill>> {
     if (!identical(next, state)) await _persist(next);
   }
 
-  /// Deletes the drill and takes it out of every playlist. Ids are handed
-  /// out again once the highest one is gone, so a playlist that kept the id
-  /// would play whichever drill gets it next. The playlists are written
-  /// first for the same reason: an app that dies between the two writes
+  /// Deletes the drill, takes it out of every playlist and forgets that it
+  /// was applied. Ids are handed out again once the highest one is gone, so
+  /// a playlist that kept the id would play whichever drill gets it next,
+  /// and settings that kept it would show that drill as the applied one.
+  /// Both are written first for the same reason: an app that dies in between
   /// leaves a drill that is in no playlist, not a playlist with a dead id.
   Future<void> delete(int id) async {
     await ref.read(drillPlaylistsProvider.notifier).removeDrill(id);
+    await ref.read(settingsProvider.notifier).forgetDrill(id);
     await _persist([for (final d in state) if (d.id != id) d]);
   }
 }
@@ -109,13 +111,22 @@ final customDrillsProvider =
 );
 
 /// The saved drill whose configuration equals the current settings, or null
-/// once the user tweaks any drill value (or has saved nothing). Derived, not
-/// stored, so it can never go stale. When two drills share a configuration,
-/// the upper one in the list is the active one.
+/// once the user tweaks any drill value (or has saved nothing).
+///
+/// When several drills share that configuration, it is the one that was
+/// applied last (issue #112). If none of them was, because the values were
+/// set by hand or the applied drill was edited or deleted since, it is the
+/// one saved first, which has the lowest id. Unlike the upper one in the
+/// list, it stays the same when a drill is moved.
 final activeDrillProvider = Provider<CustomDrill?>((ref) {
-  final current = ref.watch(settingsProvider.select(DrillConfig.fromSettings));
+  final (current, appliedId) = ref.watch(
+    settingsProvider.select((s) => (DrillConfig.fromSettings(s), s.drillId)),
+  );
+  CustomDrill? first;
   for (final d in ref.watch(customDrillsProvider)) {
-    if (d.config == current) return d;
+    if (d.config != current) continue;
+    if (d.id == appliedId) return d;
+    if (first == null || d.id < first.id) first = d;
   }
-  return null;
+  return first;
 });

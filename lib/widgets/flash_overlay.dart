@@ -7,13 +7,14 @@ import 'package:flutter/material.dart';
 /// Visual beep. Each *increase* of [trigger] plays one signal over [child].
 ///
 /// Default signal: a single full-screen pulse, 120 ms to peak and 180 ms
-/// back, peaking at 45% white in light themes and 35% in dark ones. Bright
-/// enough to catch in peripheral vision through shooting glasses, short
-/// enough not to read as a strobe six times per par string.
+/// back, in the opposite of the page: it peaks at 45% black in light themes
+/// and 35% white in dark ones, about the same contrast to the page in both.
+/// Strong enough to catch in peripheral vision through shooting glasses,
+/// short enough not to read as a strobe six times per par string.
 ///
 /// With [reducedMotion] the pulse is replaced by a thick ring at the screen
-/// edge that fades in and out over 250 ms: the signal stays, the brightness
-/// jump goes.
+/// edge, in the same colour, that fades in and out over 250 ms: the signal
+/// stays, the brightness jump goes.
 ///
 /// Only a higher trigger counts. A new run resets the counter to zero and
 /// that reset must never look like a beep.
@@ -44,6 +45,9 @@ class _FlashOverlayState extends State<FlashOverlay>
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: _pulseDuration,
+    // When the system removes animations, Flutter would play this at 5% of
+    // its duration: the ring would be gone after a single frame.
+    animationBehavior: AnimationBehavior.preserve,
   );
 
   late final Animation<double> _pulse = TweenSequence<double>([
@@ -83,6 +87,9 @@ class _FlashOverlayState extends State<FlashOverlay>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // White on a white page would change nothing, and this is the start
+    // signal for a shooter who cannot hear the beep.
+    final color = theme.colorScheme.onSurface;
     final peak = theme.brightness == Brightness.dark ? 0.35 : 0.45;
     return Stack(
       children: [
@@ -99,7 +106,7 @@ class _FlashOverlayState extends State<FlashOverlay>
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: theme.colorScheme.onSurface,
+                          color: color,
                           width: _ringWidth,
                         ),
                       ),
@@ -108,7 +115,7 @@ class _FlashOverlayState extends State<FlashOverlay>
                 }
                 return Opacity(
                   opacity: _pulse.value * peak,
-                  child: const ColoredBox(color: Colors.white),
+                  child: ColoredBox(color: color),
                 );
               },
             ),

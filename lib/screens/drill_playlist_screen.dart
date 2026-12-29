@@ -6,24 +6,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/custom_drill.dart';
 import '../models/drill_config.dart';
 import '../models/drill_playlist.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../utils/own_page.dart';
-import '../utils/slider_units.dart';
+import '../widgets/adaptive/app_menu_button.dart';
 import '../widgets/collapsible_text.dart';
 import '../widgets/hold_to_move_list.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/settings_slider.dart';
 import '../widgets/settings_widgets.dart';
+import '../widgets/sheet_scroll.dart';
 import 'drill_playlist_flows.dart';
 import 'drill_share_flows.dart';
 
 enum _PlaylistAction { rename, share, delete }
-
-const _breakUnit = ScaledIntUnit(suffix: 's');
 
 /// One playlist (issue #89): what its user wrote about it (issue #108), how
 /// it moves from drill to drill, its drills in order, and PLAY. Every
@@ -49,7 +49,7 @@ class DrillPlaylistScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(playlist.name),
         actions: [
-          PopupMenuButton<_PlaylistAction>(
+          AppMenuButton<_PlaylistAction>(
             onSelected: (action) async {
               switch (action) {
                 case _PlaylistAction.rename:
@@ -61,21 +61,19 @@ class DrillPlaylistScreen extends ConsumerWidget {
                   if (deleted && context.mounted) closeOwnPage(context);
               }
             },
-            itemBuilder: (_) => [
-              PopupMenuItem(
+            items: [
+              AppMenuItem(
                 value: _PlaylistAction.rename,
-                child: Text(context.tr('common.rename')),
+                label: context.tr('common.rename'),
               ),
-              PopupMenuItem(
+              AppMenuItem(
                 value: _PlaylistAction.share,
-                child: Text(context.tr('share.action')),
+                label: context.tr('share.action'),
               ),
-              PopupMenuItem(
+              AppMenuItem(
                 value: _PlaylistAction.delete,
-                child: Text(
-                  context.tr('common.delete'),
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
+                label: context.tr('common.delete'),
+                destructive: true,
               ),
             ],
           ),
@@ -93,7 +91,7 @@ class DrillPlaylistScreen extends ConsumerWidget {
                       notes: playlist.notes,
                       onEdit: () => editPlaylistNotes(context, ref, playlist),
                     ),
-                    SwitchListTile(
+                    SwitchListTile.adaptive(
                       title: Text(context.tr('playlists.autoPlay')),
                       subtitle: Text(context.tr(
                         playlist.autoPlay
@@ -113,7 +111,7 @@ class DrillPlaylistScreen extends ConsumerWidget {
                         // takes any.
                         step: 1,
                         magnet: 5,
-                        unit: _breakUnit,
+                        unit: context.secondsUnit(divisor: 1, decimals: 0),
                         onChanged: (v) =>
                             notifier.setBreakSeconds(playlistId, v),
                       ),
@@ -241,10 +239,9 @@ class _NotesSection extends StatelessWidget {
   }
 }
 
-/// One drill of the playlist: its place, name and summary, a button that
-/// takes it out and the handle that moves it. Holding the row moves it as
-/// well (issue #108); the handle does so without the wait, and shows that
-/// the drills can be moved.
+/// One drill of the playlist: its place, name and summary, and the button
+/// that takes it out. Holding the row moves it, as in the lists of the
+/// Drills tab (issue #128).
 class _EntryRow extends StatelessWidget {
   const _EntryRow({
     super.key,
@@ -265,9 +262,7 @@ class _EntryRow extends StatelessWidget {
     final drill = this.drill;
     return HoldToMoveRow(
       index: index,
-      handle: true,
       child: ListTile(
-        contentPadding: const EdgeInsetsDirectional.only(start: 16),
         leading: SizedBox(
           width: 24,
           child: Text(
@@ -401,29 +396,31 @@ class _AddDrillsSheetState extends ConsumerState<_AddDrillsSheet> {
                 child: Text(context.tr('playlists.noEligible')),
               ),
             Flexible(
-              child: ListView(
-                controller: _scroll,
-                shrinkWrap: true,
-                children: [
-                  ListTile(
-                    enabled: !playlist.isFull,
-                    leading: const Icon(Icons.add),
-                    title: Text(
-                      context.tr('drills.new'),
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+              child: SheetScroll(
+                child: ListView(
+                  controller: _scroll,
+                  shrinkWrap: true,
+                  children: [
+                    ListTile(
+                      enabled: !playlist.isFull,
+                      leading: const Icon(Icons.add),
+                      title: Text(
+                        context.tr('drills.new'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      onTap: _newDrill,
                     ),
-                    onTap: _newDrill,
-                  ),
-                  for (final d in drills)
-                    _AddDrillTile(
-                      drill: d,
-                      timesIn:
-                          playlist.drillIds.where((id) => id == d.id).length,
-                      onAdd: d.config.hasLastBeep && !playlist.isFull
-                          ? () => notifier.addDrill(playlistId, d.id)
-                          : null,
-                    ),
-                ],
+                    for (final d in drills)
+                      _AddDrillTile(
+                        drill: d,
+                        timesIn:
+                            playlist.drillIds.where((id) => id == d.id).length,
+                        onAdd: d.config.hasLastBeep && !playlist.isFull
+                            ? () => notifier.addDrill(playlistId, d.id)
+                            : null,
+                      ),
+                  ],
+                ),
               ),
             ),
             if (playable > 0 && playable < drills.length)

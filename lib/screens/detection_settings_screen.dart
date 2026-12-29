@@ -6,10 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_localizations.dart';
+import '../i18n/units.dart';
 import '../models/app_settings.dart';
 import '../providers/settings_provider.dart';
-import '../utils/slider_units.dart';
 import '../widgets/drill_controls.dart';
+import '../widgets/fitted_title.dart';
 import '../widgets/settings_slider.dart';
 import 'auto_configure_screen.dart';
 import 'mic_test_screen.dart';
@@ -24,7 +25,9 @@ class DetectionSettingsScreen extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('settings.section.shotDetection'))),
+      appBar: AppBar(
+        title: FittedTitle(context.tr('settings.section.shotDetection')),
+      ),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -60,11 +63,11 @@ class DetectionSettingsScreen extends ConsumerWidget {
               min: 20,
               max: 300,
               step: 10,
-              unit: millisecondsUnit,
+              unit: context.millisecondsUnit,
               onChanged: (v) =>
                   notifier.update((c) => c.copyWith(echoFilterMs: v)),
             ),
-            SwitchListTile(
+            SwitchListTile.adaptive(
               title: Text(context.tr('settings.bandFilter')),
               subtitle: Text(context.tr('settings.bandFilterHint')),
               value: s.bandFilterEnabled,
@@ -78,7 +81,7 @@ class DetectionSettingsScreen extends ConsumerWidget {
                 min: AppSettings.bandLowMinHz,
                 max: AppSettings.bandLowMaxHz,
                 step: 50,
-                unit: hertzUnit,
+                unit: context.hertzUnit,
                 onChanged: (v) {
                   // Keep low strictly below high, with at least 500 Hz of
                   // separation so the bandpass actually has a passband.
@@ -98,7 +101,7 @@ class DetectionSettingsScreen extends ConsumerWidget {
                 min: AppSettings.bandHighMinHz,
                 max: AppSettings.bandHighMaxHz,
                 step: 100,
-                unit: hertzUnit,
+                unit: context.hertzUnit,
                 onChanged: (v) {
                   final low = v - 500 < s.bandLowHz ? v - 500 : s.bandLowHz;
                   notifier.update((c) => c.copyWith(
@@ -118,7 +121,7 @@ class DetectionSettingsScreen extends ConsumerWidget {
               min: AppSettings.audioLatencyOffsetMinMs,
               max: AppSettings.audioLatencyOffsetMaxMs,
               step: 10,
-              unit: millisecondsUnit,
+              unit: context.millisecondsUnit,
               onChanged: (v) =>
                   notifier.update((c) => c.copyWith(audioLatencyOffsetMs: v)),
             ),

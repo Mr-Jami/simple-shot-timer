@@ -16,9 +16,11 @@ import 'package:path_provider/path_provider.dart';
 /// "Delete all data and settings" calls [deleteAll]. Both also remove what
 /// the photo picker (image_picker) left in the cache: it copies the video
 /// to `<cache>/<uuid>/` before handing it over, so a pick given up during
-/// that copy, or cut short by a kill, leaves a full copy there. On iOS the
-/// pickers copy into the temporary folder instead: image_picker to
-/// `image_picker_*` files, the document picker to a `*-Inbox` folder.
+/// that copy, or cut short by a kill, leaves a full copy there. On iOS it is
+/// the temporary folder: the document picker copies into a `*-Inbox` folder
+/// there, the photo picker into a `.com.apple.Foundation.NSItemProvider.*`
+/// one, and image_picker, which the app used up to 2.7, into
+/// `image_picker_*` files.
 class VideoWorkDir {
   VideoWorkDir({
     Future<Directory> Function()? root,
@@ -65,7 +67,9 @@ class VideoWorkDir {
       await _temp(),
       (entity, name) =>
           (entity is File && name.startsWith('image_picker_')) ||
-          (entity is Directory && name.endsWith('-Inbox')),
+          (entity is Directory &&
+              (name.endsWith('-Inbox') ||
+                  name.startsWith('.com.apple.Foundation.NSItemProvider'))),
     );
   }
 
@@ -132,6 +136,24 @@ class VideoSession {
       await File(pcmPath).delete();
     } on FileSystemException {
       // Already gone.
+    }
+  }
+
+  /// Where export [id] makes its video.
+  Directory exportDir(int id) => Directory('${dir.path}/export_$id');
+
+  /// Deletes the videos the exports so far have made: each can be hundreds
+  /// of megabytes.
+  Future<void> deleteExports() async {
+    try {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is Directory &&
+            p.basename(entity.path).startsWith('export_')) {
+          await entity.delete(recursive: true);
+        }
+      }
+    } on FileSystemException {
+      // What stays goes with the folder.
     }
   }
 

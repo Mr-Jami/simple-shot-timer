@@ -34,6 +34,7 @@ class SettingsService {
   static const _kParInterval = 'par_interval_ms';
   static const _kStageDuration = 'stage_duration_ms';
   static const _kDrillMode = 'drill_mode';
+  static const _kDrillId = 'applied_drill_id';
   static const _kKeepAwake = 'keep_screen_awake';
   static const _kVisualFlash = 'visual_flash';
   static const _kHaptic = 'haptic_on_beep';
@@ -73,6 +74,9 @@ class SettingsService {
   /// Not a setting either: what this phone's encoder does to colours.
   static const _kEncoderColorFix = 'video_encoder_color_fix';
 
+  /// Nor this: whether the system was ever asked for the microphone.
+  static const _kMicAsked = 'mic_asked';
+
   AppSettings load() {
     const defaults = AppSettings();
     return AppSettings(
@@ -100,6 +104,7 @@ class SettingsService {
       stageDurationMs:
           _prefs.getInt(_kStageDuration) ?? defaults.stageDurationMs,
       drillMode: _readEnum(_kDrillMode, DrillMode.values, defaults.drillMode),
+      drillId: _prefs.getInt(_kDrillId),
       keepScreenAwake: _prefs.getBool(_kKeepAwake) ?? defaults.keepScreenAwake,
       visualFlash: _prefs.getBool(_kVisualFlash) ?? defaults.visualFlash,
       hapticOnBeep: _prefs.getBool(_kHaptic) ?? defaults.hapticOnBeep,
@@ -135,6 +140,10 @@ class SettingsService {
       _prefs.setInt(_kParInterval, s.parIntervalMs),
       _prefs.setInt(_kStageDuration, s.stageDurationMs),
       _prefs.setString(_kDrillMode, s.drillMode.name),
+      if (s.drillId == null)
+        _prefs.remove(_kDrillId)
+      else
+        _prefs.setInt(_kDrillId, s.drillId!),
       _prefs.setBool(_kKeepAwake, s.keepScreenAwake),
       _prefs.setBool(_kVisualFlash, s.visualFlash),
       _prefs.setBool(_kHaptic, s.hapticOnBeep),
@@ -159,6 +168,12 @@ class SettingsService {
 
   Future<void> setEncoderColorFix(bool value) =>
       _prefs.setBool(_kEncoderColorFix, value);
+
+  /// Whether a start has asked the system for the microphone. Until then the
+  /// Timer says why it needs it (issue #119).
+  bool get micAsked => _prefs.getBool(_kMicAsked) ?? false;
+
+  Future<void> setMicAsked() => _prefs.setBool(_kMicAsked, true);
 
   /// The sensitivity in use, as [load] reports it.
   int get _sensitivityPercent =>

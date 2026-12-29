@@ -75,6 +75,42 @@ void main() {
       expect(HudMoment.at(string, 60000).endCard, 0);
     });
 
+    group('a changed choice that can\'t be seen now takes the preview', () {
+      const before = HudOptions(endCard: false);
+      int? go(HudOptions now, int ms, {HudOptions from = before}) =>
+          HudMoment.whereSeen(string, from, now, ms);
+
+      test('to just before the end card, once that is turned on', () {
+        const now = HudOptions();
+        for (final ms in [8000, 12000, 16000]) {
+          final at = go(now, ms)!;
+          expect(at, greaterThan(string.endMs));
+          expect(HudMoment.at(string, at).endCard, 0);
+          expect(HudMoment.at(string, at + 500).endCard, 1);
+        }
+        expect(go(before, 8000, from: now), isNull, reason: 'turned off');
+      });
+
+      test('to the middle of the string for another style before a shot', () {
+        for (final style in [HudStyle.clock, HudStyle.full]) {
+          final now = HudOptions(style: style, endCard: false);
+          final at = go(now, 11499)!;
+          expect(HudMoment.at(string, at).fired, 2);
+          // There are splits to tell the styles apart by.
+          expect(go(now, 11500), isNull);
+          expect(go(now, 20000), isNull);
+        }
+      });
+
+      test('nowhere for a corner or to keep clear: they show at any time', () {
+        const now = HudOptions(
+            corner: HudCorner.bottomRight,
+            clearOfButtons: true,
+            endCard: false);
+        expect(go(now, 8000), isNull);
+      });
+    });
+
     test('splits run from START, then shot to shot', () {
       expect([for (var i = 0; i < 3; i++) string.splitMs(i)], [1500, 500, 600]);
     });
@@ -280,14 +316,15 @@ void main() {
     (Rect, Rect) marks(HudCorner corner) {
       final options = HudOptions(style: HudStyle.full, corner: corner);
       final canvas = TestRecordingCanvas();
-      paintHudBox(canvas, HudLayout(const Size(1080, 1920), options), string,
-          options, HudMoment.at(string, 12600), labels,
+      paintHudStill(canvas, HudLayout(const Size(1080, 1920), options), string,
+          options, 3, labels,
           logo: logo);
-      Rect first(Symbol method, int argument) => canvas.invocations
-          .firstWhere((i) => i.invocation.memberName == method)
+      // The shade is a rectangle too, painted first.
+      Rect last(Symbol method, int argument) => canvas.invocations
+          .lastWhere((i) => i.invocation.memberName == method)
           .invocation
           .positionalArguments[argument] as Rect;
-      return (first(#drawImageRect, 2), first(#drawRect, 0));
+      return (last(#drawImageRect, 2), last(#drawRect, 0));
     }
 
     final box = HudLayout(
@@ -313,9 +350,9 @@ void main() {
 
   testWidgets('the preview draws the export\'s shadows, only smaller',
       (tester) async {
-    // The export draws the box at its size; the preview draws the same box
-    // scaled down. Shadows that blur in screen pixels would cover far more
-    // of the small one.
+    // The export draws the clock at its size; the preview draws the same
+    // clock scaled down. Shadows that blur in screen pixels would cover far
+    // more of the small one.
     const options = HudOptions();
     final layout = HudLayout(const Size(1080, 1920), options);
     final m = HudMoment.at(string, 12600);
@@ -325,7 +362,8 @@ void main() {
       final canvas = Canvas(recorder)
         ..scale(scale)
         ..translate(bleed, bleed);
-      paintHudBox(canvas, layout, string, options, m, labels);
+      canvas.translate(-layout.box.left, -layout.box.top);
+      paintHudClock(canvas, layout, m);
       final image = await recorder.endRecording().toImage(
           ((layout.box.width + 2 * bleed) * scale).ceil(),
           ((layout.box.height + 2 * bleed) * scale).ceil());
@@ -375,8 +413,8 @@ void main() {
           final layout = HudLayout(frame, options);
           final recorder = ui.PictureRecorder();
           final canvas = Canvas(recorder);
-          paintHudBox(canvas, layout, string, options,
-              HudMoment.at(string, 12100), labels);
+          paintHudStill(canvas, layout, string, options, 2, labels);
+          paintHudClock(canvas, layout, HudMoment.at(string, 12100));
           paintEndCard(canvas, layout, string, labels);
           recorder.endRecording().dispose();
         }
@@ -384,31 +422,69 @@ void main() {
     }
   });
 
-  test('the still parts and then the clock paint the same as all of it',
+  test('the still layer and the clock stay inside the images made of them',
       () async {
     const frame = Size(360, 640);
-    Future<Uint8List> pixels(HudLayout layout, void Function(Canvas) paint) =>
-        _pixels(
-          (layout.box.width + 2 * layout.unit).ceil(),
-          (layout.box.height + 2 * layout.unit).ceil(),
-          (canvas) => paint(canvas..translate(layout.unit, layout.unit)),
-        );
-    // Before START, the first shot's tick, and stopped on the last shot.
-    for (final ms in const [9000, 11550, 12700]) {
-      final m = HudMoment.at(string, ms);
-      for (final style in HudStyle.values) {
-        for (final corner in HudCorner.values) {
-          final options = HudOptions(style: style, corner: corner);
-          final layout = HudLayout(frame, options);
-          void box(Canvas c, HudParts parts) =>
-              paintHudBox(c, layout, string, options, m, labels, parts: parts);
-          final all = await pixels(layout, (c) => box(c, HudParts.all));
-          final parts = await pixels(layout, (c) {
-            box(c, HudParts.still);
-            box(c, HudParts.clock);
-          });
-          expect(_differing(parts, all), 0, reason: '$style $corner $ms ms');
+    // A string that ends past 100 s has the widest clock.
+    final long = HudString(
+      string.string.copyWith(shots: [
+        Shot(index: 0, timeMs: 1500),
+        Shot(index: 1, timeMs: 168620),
+      ]),
+      startMs: 10000,
+    );
+
+    /// How many pixels [paint] touches in all, and inside [bounds].
+    Future<(int, int)> touched(Rect bounds, void Function(Canvas) paint) async {
+      final rgba = await _pixels(360, 640, paint);
+      var all = 0;
+      var inside = 0;
+      for (var i = 3; i < rgba.length; i += 4) {
+        if (rgba[i] == 0) continue;
+        all++;
+        final at = Offset((i ~/ 4 % 360) + 0.5, (i ~/ 4 ~/ 360) + 0.5);
+        if (bounds.contains(at)) inside++;
+      }
+      return (all, inside);
+    }
+
+    for (final s in [string, long]) {
+      for (final corner in HudCorner.values) {
+        final options = HudOptions(style: HudStyle.full, corner: corner);
+        final layout = HudLayout(frame, options);
+        final last = s.endMs;
+        // Where the tick is highest, on the last and widest time.
+        for (final ms in [last, last + HudMoment.tickMs ~/ 2]) {
+          final m = HudMoment.at(s, ms);
+          final (all, inside) = await touched(
+              hudClockBounds(layout, s), (c) => paintHudClock(c, layout, m));
+          expect(all, greaterThan(500));
+          expect(inside, all, reason: 'clock $corner $ms ms');
         }
+        final (all, inside) = await touched(layout.shade,
+            (c) => paintHudStill(c, layout, s, options, s.shotCount, labels));
+        expect(inside, all, reason: 'still $corner');
+      }
+    }
+  });
+
+  test('the clock\'s digits sit right under their label, in every corner', () {
+    for (final style in HudStyle.values) {
+      for (final corner in HudCorner.values) {
+        final l = HudLayout(
+            const Size(1080, 1920), HudOptions(style: style, corner: corner));
+        expect(l.clock.left, l.box.left);
+        expect(l.clock.right, closeTo(l.box.right, 1e-9));
+        final fromCorner = switch (corner) {
+          HudCorner.topLeft || HudCorner.topRight => l.clock.top - l.box.top,
+          _ => l.box.bottom - l.clock.bottom,
+        };
+        // Past the mark and its gap; at the top past the label too.
+        final before = switch (corner) {
+          HudCorner.topLeft || HudCorner.topRight => 0.62 + 0.5 + 0.4 + 0.15,
+          _ => 0.62 + 0.5,
+        };
+        expect(fromCorner, closeTo(before * l.unit, 1e-9), reason: '$corner');
       }
     }
   });
@@ -423,15 +499,15 @@ void main() {
             repaint: time);
     final painter = find.descendant(
         of: find.byType(HudOverlay), matching: find.byType(CustomPaint));
-    // The picture of the still parts: the first one it draws.
-    ui.Picture still() {
-      ui.Picture? drawn;
+    // The image of the still parts: the first one it draws.
+    ui.Image still() {
+      ui.Image? drawn;
       expect(
         tester.renderObject(painter),
         paints
           ..something((method, args) {
-            if (method != #drawPicture) return false;
-            drawn = args.single as ui.Picture;
+            if (method != #drawImage) return false;
+            drawn = args.first as ui.Image;
             return true;
           }),
       );
@@ -442,13 +518,13 @@ void main() {
     final first = still();
     time.value = 11100;
     await tester.pump();
-    // The same picture, and only the clock's digits laid out: two soft
+    // The same image, and only the clock's digits laid out: two soft
     // shadows, then the digits.
     expect(still(), same(first));
     expect(tester.renderObject(painter),
         paintsExactlyCountTimes(#drawParagraph, 3));
 
-    // A shot fires: a new picture. Two shots in, it shows what a fresh
+    // A shot fires: a new image. Two shots in, it shows what a fresh
     // overlay would.
     time.value = 11600;
     await tester.pump();
@@ -459,6 +535,36 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(overlay());
     expect(_differing(ran, await _shown(tester)), 0);
+  });
+
+  testWidgets('the preview shows what the export draws', (tester) async {
+    await tester.runAsync(() => initializeDateFormatting('en'));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const frame = Size(360, 640);
+    for (final corner in HudCorner.values) {
+      final options = HudOptions(style: HudStyle.full, corner: corner);
+      final layout = HudLayout(frame, options);
+      // Before START, a shot's tick, the end card halfway in, and all of it.
+      for (final ms in [9000, 11550, string.endMs + 650, string.endMs + 900]) {
+        final m = HudMoment.at(string, ms);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_preview(string, options, labels, () => ms));
+        final preview = await _shown(tester);
+        final export = (await tester.runAsync(() => _pixels(360, 640, (c) {
+              paintHudStill(c, layout, string, options, m.fired, labels);
+              paintHudClock(c, layout, m);
+              paintFaded(c, layout.cardShade, m.endCard,
+                  () => paintEndCard(c, layout, string, labels));
+            })))!;
+        var furthest = 0;
+        for (var i = 0; i < export.length; i++) {
+          furthest = math.max(furthest, (preview[i] - export[i]).abs());
+        }
+        // Rounding, from one image over the other.
+        expect(furthest, lessThanOrEqualTo(3), reason: '$corner $ms ms');
+      }
+    }
   });
 
   testWidgets(
@@ -501,6 +607,40 @@ void main() {
       expect(_differing(expected, before), isNonZero, reason: change);
       expect(_differing(rebuilt, expected), 0, reason: change);
       before = expected;
+    }
+  });
+
+  testWidgets('a preview that changes size is drawn at the new one at once',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // While the string runs, and with the end card up.
+    for (final ms in [12300, string.endMs + 900]) {
+      // The very same overlay each time, as when the window is resized: it is
+      // laid out and painted again, but not rebuilt.
+      final overlay = _preview(string, const HudOptions(), labels, () => ms);
+      Widget sized(double width) => Center(
+          child: SizedBox(
+              width: width, height: width * 640 / 360, child: overlay));
+      Future<Uint8List> fresh(double width) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(sized(width));
+        return _shown(tester);
+      }
+
+      final before = await fresh(360);
+      await tester.pumpWidget(sized(270));
+      final smaller = await _shown(tester);
+      expect(_differing(smaller, before), isNonZero, reason: '$ms ms');
+      expect(_differing(smaller, await fresh(270)), 0, reason: '$ms ms');
+      await tester.pumpWidget(sized(360));
+      expect(_differing(await _shown(tester), before), 0, reason: '$ms ms');
+
+      tester.view.devicePixelRatio = 2;
+      await tester.pump();
+      final sharper = await _shown(tester);
+      expect(_differing(sharper, await fresh(360)), 0, reason: '$ms ms, 2x');
+      tester.view.devicePixelRatio = 1;
     }
   });
 }

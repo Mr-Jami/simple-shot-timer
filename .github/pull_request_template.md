@@ -11,6 +11,8 @@ See README → "Commit messages are store release notes".
 
 ## Test plan
 
+- [ ] The UI is unchanged, or it uses the shared controls and looks right on Android and on iPhone ([Controls](https://github.com/Mr-Jami/simple-shot-timer/blob/main/CONTRIBUTING.md#controls)).
+
 ## Contributor terms
 
 <!-- Outside contributors: tick the box. A PR can't be merged without it. -->

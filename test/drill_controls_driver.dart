@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Finds and moves the drill controls in a widget test, wherever they are
-// shown: on the Settings tab and in the drill editor (issue #107).
+// shown: in Timer setup (issue #115) and in the drill editor (issue #107).
 
 /// The choice chip that says [label].
 Finder chip(String label) => find.widgetWithText(ChoiceChip, label);

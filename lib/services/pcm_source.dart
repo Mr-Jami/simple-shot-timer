@@ -44,3 +44,12 @@ abstract interface class MicPermission {
   /// Checks microphone permission, requesting it if needed.
   Future<bool> hasPermission();
 }
+
+/// Thrown by a capture that needs the microphone and is not allowed to use
+/// it, so a screen can tell this from any other failed start.
+class MicPermissionDenied implements Exception {
+  const MicPermissionDenied();
+
+  @override
+  String toString() => 'Microphone permission denied';
+}

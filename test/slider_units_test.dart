@@ -5,6 +5,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simple_shot_timer/utils/slider_units.dart';
 
+/// As `context.secondsUnit()` and its like make them in English; which unit
+/// a language gets is units_test's subject.
+const secondsFromMsUnit =
+    ScaledIntUnit(divisor: 1000, decimals: 1, suffix: 's');
+const wholeSecondsFromMsUnit = ScaledIntUnit(divisor: 1000, suffix: 's');
+const millisecondsUnit = ScaledIntUnit(suffix: 'ms');
+const hertzUnit = HertzUnit(suffix: ' Hz', kiloSuffix: ' kHz');
+
 void main() {
   group('SecondsFromMsUnit', () {
     test('formats ms as one-decimal seconds', () {

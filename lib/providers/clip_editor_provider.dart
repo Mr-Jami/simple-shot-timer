@@ -42,9 +42,6 @@ class ClipEditorState {
     required this.doc,
     this.pendingSensitivity,
     this.selectedId,
-    this.label,
-    this.notes,
-    this.penaltyMs = 0,
     this.savedId,
     this.saveStatus = SaveStatus.unsaved,
     this.canUndo = false,
@@ -56,9 +53,6 @@ class ClipEditorState {
   /// The level chosen while its detection runs.
   final ShotSensitivity? pendingSensitivity;
   final int? selectedId;
-  final String? label;
-  final String? notes;
-  final int penaltyMs;
   final int? savedId;
   final SaveStatus saveStatus;
   final bool canUndo;
@@ -77,9 +71,6 @@ class ClipEditorState {
     MarkerDoc? doc,
     ShotSensitivity? Function()? pendingSensitivity,
     int? Function()? selectedId,
-    String? Function()? label,
-    String? Function()? notes,
-    int? penaltyMs,
     int? savedId,
     SaveStatus? saveStatus,
     bool? canUndo,
@@ -90,9 +81,6 @@ class ClipEditorState {
             ? this.pendingSensitivity
             : pendingSensitivity(),
         selectedId: selectedId == null ? this.selectedId : selectedId(),
-        label: label == null ? this.label : label(),
-        notes: notes == null ? this.notes : notes(),
-        penaltyMs: penaltyMs ?? this.penaltyMs,
         savedId: savedId ?? this.savedId,
         saveStatus: saveStatus ?? this.saveStatus,
         canUndo: canUndo ?? this.canUndo,
@@ -137,9 +125,6 @@ class ClipEditorNotifier
       return ClipEditorState(
         doc: MarkerDoc.fromSaved(saved,
             fromMs: arg.clip.fromMs, toMs: arg.clip.toMs),
-        label: saved.label,
-        notes: saved.notes,
-        penaltyMs: saved.penaltyMs,
         savedId: saved.id,
         saveStatus: SaveStatus.saved,
         reopened: true,
@@ -148,7 +133,9 @@ class ClipEditorNotifier
     return ClipEditorState(doc: arg.clip.toDoc());
   }
 
-  /// The string as it would be saved now; the editor's stats read it.
+  /// The string as it would be saved now; the overlay and the export read
+  /// it. Label, notes and penalty belong to Review: a reopened string keeps
+  /// the ones it was saved with.
   TimerString get draft => TimerString(
         id: state.savedId,
         createdAt: arg.importedAt,
@@ -157,9 +144,9 @@ class ClipEditorNotifier
         delayUsedMs: 0,
         pars: const [],
         shots: state.doc.toShots(),
-        label: state.label,
-        notes: state.notes,
-        penaltyMs: state.penaltyMs,
+        label: arg.saved?.label,
+        notes: arg.saved?.notes,
+        penaltyMs: arg.saved?.penaltyMs ?? 0,
         source: StringSource.video,
         videoStartMs: state.doc.startMs,
         videoDurationMs: arg.clip.info.durationMs,
@@ -245,21 +232,6 @@ class ClipEditorNotifier
       ));
     }
     state = state.copyWith(pendingSensitivity: () => null);
-  }
-
-  void setLabel(String label) {
-    state = state.copyWith(label: () => label.isEmpty ? null : label);
-    _changed();
-  }
-
-  void setNotes(String notes) {
-    state = state.copyWith(notes: () => notes.isEmpty ? null : notes);
-    _changed();
-  }
-
-  void setPenalty(int penaltyMs) {
-    state = state.copyWith(penaltyMs: penaltyMs < 0 ? 0 : penaltyMs);
-    _changed();
   }
 
   /// Saves what there is to save; the editor calls it before it closes,

@@ -18,6 +18,7 @@ import '../services/video/hud.dart';
 import '../services/video/hud_painter.dart';
 import '../services/video/video_work_dir.dart';
 import '../utils/cancel_token.dart';
+import '../utils/failures.dart';
 import 'app_busy_provider.dart';
 import 'providers.dart';
 import 'screen_wake_provider.dart';
@@ -25,9 +26,6 @@ import 'video_providers.dart';
 
 /// Where the exported video goes once it's made.
 enum ExportTarget { photos, share }
-
-/// ENOSPC on Android and iOS: the storage is full.
-const _noSpaceErrno = 28;
 
 /// Everything an export needs from the editor.
 class ExportJob {
@@ -41,6 +39,7 @@ class ExportJob {
     required this.target,
     required this.sharePositionOrigin,
     this.logo,
+    this.playerReleased,
   });
 
   final AnalyzedClip clip;
@@ -54,6 +53,10 @@ class ExportJob {
   final ExportTarget target;
   final ui.Rect sharePositionOrigin;
   final ui.Image? logo;
+
+  /// Done once the editor has let go of its video player: only then is the
+  /// video made, so that a phone never holds decoders for both. Never fails.
+  final Future<void>? playerReleased;
 }
 
 sealed class ExportState {
@@ -114,11 +117,12 @@ class ExportCancelled extends ExportState {
 /// One export: the overlay images, then the video, then Save or Share.
 /// Keeps the screen on meanwhile. One controller per export (the family
 /// argument), like the import.
+///
+/// At its fullest it holds the overlay images and the video, then the video
+/// and its copy; and the editor's work folder keeps one exported video at
+/// most, the last.
 class VideoExportController
     extends AutoDisposeFamilyNotifier<ExportState, int> {
-  /// The overlay's share of the progress; the video takes the rest.
-  static const overlayShare = 0.2;
-
   final _cancel = CancelToken();
   final _clock = Stopwatch();
   late final ScreenWake _wake;
@@ -143,7 +147,8 @@ class VideoExportController
     // and the video can't replace the clip, which may carry the same name
     // (an earlier export picked again).
     final overlayDir = Directory(p.join(job.session.dir.path, 'overlay_$arg'));
-    final exportDir = Directory(p.join(job.session.dir.path, 'export_$arg'));
+    final exportDir = job.session.exportDir(arg);
+    final overlayShare = job.plan.overlayShare(job.string);
     _clock.start();
     // Until Save or Share is through: a shared drill that arrives meanwhile
     // waits (issue #92).
@@ -153,6 +158,13 @@ class VideoExportController
       // and is let go on every way out (at once on cancel), so it never
       // takes the screen from a newer export, a run or the setting.
       await _wake.hold(this);
+      // Their dialogs, with Share, are closed.
+      await job.session.deleteExports();
+      final exporter = ref.read(clipExporterProvider);
+      final free = await exporter.freeBytes(job.session.dir.path);
+      if (free != null && free < job.plan.leastBytes(job.string)) {
+        throw const ExportException(ExportError.noSpace);
+      }
       final colorFix = await _colorFix();
       final overlays = await ref.read(hudFrameRendererProvider)(
         dir: overlayDir,
@@ -161,7 +173,7 @@ class VideoExportController
         options: job.options,
         labels: job.labels,
         logo: job.logo,
-        straightAlpha: ref.read(clipExporterProvider).straightAlpha,
+        straightAlpha: exporter.straightAlpha,
         onProgress: (f) => _progress(overlayShare * f),
         cancel: _cancel,
       );
@@ -170,17 +182,22 @@ class VideoExportController
         exportDir.path,
         ExportPlan.fileName(job.string.date, job.string.string.totalTimeMs),
       );
-      await ref.read(clipExporterProvider).export(
-            ExportRequest.fromPlan(
-              job.plan,
-              input: job.session.clipPath,
-              output: output,
-              overlays: overlays,
-              colorFix: colorFix,
-            ),
-            onProgress: (f) => _progress(overlayShare + (1 - overlayShare) * f),
-            cancel: _cancel,
-          );
+      if (job.playerReleased case final released?) {
+        await Future.any([released, _cancel.whenCancelled]);
+      }
+      await exporter.export(
+        ExportRequest.fromPlan(
+          job.plan,
+          input: job.session.clipPath,
+          output: output,
+          overlays: overlays,
+          colorFix: colorFix,
+        ),
+        onProgress: (f) => _progress(overlayShare + (1 - overlayShare) * f),
+        cancel: _cancel,
+      );
+      // Before the copy, which needs their room.
+      await _delete(overlayDir);
       if (!_cancel.isCancelled) {
         await _deliver(output, job.target, job.sharePositionOrigin);
       }
@@ -199,8 +216,7 @@ class VideoExportController
         }
         _emit(ExportFailed(
           noSpace: (e is ExportException && e.error == ExportError.noSpace) ||
-              (e is FileSystemException &&
-                  e.osError?.errorCode == _noSpaceErrno),
+              isStorageFull(e),
           detail: switch (e) {
             ExportException(:final error, :final message) =>
               message ?? error.name,
@@ -211,7 +227,16 @@ class VideoExportController
     } finally {
       _activity.ended(this);
       await _wake.release(this);
-      if (await overlayDir.exists()) await overlayDir.delete(recursive: true);
+      await _delete(overlayDir);
+    }
+  }
+
+  /// Deletes [dir] if it's there. Whatever stays goes with the editor.
+  Future<void> _delete(Directory dir) async {
+    try {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } on FileSystemException {
+      // In use, or already gone.
     }
   }
 
@@ -275,8 +300,13 @@ class VideoExportController
     }
   }
 
+  /// Tells the dialog about each whole percent, which is what it shows: an
+  /// overlay image is done every few milliseconds, and a frame of the page
+  /// for each would hold up the next ones (issue #154).
   void _progress(double progress) {
-    if (_cancel.isCancelled || state is! ExportRunning) return;
+    final running = state;
+    if (_cancel.isCancelled || running is! ExportRunning) return;
+    if ((progress * 100).floor() == (running.progress * 100).floor()) return;
     final elapsed = _clock.elapsed;
     // Guessed from the pace so far, once there is enough of it.
     final remaining = progress > 0.05 && elapsed > const Duration(seconds: 2)

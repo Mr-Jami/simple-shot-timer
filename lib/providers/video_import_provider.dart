@@ -17,13 +17,11 @@ import '../services/video/clip_picker.dart';
 import '../services/video/part_window.dart';
 import '../services/video/video_work_dir.dart';
 import '../utils/cancel_token.dart';
+import '../utils/failures.dart';
 import 'video_providers.dart';
 
 /// The steps of the Analyzing view.
 enum ImportStep { picking, reading, decoding, analyzing }
-
-/// ENOSPC on Android and iOS: the storage is full.
-const _noSpaceErrno = 28;
 
 sealed class ImportState {
   const ImportState();
@@ -166,8 +164,9 @@ class VideoImportController
         source,
         session,
         onCopyProgress: (f) {
-          // A Files pick copies the video before it returns; that wait
-          // counts as work, so the Analyzing view can show it.
+          // The picker has closed, and the video is copied before the pick
+          // returns; that wait counts as work, so the Analyzing view can
+          // show it.
           _armAnalyzingView();
           _step(ImportStep.reading, progress: f);
         },
@@ -212,11 +211,16 @@ class VideoImportController
     await _guard(() => _analyse(s.clipPath, s.info, s.window));
   }
 
-  /// The app is back in front while the pick is still running: the photo
-  /// picker hands the video over only once it has copied it, seconds for a
-  /// long clip, so that wait shows as Analyzing (with Cancel) like a Files
-  /// copy. Backing out of the picker returns before the view would show.
+  /// The app is back in front while the pick is still running: Android's
+  /// photo picker hands the video over only once it has copied it, seconds
+  /// for a long clip, so that wait shows as Analyzing (with Cancel) like a
+  /// Files copy. Backing out of the picker returns before the view would
+  /// show.
+  ///
+  /// Not on iPhone. A picker is part of the app there, so it can still be
+  /// open when the app comes back, and it reports its copy itself.
   void resumedFromPicker() {
+    if (defaultTargetPlatform == TargetPlatform.iOS) return;
     if (state case ImportWorking(step: ImportStep.picking)) {
       _armAnalyzingView();
       _step(ImportStep.reading);
@@ -363,9 +367,8 @@ class VideoImportController
       _finish(ImportProblem(problemFor(e.error)));
     } on FileSystemException catch (e) {
       if (_cancel.isCancelled) return;
-      _finish(ImportProblem(e.osError?.errorCode == _noSpaceErrno
-          ? ClipProblem.noSpace
-          : ClipProblem.failed));
+      _finish(ImportProblem(
+          isStorageFull(e) ? ClipProblem.noSpace : ClipProblem.failed));
     } catch (e, stack) {
       if (_cancel.isCancelled) return;
       FlutterError.reportError(FlutterErrorDetails(

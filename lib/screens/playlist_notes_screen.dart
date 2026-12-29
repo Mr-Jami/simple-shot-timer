@@ -8,7 +8,9 @@ import '../i18n/app_localizations.dart';
 import '../models/drill_playlist.dart';
 import '../utils/insert_limit_formatter.dart';
 import '../utils/own_page.dart';
+import '../widgets/adaptive/app_text_field.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/fitted_title.dart';
 
 /// The notes of a playlist, opened for writing (issue #108): one field
 /// that fills the page, with a count of how much of it is used.
@@ -74,7 +76,7 @@ class _PlaylistNotesScreenState extends State<PlaylistNotesScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(context.tr('playlists.notes')),
+          title: FittedTitle(context.tr('playlists.notes')),
           actions: [
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
@@ -88,13 +90,11 @@ class _PlaylistNotesScreenState extends State<PlaylistNotesScreen> {
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: TextField(
+            child: AppTextField(
               controller: _controller,
               autofocus: true,
               // As tall as the page, the text starting at its top.
               expands: true,
-              maxLines: null,
-              textAlignVertical: TextAlignVertical.top,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
               // The field's own limit counts as a reader does and shows
@@ -105,11 +105,8 @@ class _PlaylistNotesScreenState extends State<PlaylistNotesScreen> {
               inputFormatters: const [
                 InsertLimitFormatter(DrillPlaylist.maxNotesLength),
               ],
-              decoration: InputDecoration(
-                hintText: context.tr('playlists.notesHint'),
-                hintMaxLines: 3,
-                border: const OutlineInputBorder(),
-              ),
+              hint: context.tr('playlists.notesHint'),
+              boxed: true,
             ),
           ),
         ),

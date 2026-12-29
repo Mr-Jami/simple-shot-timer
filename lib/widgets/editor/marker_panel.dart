@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../../i18n/app_localizations.dart';
+import '../../i18n/units.dart';
 import '../../services/video/marker_doc.dart';
 import '../../utils/time_format.dart';
 import '../repeat_button.dart';
@@ -95,14 +96,14 @@ class MarkerPanel extends StatelessWidget {
                   manual: shot.origin != ShotOrigin.detected,
                 ),
               const SizedBox(width: 12),
-              // The split under the time, as in the list of shots: side by
-              // side they wrap next to Done on a narrow screen.
+              // The split under the time, as in Review: side by side they
+              // wrap next to Done on a narrow screen.
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${formatSeconds(shot.ms - (startMs ?? 0), decimals: 3)}s',
+                      context.seconds(shot.ms - (startMs ?? 0), decimals: 3),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontFeatures: tabular),
                     ),

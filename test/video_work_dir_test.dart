@@ -88,9 +88,13 @@ void main() {
     final files =
         File('${temp.path}/tmp/cc.jami.simpleshottimer-Inbox/IMG_0042.MOV')
           ..createSync(recursive: true);
+    final ownPicker = File('${temp.path}/tmp/'
+        '.com.apple.Foundation.NSItemProvider.bK0RJ5/IMG_0042.MOV')
+      ..createSync(recursive: true);
     final other = File('${temp.path}/tmp/share.csv')..createSync();
     await work.sweep();
     expect(photos.existsSync(), isFalse);
+    expect(ownPicker.parent.existsSync(), isFalse);
     expect(files.parent.existsSync(), isFalse);
     expect(other.existsSync(), isTrue);
   });

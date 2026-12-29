@@ -10,6 +10,7 @@ import 'package:simple_shot_timer/models/drill_config.dart';
 import 'package:simple_shot_timer/models/drill_playlist.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/playlist_session.dart';
+import 'package:simple_shot_timer/models/timer_state.dart';
 import 'package:simple_shot_timer/providers/custom_drills_provider.dart';
 import 'package:simple_shot_timer/providers/drill_playlists_provider.dart';
 import 'package:simple_shot_timer/providers/playlist_player_provider.dart';
@@ -58,6 +59,17 @@ class _Player extends TimerHarness {
   DrillConfig get loaded =>
       DrillConfig.fromSettings(container.read(settingsProvider));
   DrillPlaylist get playlist => container.read(drillPlaylistsProvider).single;
+
+  /// The saved drill that is shown as selected.
+  String? get active => container.read(activeDrillProvider)?.name;
+
+  /// A tap on the saved drill [name].
+  void apply(String name, FakeAsync async) {
+    container.read(settingsProvider.notifier).applyDrill(container
+        .read(customDrillsProvider)
+        .singleWhere((d) => d.name == name));
+    async.flushMicrotasks();
+  }
 
   /// Saves A, B and C (and a Standard drill), and a playlist of [drillIds].
   void seed(
@@ -118,6 +130,35 @@ void main() {
       });
     });
 
+    test(
+        'its drill is the active one, also among drills with the same values '
+        '(#112)', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)
+          ..seed(async, drillIds: [5, 6], autoPlay: false);
+        h.container.read(customDrillsProvider.notifier)
+          ..add('A too', _a)
+          ..add('A three', _a);
+        async.flushMicrotasks();
+        h.apply('A', async);
+
+        h.player.play(h.playlist);
+        expect(h.session!.current.name, 'A too');
+        expect(h.active, 'A too');
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        h.press(h.player.startNext, async);
+        expect(h.session!.current.name, 'A three');
+        expect(h.active, 'A three');
+
+        // It stays loaded, so it stays the active one.
+        h.stopRun(async);
+        h.player.end();
+        async.flushMicrotasks();
+        expect(h.active, 'A three');
+      });
+    });
+
     test('leaves out drills that have no last beep', () {
       fakeAsync((async) {
         final h = _Player(prefs)..seed(async, drillIds: [4, 2, 4, 1]);
@@ -135,6 +176,21 @@ void main() {
       });
     });
 
+    test('takes the result of the run before off the screen (#160)', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async);
+        h.apply('A', async);
+        h.startRun(async);
+        h.source.fire(700);
+        async.flushMicrotasks();
+        h.stopRun(async);
+        expect(h.phase, TimerPhase.finished);
+        h.player.play(h.playlist);
+        expect(h.phase, TimerPhase.idle);
+        expect(h.store.strings, hasLength(1));
+      });
+    });
+
     test('each PLAY counts, also on the playlist already playing', () {
       fakeAsync((async) {
         final h = _Player(prefs)..seed(async);
@@ -142,6 +198,137 @@ void main() {
         final first = h.session!.playId;
         h.player.play(h.playlist);
         expect(h.session!.playId, isNot(first));
+      });
+    });
+  });
+
+  group('a tap on a mark (#160)', () {
+    test('goes ahead and back, and the drill waits for START', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.play(h.playlist);
+        h.player.goTo(2);
+        async.flushMicrotasks();
+        expect(h.session!.index, 2);
+        expect(h.session!.stepDone, isFalse);
+        expect(h.loaded, _c);
+        expect(h.active, 'C');
+        async.elapse(const Duration(minutes: 1));
+        expect(h.phase, TimerPhase.idle);
+
+        // Only what was run counts as done, not what was jumped over.
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        expect(h.session!.ran, {2});
+        expect(h.session!.complete, isTrue);
+
+        h.player.goTo(0);
+        async.flushMicrotasks();
+        expect(h.loaded, _a);
+        expect(h.session!.complete, isFalse);
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        expect(h.session!.ran, {0, 2});
+        // NEXT goes on in the order of the playlist from there.
+        h.press(h.player.startNext, async);
+        expect(h.session!.index, 1);
+        h.stopRun(async);
+        expect(h.session!.ran, {0, 1, 2});
+      });
+    });
+
+    test('the drill just run can be tapped to get ready for it again', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.play(h.playlist);
+        final waiting = h.session;
+        h.player.goTo(0);
+        expect(h.session, same(waiting), reason: 'it waits for START already');
+
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        h.player.goTo(0);
+        async.flushMicrotasks();
+        expect(h.phase, TimerPhase.idle);
+        expect(h.session!.stepDone, isFalse);
+        expect(h.session!.ran, {0});
+      });
+    });
+
+    test('ends a break and lets go of everything held for it', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async);
+        h.player.play(h.playlist);
+        h.press(h.player.start, async);
+        for (var s = 0; s < 60 && !h.session!.onBreak; s++) {
+          async.elapse(const Duration(seconds: 1));
+        }
+        expect(h.session!.onBreak, isTrue);
+        expect(h.env.foreground, isTrue);
+        h.player.goTo(2);
+        async.flushMicrotasks();
+        expect(h.session!.onBreak, isFalse);
+        expect(h.session!.index, 2);
+        async.elapse(const Duration(minutes: 5));
+        expect(h.phase, TimerPhase.idle, reason: 'START starts it');
+        expect(h.env.awake, isFalse);
+        expect(h.env.foreground, isFalse);
+
+        // Auto-play goes on from there.
+        h.press(h.player.start, async);
+        async.elapse(const Duration(minutes: 1));
+        expect(h.session!.complete, isTrue);
+      });
+    });
+
+    test('does nothing during a string or while one is being started', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.goTo(1);
+        expect(h.session, isNull, reason: 'no playlist');
+        h.player.play(h.playlist);
+        h.source.permissionDelay = const Duration(milliseconds: 100);
+        h.player.start();
+        h.player.goTo(2);
+        expect(h.session!.index, 0);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(h.phase, TimerPhase.running);
+        h.player.goTo(2);
+        expect(h.session!.index, 0);
+        expect(h.phase, TimerPhase.running);
+        h.stopRun(async);
+        h.player.goTo(3);
+        h.player.goTo(-1);
+        expect(h.session!.index, 0);
+      });
+    });
+
+    test('leaves a result alone that could not be saved', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.play(h.playlist);
+        h.press(h.player.start, async);
+        h.source.fire(700);
+        async.flushMicrotasks();
+        h.store.failInserts = true;
+        h.stopRun(async);
+        h.player.goTo(1);
+        async.flushMicrotasks();
+        expect(h.session!.index, 1);
+        expect(h.state.unsaved, isTrue);
+      });
+    });
+
+    test('START OVER begins with no drill done', () {
+      fakeAsync((async) {
+        final h = _Player(prefs)..seed(async, autoPlay: false);
+        h.player.play(h.playlist);
+        h.player.goTo(2);
+        h.press(h.player.start, async);
+        h.stopRun(async);
+        h.press(h.player.startOver, async);
+        expect(h.session!.ran, isEmpty);
+        expect(h.session!.index, 0);
       });
     });
   });
@@ -449,7 +636,7 @@ void main() {
 
           // The result stays on screen: no break, and nothing held for one.
           expect(h.phase, TimerPhase.finished);
-          expect(h.state.error, 'errors.saveFailed');
+          expect(h.state.saveFailure, SaveFailure.other);
           expect(h.session!.index, 0);
           expect(h.session!.stepDone, isTrue);
           expect(h.session!.onBreak, isFalse);
@@ -461,9 +648,13 @@ void main() {
 
           // So the string can still be saved.
           h.store.failInserts = false;
-          h.press(() => h.timer.addShotAfterRun(1500), async);
+          h.press(h.timer.saveAgain, async);
           expect(h.store.strings.single.label, 'Routine · A');
-          expect(h.store.strings.single.shots, hasLength(2));
+          expect(h.store.strings.single.shots, hasLength(1));
+          // And the playlist still waits for NEXT.
+          async.elapse(const Duration(minutes: 5));
+          expect(h.source.startCalls, 1);
+          expect(h.session!.index, 0);
         });
       });
     }
@@ -705,7 +896,7 @@ void main() {
   });
 
   group('the place in the playlist', () {
-    test('survives the result collapsing when the Timer tab is left', () {
+    test('survives the result that goes, as with its string deleted', () {
       fakeAsync((async) {
         final h = _Player(prefs)..seed(async, autoPlay: false);
         h.player.play(h.playlist);
@@ -757,9 +948,52 @@ void main() {
     test('when another drill is loaded', () {
       fakeAsync((async) {
         final h = playing(async);
-        h.container.read(settingsProvider.notifier).applyDrill(_c);
+        h.apply('C', async);
+        expect(h.session, isNull);
+      });
+    });
+
+    test('also when that drill has the same values (#112)', () {
+      fakeAsync((async) {
+        final h = playing(async);
+        h.container.read(customDrillsProvider.notifier).add('A too', _a);
+        async.flushMicrotasks();
+        expect(h.session, isNotNull);
+        h.apply('A too', async);
+        expect(h.session, isNull);
+        expect(h.active, 'A too');
+      });
+    });
+
+    test('but not when its own drill is loaded once more', () {
+      fakeAsync((async) {
+        final h = playing(async);
+        h.apply('A', async);
+        expect(h.session, isNotNull);
+      });
+    });
+
+    test('when two of its drills with the same values change places (#112)',
+        () {
+      fakeAsync((async) {
+        final h = _Player(prefs);
+        h.container.read(customDrillsProvider.notifier)
+          ..add('A', _a)
+          ..add('A too', _a);
+        async.flushMicrotasks();
+        final playlists = h.container.read(drillPlaylistsProvider.notifier)
+          ..add('Routine');
+        async.flushMicrotasks();
+        playlists
+          ..addDrill(1, 1)
+          ..addDrill(1, 2);
+        h.container.listen(playlistPlayerProvider, (_, __) {});
+        h.player.play(h.playlist);
+        expect(h.session!.current.name, 'A');
+        playlists.moveDrill(1, 0, 1);
         async.flushMicrotasks();
         expect(h.session, isNull);
+        expect(h.active, 'A');
       });
     });
 

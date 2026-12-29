@@ -14,13 +14,16 @@ import '../models/enums.dart';
 import '../providers/custom_drills_provider.dart';
 import '../providers/drill_playlists_provider.dart';
 import '../providers/history_provider.dart';
+import '../providers/playlist_player_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/timer_provider.dart';
 import '../providers/video_providers.dart';
 import '../services/export_service.dart';
 import '../utils/legal.dart';
 import '../utils/slider_units.dart';
+import '../widgets/adaptive/app_dialog.dart';
+import '../widgets/adaptive/app_picker_tile.dart';
 import '../widgets/confirm_dialog.dart';
-import '../widgets/drill_controls.dart';
 import '../widgets/settings_slider.dart';
 import '../widgets/settings_widgets.dart';
 import '../widgets/tab_header.dart';
@@ -40,17 +43,22 @@ String _detectionSummary(BuildContext context, AppSettings s) =>
             'sensitivity': s.sensitivityPercent,
           });
 
-/// Range-day settings: what changes between drills and sessions. Calibration
-/// lives one level down in [DetectionSettingsScreen]; saved drills have a
-/// tab of their own. The drill controls at the top are [DrillControls], the
-/// ones the drill editor shows too (issue #107).
+/// What is set once and stays. Calibration lives one level down in
+/// [DetectionSettingsScreen]; saved drills have a tab of their own. What
+/// changes between strings is set up on the Timer tab (issue #115): the
+/// first row leads there.
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.onOpenTimerSetup});
+
+  /// Goes to the Timer tab and opens Timer setup there.
+  final VoidCallback? onOpenTimerSetup;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
+    final playlistPlaying =
+        ref.watch(playlistPlayerProvider.select((p) => p != null));
     final scheme = Theme.of(context).colorScheme;
 
     return SafeArea(
@@ -62,9 +70,20 @@ class SettingsScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 8),
               children: [
-                DrillControls(
-                  config: DrillConfig.fromSettings(s),
-                  onChange: notifier.updateDrill,
+                ListTile(
+                  // A playlist decides the setup, and a change would end it.
+                  enabled: !playlistPlaying,
+                  leading: const Icon(Icons.timer_outlined),
+                  title: Text(context.tr('setup.title')),
+                  subtitle: Text(
+                    playlistPlaying
+                        ? context.tr('setup.playlistPlaying')
+                        : DrillConfig.fromSettings(s)
+                            .chipLabels(context)
+                            .join(' · '),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: onOpenTimerSetup,
                 ),
                 SettingsSection(context.tr('settings.section.beep')),
                 SettingsDoubleSlider(
@@ -77,13 +96,13 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (v) =>
                       notifier.update((c) => c.copyWith(beepVolume: v)),
                 ),
-                SwitchListTile(
+                SwitchListTile.adaptive(
                   title: Text(context.tr('settings.visualFlash')),
                   value: s.visualFlash,
                   onChanged: (v) =>
                       notifier.update((c) => c.copyWith(visualFlash: v)),
                 ),
-                SwitchListTile(
+                SwitchListTile.adaptive(
                   title: Text(context.tr('settings.hapticOnBeep')),
                   value: s.hapticOnBeep,
                   onChanged: (v) =>
@@ -102,53 +121,34 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 SettingsSection(context.tr('settings.section.display')),
-                SwitchListTile(
+                SwitchListTile.adaptive(
                   title: Text(context.tr('settings.keepScreenAwake')),
                   value: s.keepScreenAwake,
                   onChanged: (v) =>
                       notifier.update((c) => c.copyWith(keepScreenAwake: v)),
                 ),
-                ListTile(
-                  title: Text(context.tr('settings.theme')),
-                  trailing: DropdownButton<AppThemeMode>(
-                    value: s.themeMode,
-                    onChanged: (v) {
-                      if (v != null) {
-                        notifier.update((c) => c.copyWith(themeMode: v));
-                      }
-                    },
-                    items: [
-                      for (final m in AppThemeMode.values)
-                        DropdownMenuItem(
-                            value: m, child: Text(m.labelFor(context))),
-                    ],
-                  ),
+                AppPickerTile<AppThemeMode>(
+                  title: context.tr('settings.theme'),
+                  value: s.themeMode,
+                  options: [
+                    for (final m in AppThemeMode.values)
+                      (m, m.labelFor(context)),
+                  ],
+                  onChanged: (v) =>
+                      notifier.update((c) => c.copyWith(themeMode: v)),
                 ),
                 SettingsSection(context.tr('settings.section.language')),
-                ListTile(
-                  title: Text(context.tr('settings.language')),
-                  trailing: DropdownButton<String?>(
-                    value: s.localeCode,
-                    onChanged: (v) {
-                      if (v == null) {
-                        notifier
-                            .update((c) => c.copyWith(clearLocaleCode: true));
-                      } else {
-                        notifier.update((c) => c.copyWith(localeCode: v));
-                      }
-                    },
-                    items: [
-                      DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text(context.tr('settings.languageSystem')),
-                      ),
-                      for (final l in kSupportedAppLocales)
-                        DropdownMenuItem<String?>(
-                          value: l.code,
-                          child: Text(l.displayName),
-                        ),
-                    ],
-                  ),
+                AppPickerTile<String?>(
+                  title: context.tr('settings.language'),
+                  value: s.localeCode,
+                  options: [
+                    (null, context.tr('settings.languageSystem')),
+                    for (final l in kSupportedAppLocales)
+                      (l.code, l.displayName),
+                  ],
+                  onChanged: (v) => notifier.update((c) => v == null
+                      ? c.copyWith(clearLocaleCode: true)
+                      : c.copyWith(localeCode: v)),
                 ),
                 SettingsSection(context.tr('settings.section.history')),
                 const _KeepMostRecent(),
@@ -186,28 +186,25 @@ class SettingsScreen extends ConsumerWidget {
   /// restoring default settings while keeping strings and drills is the
   /// milder way out of the same dialog.
   Future<void> _confirmDeleteAll(BuildContext context, WidgetRef ref) async {
-    final scheme = Theme.of(context).colorScheme;
-    final choice = await showDialog<_WipeChoice>(
+    final choice = await showAppDialog<_WipeChoice>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(context.tr('settings.deleteAllConfirmTitle')),
+      builder: (ctx) => AppDialog(
+        title: context.tr('settings.deleteAllConfirmTitle'),
         content: Text(context.tr('settings.deleteAllConfirmBody')),
         actions: [
-          TextButton(
+          AppDialogAction(
+            label: context.tr('common.cancel'),
+            role: AppDialogRole.cancel,
             onPressed: () => Navigator.pop(ctx),
-            child: Text(context.tr('common.cancel')),
           ),
-          TextButton(
+          AppDialogAction(
+            label: context.tr('settings.resetSettingsOnly'),
             onPressed: () => Navigator.pop(ctx, _WipeChoice.settingsOnly),
-            child: Text(context.tr('settings.resetSettingsOnly')),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.error,
-              foregroundColor: scheme.onError,
-            ),
+          AppDialogAction(
+            label: context.tr('common.deleteAll'),
+            role: AppDialogRole.destructive,
             onPressed: () => Navigator.pop(ctx, _WipeChoice.everything),
-            child: Text(context.tr('common.deleteAll')),
           ),
         ],
       ),
@@ -230,6 +227,10 @@ class SettingsScreen extends ConsumerWidget {
         messenger.clearSnackBars();
         try {
           await ref.read(historyProvider.notifier).deleteAll();
+          // A string that could not be saved is on the Timer tab only.
+          if (ref.read(timerProvider).phase == TimerPhase.finished) {
+            ref.read(timerProvider.notifier).reset();
+          }
           await ExportService().deleteExports();
           await ref.read(videoWorkDirProvider).deleteAll();
           deleted = await ref.read(settingsProvider.notifier).deleteAll();

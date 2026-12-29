@@ -150,11 +150,7 @@ void main() {
           source.permissionGranted = false;
           await expectLater(
             mode.value(),
-            throwsA(isA<StateError>().having(
-              (error) => error.message,
-              'message',
-              'Microphone permission denied',
-            )),
+            throwsA(isA<MicPermissionDenied>()),
           );
           expect(source.calls, ['permission']);
           expect(detector.isRunning, isFalse);

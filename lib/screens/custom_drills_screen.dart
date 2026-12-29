@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../i18n/app_localizations.dart';
 import '../models/custom_drill.dart';
 import '../providers/custom_drills_provider.dart';
+import '../widgets/adaptive/app_menu_button.dart';
+import '../widgets/adaptive/app_segments.dart';
 import '../widgets/drill_tile.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/hold_to_move_list.dart';
@@ -39,7 +41,6 @@ class CustomDrillsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final section = ref.watch(drillsSectionProvider);
     final onDrills = section == DrillsSection.drills;
-    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       bottom: false,
       child: Column(
@@ -72,14 +73,7 @@ class CustomDrillsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: SizedBox(
               width: double.infinity,
-              child: SegmentedButton<DrillsSection>(
-                showSelectedIcon: false,
-                // The selected side inverts (ink pill, paper label), like a
-                // selected chip and the tab bar: it says where the user is.
-                style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: scheme.onSurface,
-                  selectedForegroundColor: scheme.surface,
-                ),
+              child: AppSegments<DrillsSection>(
                 segments: [
                   for (final (section, key) in [
                     (DrillsSection.drills, 'nav.drills'),
@@ -94,9 +88,9 @@ class CustomDrillsScreen extends ConsumerWidget {
                       ),
                     ),
                 ],
-                selected: {section},
-                onSelectionChanged: (s) =>
-                    ref.read(drillsSectionProvider.notifier).state = s.single,
+                selected: section,
+                onChanged: (s) =>
+                    ref.read(drillsSectionProvider.notifier).state = s,
               ),
             ),
           ),
@@ -139,9 +133,10 @@ class _DrillsList extends ConsumerWidget {
             drill: d,
             active: d.id == activeId,
             onTap: () => applyDrill(context, ref, d),
-            trailing: PopupMenuButton<_DrillAction>(
+            trailing: AppMenuButton<_DrillAction>(
+              sheetTitle: d.name,
               onSelected: (action) => _run(context, ref, d, action),
-              itemBuilder: (_) => _menuItems(context),
+              items: _menuItems(context),
             ),
           ),
         );
@@ -163,24 +158,22 @@ Future<void> _run(
       _DrillAction.delete => deleteDrill(context, ref, drill),
     };
 
-List<PopupMenuEntry<_DrillAction>> _menuItems(BuildContext context) => [
-      PopupMenuItem(
+List<AppMenuItem<_DrillAction>> _menuItems(BuildContext context) => [
+      AppMenuItem(
         value: _DrillAction.apply,
-        child: Text(context.tr('common.apply')),
+        label: context.tr('common.apply'),
       ),
-      PopupMenuItem(
+      AppMenuItem(
         value: _DrillAction.edit,
-        child: Text(context.tr('common.edit')),
+        label: context.tr('common.edit'),
       ),
-      PopupMenuItem(
+      AppMenuItem(
         value: _DrillAction.share,
-        child: Text(context.tr('share.action')),
+        label: context.tr('share.action'),
       ),
-      PopupMenuItem(
+      AppMenuItem(
         value: _DrillAction.delete,
-        child: Text(
-          context.tr('common.delete'),
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
-        ),
+        label: context.tr('common.delete'),
+        destructive: true,
       ),
     ];
