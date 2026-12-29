@@ -37,6 +37,9 @@ class _Plugin {
   int _lastId = 0;
   int? _transaction;
 
+  /// The calls so far, by their method.
+  final calls = <String>[];
+
   /// The transactions Android takes for open.
   int open = 0;
 
@@ -58,6 +61,7 @@ class _Plugin {
     if (call.method == 'getDatabasesPath') return '.';
     if (call.method == 'openDatabase') return {'id': 1};
     if (call.method == 'options' || call.method == 'closeDatabase') return null;
+    calls.add(call.method);
     final arguments = call.arguments as Map;
     final id = arguments['transactionId'] as int?;
     if (_transaction != null && id != _transaction && id != -1) {
@@ -76,6 +80,12 @@ class _Plugin {
   }
 
   Object? _run(String method, Map arguments) {
+    if (method == 'batch') {
+      return [
+        for (final step in arguments['operations'] as List)
+          {'result': _run((step as Map)['method'] as String, step)},
+      ];
+    }
     final text = arguments['sql'] as String;
     final values = [...?arguments['arguments'] as List?];
     final change = arguments['inTransaction'] as bool?;
@@ -219,6 +229,18 @@ void main() {
     expect((await soon(db.listStrings())).single.id, saved.id);
     await soon(db.insertString(string(), historyCap: 500));
     expect(await soon(db.countStrings()), 2);
+  });
+
+  test('the saved strings are read in one call, not one for each', () async {
+    for (var i = 0; i < 5; i++) {
+      await db.insertString(string(shots: [900 + i, 1200]), historyCap: 500);
+    }
+    plugin.calls.clear();
+    final held = await soon(db.listStrings());
+    expect([for (final s in held) s.shots.first.timeMs],
+        [904, 903, 902, 901, 900]);
+    // Outside a transaction, so that it can't meet a full storage's.
+    expect(plugin.calls, ['batch']);
   });
 
   test('a shot is added to the shots the string has by then', () async {

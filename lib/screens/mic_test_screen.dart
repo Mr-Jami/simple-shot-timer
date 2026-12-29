@@ -11,8 +11,7 @@ import '../i18n/app_localizations.dart';
 import '../providers/mic_access_provider.dart';
 import '../providers/providers.dart';
 import '../providers/settings_provider.dart';
-import '../services/pcm_source.dart';
-import '../utils/failures.dart';
+import '../services/page_microphone.dart';
 import '../utils/slider_units.dart';
 import '../widgets/fitted_title.dart';
 import '../widgets/mic_level_meter.dart';
@@ -39,42 +38,34 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
   double? _dominantFreqHz;
   double _dominantFreqStrength = 0;
   bool _failed = false;
-  Future<void> Function()? _release;
+  late final PageMicrophone _mic;
 
   @override
   void initState() {
     super.initState();
+    _mic = PageMicrophone(
+      ref.read(shotDetectorProvider),
+      onAnswer: ref.read(micRefusedProvider.notifier).answered,
+      onLeave: _pause,
+      onReturn: _start,
+    );
     _start();
   }
 
   Future<void> _start() async {
-    if (_release != null) return;
     final detector = ref.read(shotDetectorProvider);
-    final owner = Object();
-    _release = () => detector.release(owner);
     final settings = ref.read(settingsProvider);
-    try {
-      await detector.startMonitoring(
+    final opening = await _mic.open(
+      (owner) => detector.startMonitoring(
         owner: owner,
         bandFilterEnabled: settings.bandFilterEnabled,
         bandLowHz: settings.bandLowHz,
         bandHighHz: settings.bandHighHz,
-      );
-    } on MicPermissionDenied {
-      _release = null;
-      if (!mounted) return;
-      setState(() => _failed = false);
-      _answered(allowed: false);
-      return;
-    } catch (error, stack) {
-      logFailure('Starting the microphone', error, stack);
-      _release = null;
-      if (mounted) setState(() => _failed = true);
-      return;
-    }
-    if (!mounted) return;
-    setState(() => _failed = false);
-    _answered(allowed: true);
+      ),
+    );
+    if (!mounted || opening == MicOpening.calledOff) return;
+    setState(() => _failed = opening == MicOpening.failed);
+    if (opening != MicOpening.listening) return;
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
       final lvl = detector.lastPeak;
       setState(() {
@@ -91,13 +82,21 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
     });
   }
 
-  void _answered({required bool allowed}) =>
-      ref.read(micRefusedProvider.notifier).answered(allowed: allowed);
+  /// Nothing is heard while the app is out of sight, so nothing shows.
+  void _pause() {
+    _ticker?.cancel();
+    setState(() {
+      _level = 0;
+      _peakHold = 0;
+      _dominantFreqHz = null;
+      _dominantFreqStrength = 0;
+    });
+  }
 
   @override
   void dispose() {
     _ticker?.cancel();
-    unawaited(_release?.call());
+    _mic.dispose();
     super.dispose();
   }
 
@@ -106,7 +105,7 @@ class _MicTestScreenState extends ConsumerState<MicTestScreen> {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final threshold = settings.detectionThreshold;
-    // This page listens for as long as it is open, so it picks up where it
+    // This page listens for as long as it shows, so it picks up where it
     // was refused once the microphone is allowed in the settings.
     ref.listen(micRefusedProvider, (_, refused) {
       if (!refused) _start();

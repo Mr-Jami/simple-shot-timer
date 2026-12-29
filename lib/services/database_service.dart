@@ -186,20 +186,33 @@ class DatabaseService implements StringStore, VideoStringStore {
     await _db.update('strings', updates, where: 'id = ?', whereArgs: [id]);
   }
 
+  /// The saved strings with their shots, newest first.
+  ///
+  /// One call to the database for all of them, not one for each string: 200
+  /// strings took ten times as long that way. As a batch, so that nothing is
+  /// written between the two reads. Not [Batch.commit]: it is a
+  /// [Database.transaction] (see [_transaction]).
   Future<List<TimerString>> listStrings({int limit = 200, int offset = 0}) async {
-    final rows = await _db.query(
-      'strings',
-      orderBy: 'created_at DESC, id DESC',
-      limit: limit,
-      offset: offset,
-    );
-    final results = <TimerString>[];
-    for (final row in rows) {
-      final id = row['id'] as int;
-      final shots = await _readShots(_db, id);
-      results.add(TimerString.fromMap(row, shots: shots));
+    const page = 'ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?';
+    final batch = _db.batch()
+      ..rawQuery('SELECT * FROM strings $page', [limit, offset])
+      ..rawQuery(
+        'SELECT * FROM shots WHERE string_id IN (SELECT id FROM strings $page) '
+        'ORDER BY string_id, idx',
+        [limit, offset],
+      );
+    final [strings, shots] = [
+      for (final rows in await batch.apply())
+        (rows! as List).cast<Map<String, Object?>>(),
+    ];
+    final shotsOf = <int, List<Shot>>{};
+    for (final row in shots) {
+      (shotsOf[row['string_id']! as int] ??= []).add(Shot.fromMap(row));
     }
-    return results;
+    return [
+      for (final row in strings)
+        TimerString.fromMap(row, shots: shotsOf[row['id']] ?? []),
+    ];
   }
 
   Future<TimerString?> getString(int id) async {
