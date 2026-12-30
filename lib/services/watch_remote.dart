@@ -37,7 +37,14 @@ class WatchRemote {
       }
       return {'accepted': false, 'error': 'watch.invalid'};
     } catch (_) {
-      await stop();
+      // A late exception must not stop another run or replay a failed STOP.
+      if (action == 'start' && await ready()) {
+        try {
+          await stop();
+        } catch (_) {
+          // Report the original failure even when cleanup also fails.
+        }
+      }
       return {'accepted': false, 'error': 'watch.failed'};
     }
   }

@@ -8,6 +8,29 @@ import 'package:simple_shot_timer/models/timer_state.dart';
 import 'package:simple_shot_timer/services/watch_remote.dart';
 
 void main() {
+  test(
+      'a stale failed start cannot stop a newer drill; failed STOP is not retried',
+      () async {
+    var current = true;
+    var stops = 0;
+    final remote = WatchRemote(
+      read: TimerState.idle,
+      ready: () async => current,
+      start: () async {
+        current = false;
+        throw StateError('late failure');
+      },
+      stop: () async {
+        stops++;
+        throw StateError('save failed');
+      },
+    );
+    expect((await remote.command('start'))['accepted'], false);
+    expect(stops, 0);
+    current = true;
+    expect((await remote.command('stop'))['accepted'], false);
+    expect(stops, 1);
+  });
   test('ack only after successful start; failures remain rejected', () async {
     var state = TimerState.idle();
     final remote = WatchRemote(

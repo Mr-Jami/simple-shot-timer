@@ -106,6 +106,31 @@ void main() {
     expect(beforeForward, contains('guard !self.pending'));
   });
 
+  test('phone timeout and Flutter callback can only finish their own request',
+      () {
+    final phone = File('ios/Runner/WatchBridge.swift').readAsStringSync();
+    expect(phone, contains('self.pendingID = id'));
+    expect(phone, contains('self.pendingID == id && self.foreground'));
+    expect(phone, contains('"id": id, "action": action'));
+    final finish = phone.substring(phone.indexOf('func finish('),
+        phone.indexOf('DispatchQueue.main.asyncAfter'));
+    expect(finish, contains('guard self.pendingID == id else { return }'));
+    expect(finish.indexOf('self.pendingID = nil'),
+        greaterThan(finish.indexOf('guard self.pendingID')));
+    expect(finish, contains('replyHandler(reply)'));
+    expect(phone, contains('finish(nil, timedOut: true)'));
+    expect(
+        phone,
+        contains(
+            'finish(response, timedOut: Date().timeIntervalSince1970 >= deadline)'));
+    expect(phone, contains('self.state["ready"] = false'));
+    expect(phone, contains('"watch.noReply"'));
+    final watch =
+        File('ios/ShotTimerWatch/ShotTimerWatchApp.swift').readAsStringSync();
+    expect(
+        watch, contains('self.transportError = self.error == "watch.noReply"'));
+  });
+
   test('Swift watch uses freshness and Help state to gate remote controls', () {
     final watch = File(
       'ios/ShotTimerWatch/ShotTimerWatchApp.swift',

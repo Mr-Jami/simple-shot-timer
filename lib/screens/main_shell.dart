@@ -64,29 +64,16 @@ class _MainShellState extends ConsumerState<MainShell> {
     super.initState();
     if (WatchLink.isSupported) {
       _watch = WatchLink(
-        read: () {
-          final state = ref.read(timerProvider);
-          if (ref.read(micRefusedProvider)) {
-            return state.copyWith(error: 'mic.refused');
-          }
-          if (state.error == null && state.saveFailure != null) {
-            return state.copyWith(error: 'errors.saveFailed');
-          }
-          return state;
-        },
+        read: () => ref.read(timerProvider),
+        micRefused: () => ref.read(micRefusedProvider),
+        playlistActive: () => ref.read(playlistPlayerProvider) != null,
         runKeepAwake: () =>
             ref.read(timerProvider).inProgress ||
             ref.read(settingsProvider).keepScreenAwake,
-        start: () => ref.read(timerProvider.notifier).start(
-            allowed: () async =>
-                await _watch!.ready() &&
-                mounted &&
-                ref.read(playlistPlayerProvider) == null),
+        start: (ready) =>
+            ref.read(timerProvider.notifier).start(allowed: ready),
         stop: () => ref.read(timerProvider.notifier).stop(),
-        // A playlist owns its own start/next/break sequence on the phone.
-        canStart: () =>
-            ref.read(playlistPlayerProvider) == null &&
-            ref.read(timerProvider.notifier).canStart,
+        canStart: () => ref.read(timerProvider.notifier).canStart,
         screenReady: () =>
             mounted &&
             _index == 0 &&

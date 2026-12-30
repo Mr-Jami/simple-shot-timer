@@ -205,6 +205,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                     if action == "start" { WKInterfaceDevice.current().play(.click) }
                 } else {
                     self.error = reply["error"] as? String ?? "watch.rejected"
+                    self.transportError = self.error == "watch.noReply"
                     self.reconcileReadinessError()
                 }
             }

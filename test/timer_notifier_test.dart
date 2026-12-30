@@ -202,7 +202,7 @@ void main() {
     });
     final link = WatchLink(
       read: () => h.container.read(timerProvider),
-      start: () => h.timer.start(),
+      start: (allowed) => h.timer.start(allowed: allowed),
       stop: () => h.timer.stop(),
       screenReady: () => true,
       canStart: () => h.timer.canStart,
@@ -215,6 +215,7 @@ void main() {
       await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
           WatchLink.channel.name,
           codec.encodeMethodCall(MethodCall('command', {
+            'id': 'test-$action',
             'action': action,
             'expires': DateTime.now().millisecondsSinceEpoch + 5000,
           })),

@@ -13,7 +13,8 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     private var state: [String: Any] = ["phase": "idle", "ready": false]
     private var observed = 0.0
     private var revision = 0
-    private var pending = false
+    private var pendingID: String?
+    private var pending: Bool { pendingID != nil }
     private var idleLease = WatchIdleLease()
     private var observers: [NSObjectProtocol] = []
     private var foreground: Bool {
@@ -27,7 +28,9 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         channel.setMethodCallHandler { [weak self] call, result in
             guard let self = self else { return result(nil) }
             switch call.method {
-            case "ready": result(self.foreground)
+            case "ready":
+                guard let id = call.arguments as? String else { return result(false) }
+                result(self.pendingID == id && self.foreground)
             case "state":
                 self.state = call.arguments as? [String: Any] ?? [:]
                 self.observed = Date().timeIntervalSince1970
@@ -85,17 +88,37 @@ final class WatchBridge: NSObject, WCSessionDelegate {
             if action == "start" && self.state["canStart"] as? Bool != true {
                 replyHandler(["accepted": false, "error": "watch.busy", "state": self.snapshot()]); return
             }
-            self.pending = true
+            // Use the original command's five-second budget, not a new one per hop.
+            let id = message["id"] as! String
+            let now = Date().timeIntervalSince1970
+            let deadline = min(message["sent"] as! Double, now) + 5
+            self.pendingID = id
             self.publish() // release the idle lease before the timer takes ownership
-            self.channel.invokeMethod("command", arguments: [
-                "action": action, "expires": Int((min(message["sent"] as! Double, Date().timeIntervalSince1970) + 5) * 1000)
-            ]) { response in
-                self.pending = false
+
+            func finish(_ response: Any?, timedOut: Bool) {
+                guard self.pendingID == id else { return }
+                self.pendingID = nil
                 self.revision += 1
-                var reply = response as? [String: Any] ?? ["accepted": false, "error": "watch.unavailable"]
+                var reply: [String: Any]
+                if timedOut {
+                    // An unanswered command may have taken effect. Wait for the
+                    // next Flutter snapshot rather than replaying it or stopping a run.
+                    self.state["ready"] = false
+                    reply = ["accepted": false, "error": "watch.noReply"]
+                } else {
+                    reply = response as? [String: Any] ?? ["accepted": false, "error": "watch.unavailable"]
+                }
                 reply["state"] = self.snapshot()
                 replyHandler(reply)
                 self.publish()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0, deadline - now)) {
+                finish(nil, timedOut: true)
+            }
+            self.channel.invokeMethod("command", arguments: [
+                "id": id, "action": action, "expires": Int(deadline * 1000)
+            ]) { response in
+                finish(response, timedOut: Date().timeIntervalSince1970 >= deadline)
             }
         }
     }

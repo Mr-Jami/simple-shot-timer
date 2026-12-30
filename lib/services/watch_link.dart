@@ -15,23 +15,33 @@ class WatchLink with WidgetsBindingObserver {
 
   WatchLink(
       {required this.read,
-      required Future<void> Function() start,
+      required Future<void> Function(Future<bool> Function() ready) start,
       required this.stop,
       required this.screenReady,
       required this.canStart,
+      this.playlistActive,
+      this.micRefused,
       this.runKeepAwake}) {
-    remote = WatchRemote(read: read, start: start, stop: stop, ready: ready);
     channel.setMethodCallHandler((call) async {
       if (call.method == 'command') {
         final args = Map<String, dynamic>.from(call.arguments as Map);
-        expires = args['expires'] as int;
-        try {
-          final result = await remote.command(args['action'] as String);
-          await publish();
-          return result;
-        } finally {
-          expires = null;
-        }
+        // An older setup must never borrow a newer command's deadline.
+        final id = args['id'] as String;
+        final expires = args['expires'] as int;
+        final action = args['action'] as String;
+        // A playlist owns START/NEXT, but the watch may still stop a drill.
+        Future<bool> ready() async =>
+            await _ready(id, expires) &&
+            (action != 'start' || !_playingPlaylist);
+        final remote = WatchRemote(
+          read: _snapshot,
+          start: () => start(ready),
+          stop: stop,
+          ready: () async => await ready() && (action != 'start' || canStart()),
+        );
+        final result = await remote.command(action);
+        await publish();
+        return result;
       }
       return null;
     });
@@ -45,16 +55,42 @@ class WatchLink with WidgetsBindingObserver {
   final bool Function() screenReady;
   final bool Function() canStart;
   final bool Function()? runKeepAwake;
-  late final WatchRemote remote;
+  final bool Function()? playlistActive;
+  final bool Function()? micRefused;
+  bool get _playingPlaylist => playlistActive?.call() ?? false;
+
+  TimerState _snapshot() {
+    final state = read();
+    if (micRefused?.call() ?? false) {
+      return state.copyWith(error: 'mic.refused');
+    }
+    if (state.error == null && state.saveFailure != null) {
+      return state.copyWith(error: 'errors.saveFailed');
+    }
+    return state;
+  }
+
   Timer? heartbeat;
-  int? expires;
   bool get foreground =>
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
-  Future<bool> ready() async =>
-      (expires == null || DateTime.now().millisecondsSinceEpoch <= expires!) &&
-      foreground &&
-      screenReady() &&
-      (await channel.invokeMethod<bool>('ready') ?? false);
+  Future<bool> _ready(String id, int expires) async {
+    bool available() => !_disposed && foreground && screenReady();
+    final remaining = expires - DateTime.now().millisecondsSinceEpoch;
+    if (remaining <= 0 || !available()) return false;
+    try {
+      final current = await channel
+          .invokeMethod<bool>('ready', id)
+          .timeout(Duration(milliseconds: remaining), onTimeout: () => false);
+      return current == true &&
+          available() &&
+          DateTime.now().millisecondsSinceEpoch < expires;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   bool _disposed = false;
   Map<String, Object>? _lastMeaningful;
 
@@ -66,12 +102,12 @@ class WatchLink with WidgetsBindingObserver {
   Future<void> publish({bool onlyChanges = false}) async {
     if (_disposed) return;
     try {
-      final s = read();
+      final s = _snapshot();
       final meaningful = <String, Object>{
         'phase': s.phase.name,
         'runKeepAwake': runKeepAwake?.call() ?? false,
         'ready': foreground && screenReady(),
-        'canStart': canStart(),
+        'canStart': !_playingPlaylist && canStart(),
         'count': s.shotCount,
         'first': s.firstShotMs ?? -1,
         'total': s.lastShot?.timeMs ?? -1,

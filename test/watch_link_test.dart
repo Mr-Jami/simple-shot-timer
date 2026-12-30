@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Tareq Jami (Jami IT)
 // Additional terms under GPLv3 section 7 apply; see NOTICE.
 
+import 'dart:async';
+
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:simple_shot_timer/models/enums.dart';
 import 'package:simple_shot_timer/models/shot.dart';
@@ -10,7 +13,107 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simple_shot_timer/models/timer_state.dart';
 import 'package:simple_shot_timer/services/watch_link.dart';
 
+import 'timer_harness.dart';
+
 void main() {
+  testWidgets(
+      'a playlist owns START but not STOP; readiness returns when it ends',
+      (tester) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    SharedPreferences.setMockInitialValues({});
+    final h = TimerHarness(await SharedPreferences.getInstance());
+    var playlist = true;
+    String? active = 'first';
+    final snapshots = <Map>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(WatchLink.channel, (call) async {
+      if (call.method == 'state') snapshots.add(call.arguments as Map);
+      return call.method == 'ready' && call.arguments == active;
+    });
+    final link = WatchLink(
+        read: () => h.state,
+        start: (allowed) => h.timer.start(allowed: allowed),
+        stop: h.timer.stop,
+        screenReady: () => true,
+        canStart: () => h.timer.canStart,
+        playlistActive: () => playlist);
+    try {
+      expect((await _nativeCommand(tester, 'start'))['accepted'], false);
+      expect(snapshots.last['canStart'], false);
+      expect(h.source.permissionChecks, 0);
+      await h.timer.start();
+      expect((await _nativeCommand(tester, 'stop'))['accepted'], true);
+      expect(h.state.inProgress, false);
+      playlist = false;
+      await link.publish();
+      expect(snapshots.last['canStart'], true);
+      h.source.startDelay = const Duration(milliseconds: 300);
+      for (final change in ['playlist', 'timeout']) {
+        active = change;
+        final request = _nativeCommand(tester, 'start', id: change);
+        await tester.pump();
+        expect(h.timer.canStart, false);
+        if (change == 'playlist') {
+          playlist = true;
+        } else {
+          active = null;
+        }
+        await tester.pump(const Duration(milliseconds: 350));
+        expect((await request)['accepted'], false);
+        expect(h.phase, TimerPhase.idle);
+        expect(h.beeps.startBeeps, 0);
+        playlist = false;
+      }
+      active = 'new';
+      h.source.startDelay = Duration.zero;
+      expect(
+          (await _nativeCommand(tester, 'start', id: 'new'))['accepted'], true);
+      await h.timer.stop();
+    } finally {
+      link.dispose();
+      h.container.dispose();
+    }
+  });
+
+  testWidgets(
+      'Watch snapshots map microphone, startup and save errors in order',
+      (tester) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    var mic = false;
+    var state = TimerState.idle();
+    final errors = <String>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(WatchLink.channel, (call) async {
+      if (call.method == 'state') errors.add(call.arguments['error'] as String);
+      return true;
+    });
+    final link = WatchLink(
+        read: () => state,
+        start: (_) async {},
+        stop: () async {},
+        screenReady: () => true,
+        canStart: () => true,
+        micRefused: () => mic);
+    try {
+      await link.publish();
+      state = state.copyWith(saveFailure: SaveFailure.other);
+      await link.publish();
+      state = state.copyWith(error: 'errors.startFailed');
+      await link.publish();
+      mic = true;
+      await link.publish();
+      expect((await _nativeCommand(tester, 'start'))['error'], 'mic.refused');
+      expect(errors, [
+        '',
+        'errors.saveFailed',
+        'errors.startFailed',
+        'mic.refused',
+        'mic.refused'
+      ]);
+    } finally {
+      link.dispose();
+    }
+  });
   testWidgets(
     'events publish immediately, dedupe ticks, retain heartbeat and dispose',
     (tester) async {
@@ -27,7 +130,7 @@ void main() {
       );
       final link = WatchLink(
         read: () => state,
-        start: () async {},
+        start: (_) async {},
         stop: () async {},
         screenReady: () => ready,
         canStart: () => ready,
@@ -99,7 +202,7 @@ void main() {
     var started = false;
     final link = WatchLink(
       read: TimerState.idle,
-      start: () async {
+      start: (_) async {
         started = true;
       },
       stop: () async {},
@@ -135,7 +238,7 @@ void main() {
     var state = TimerState.idle().copyWith(phase: TimerPhase.running);
     final link = WatchLink(
       read: () => state,
-      start: () async => fail('STOP must not invoke start'),
+      start: (_) async => fail('STOP must not invoke start'),
       stop: () async {
         state = state.copyWith(phase: TimerPhase.finished);
       },
@@ -152,6 +255,70 @@ void main() {
     link.dispose();
   });
 
+  testWidgets(
+      'a lost readiness reply times out; a late reply cannot start a drill',
+      (tester) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final lost = Completer<bool>();
+    var starts = 0;
+    final ids = <Object?>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(WatchLink.channel, (call) async {
+      if (call.method != 'ready') return null;
+      ids.add(call.arguments);
+      if (ids.length == 1) return lost.future;
+      return true;
+    });
+    final link = WatchLink(
+        read: TimerState.idle,
+        start: (_) async {
+          starts++;
+        },
+        stop: () async => fail('never stop an unrelated run'),
+        screenReady: () => true,
+        canStart: () => true);
+    addTearDown(link.dispose);
+    Map? result;
+    unawaited(_nativeCommand(tester, 'start').then((r) {
+      result = r;
+    }));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 11));
+    expect(result?['accepted'], false);
+    await _nativeCommand(tester, 'start', id: 'second');
+    lost.complete(true);
+    await tester.pump();
+    expect(starts, 1);
+    expect(ids, ['first', 'second']);
+    link.dispose();
+  });
+
+  testWidgets('a stale START snapshot cannot bypass a pending STOP save',
+      (tester) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    var saving = true;
+    var starts = 0;
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(WatchLink.channel, (call) async => true);
+    final link = WatchLink(
+        read: () => TimerState.idle().copyWith(phase: TimerPhase.finished),
+        start: (_) async {
+          starts++;
+        },
+        stop: () async {},
+        screenReady: () => true,
+        canStart: () => !saving);
+    try {
+      expect((await _nativeCommand(tester, 'start'))['accepted'], false);
+      expect(starts, 0);
+      saving = false;
+      await _nativeCommand(tester, 'start', id: 'second');
+      expect(starts, 1);
+    } finally {
+      link.dispose();
+    }
+  });
+
   testWidgets('expired native command cannot start and emits rejection', (
     tester,
   ) async {
@@ -163,7 +330,7 @@ void main() {
     var starts = 0;
     final link = WatchLink(
       read: TimerState.idle,
-      start: () async {
+      start: (_) async {
         starts++;
       },
       stop: () async {},
@@ -193,7 +360,7 @@ void main() {
     });
     final link = WatchLink(
         read: () => state,
-        start: () async {},
+        start: (_) async {},
         stop: () async {},
         screenReady: () => true,
         canStart: () => false,
@@ -232,7 +399,7 @@ void main() {
     });
     final link = WatchLink(
         read: () => TimerState.idle().copyWith(phase: TimerPhase.running),
-        start: () async {},
+        start: (_) async {},
         stop: () async {
           stops++;
         },
@@ -255,6 +422,7 @@ void main() {
 Future<Map<Object?, Object?>> _nativeCommand(
   WidgetTester tester,
   String action, {
+  String id = 'first',
   bool expired = false,
 }) async {
   const codec = StandardMethodCodec();
@@ -263,6 +431,7 @@ Future<Map<Object?, Object?>> _nativeCommand(
     WatchLink.channel.name,
     codec.encodeMethodCall(
       MethodCall('command', {
+        'id': id,
         'action': action,
         'expires':
             DateTime.now().millisecondsSinceEpoch + (expired ? -1000 : 10000),
@@ -270,6 +439,5 @@ Future<Map<Object?, Object?>> _nativeCommand(
     ),
     (data) => reply = data,
   );
-  await tester.pump();
   return Map<Object?, Object?>.from(codec.decodeEnvelope(reply!) as Map);
 }
