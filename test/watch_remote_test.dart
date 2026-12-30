@@ -37,7 +37,82 @@ void main() {
         ready: () async => false);
     expect((await remote.command('start'))['accepted'], false);
     expect(calls, 0);
-    expect((await remote.command('start'))['error'],
-        'Open Shot Timer app on iPhone.');
+    expect((await remote.command('start'))['error'], 'watch.open');
+  });
+  test('countdown rejects a second start and STOP cancels it once', () async {
+    var state = TimerState.idle().copyWith(phase: TimerPhase.finished);
+    var starts = 0, stops = 0;
+    final remote = WatchRemote(
+        read: () => state,
+        ready: () async => true,
+        start: () async {
+          starts++;
+          state = state.copyWith(phase: TimerPhase.countdown);
+        },
+        stop: () async {
+          stops++;
+          state = TimerState.idle();
+        });
+    expect(await remote.command('start'), {'accepted': true});
+    expect(await remote.command('start'),
+        {'accepted': false, 'error': 'watch.invalid'});
+    expect(await remote.command('stop'), {'accepted': true});
+    expect([starts, stops], [1, 1]);
+    expect(state.phase, TimerPhase.idle);
+  });
+
+  test('unavailable STOP and unknown commands do not touch the timer',
+      () async {
+    var ready = false;
+    var calls = 0;
+    Future<void> record() async {
+      calls++;
+    }
+
+    final remote = WatchRemote(
+        read: TimerState.idle,
+        ready: () async => ready,
+        start: record,
+        stop: record);
+    expect(await remote.command('stop'),
+        {'accepted': false, 'error': 'watch.open'});
+    ready = true;
+    expect(await remote.command('restart'),
+        {'accepted': false, 'error': 'watch.invalid'});
+    expect(calls, 0);
+  });
+
+  test('failed starts preserve microphone errors and distinguish cancellation',
+      () async {
+    for (final error in [
+      null,
+      'errors.micPermissionDenied',
+      'errors.micStartFailed'
+    ]) {
+      var state = TimerState.idle();
+      final remote = WatchRemote(
+          read: () => state,
+          ready: () async => true,
+          start: () async {
+            state = state.copyWith(error: error);
+          },
+          stop: () async {});
+      expect(await remote.command('start'),
+          {'accepted': false, 'error': error ?? 'watch.cancelled'});
+    }
+  });
+
+  test('a throwing start cleans up once and reports failure', () async {
+    var stops = 0;
+    final remote = WatchRemote(
+        read: TimerState.idle,
+        ready: () async => true,
+        start: () async => throw StateError('audio setup failed'),
+        stop: () async {
+          stops++;
+        });
+    expect(await remote.command('start'),
+        {'accepted': false, 'error': 'watch.failed'});
+    expect(stops, 1);
   });
 }
