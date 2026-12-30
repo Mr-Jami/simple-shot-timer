@@ -6,6 +6,32 @@ import SwiftUI
 import WatchConnectivity
 import WatchKit
 
+// Use the watch's language even before the phone is reachable. Cache once per launch.
+private enum WatchStrings {
+    static let english = load("en") ?? [:]
+    static let localized: [String: String] = {
+        for tag in Locale.preferredLanguages {
+            guard let code = Locale(identifier: tag).language.languageCode?.identifier else { continue }
+            if code == "en" { return english }
+            if let strings = load(code) { return strings }
+        }
+        return english
+    }()
+
+    private static func load(_ language: String) -> [String: String]? {
+        guard let url = Bundle.main.url(forResource: language, withExtension: "json", subdirectory: "i18n"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode([String: String].self, from: data)
+    }
+}
+
+private func tr(_ key: String, _ value: String? = nil) -> String {
+    let text = WatchStrings.localized[key] ?? WatchStrings.english[key]
+        ?? WatchStrings.localized["watch.rejected"] ?? WatchStrings.english["watch.rejected"] ?? "—"
+    guard let value else { return text }
+    return text.replacingOccurrences(of: "{value}", with: value)
+}
+
 @main
 struct ShotTimerWatchApp: App {
     @StateObject private var model = WatchModel()
@@ -62,19 +88,19 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     }
     var status: String {
         switch pendingAction {
-        case "start": return "STARTING…"
-        case "stop": return "STOPPING…"
-        case "sync": return connecting ? "Connecting…" : (showRetry ? "Check iPhone connection" : "Refreshing…")
+        case "start": return "watch.starting"
+        case "stop": return "watch.stopping"
+        case "sync": return connecting ? "watch.connecting" : (showRetry ? "watch.connection" : "watch.refreshing")
         default: break
         }
-        if connecting { return "Connecting…" }
-        guard fresh && WCSession.default.isReachable else { return "Check iPhone connection" }
-        guard state["ready"] as? Bool == true else { return "Open Shot Timer app on iPhone." }
+        if connecting { return "watch.connecting" }
+        guard fresh && WCSession.default.isReachable else { return "watch.connection" }
+        guard state["ready"] as? Bool == true else { return "watch.open" }
         switch phase {
-        case "countdown": return "STAND BY"
-        case "running": return "LISTENING FOR SHOTS"
-        case "finished": return "FINISHED"
-        default: return "READY TO TIME SHOTS"
+        case "countdown": return "watch.standby"
+        case "running": return "watch.listening"
+        case "finished": return "watch.finished"
+        default: return "watch.ready"
         }
     }
     var canStop: Bool {
@@ -116,10 +142,9 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     // Older phone builds may still reply with the previous readiness wording.
     // These are contextual instructions, unlike a failed start/save operation.
     private func reconcileReadinessError() {
-        guard ["Keep iPhone unlocked with app open.", "Open Timer on iPhone.",
-               "Open Shot Timer app on iPhone."].contains(error) else { return }
+        guard error == "watch.open" else { return }
         error = fresh && WCSession.default.isReachable && state["ready"] as? Bool == true
-            ? "" : "Open Shot Timer app on iPhone."
+            ? "" : "watch.open"
     }
     private func apply(_ value: [String: Any]) {
         guard active, WCSession.default.isReachable,
@@ -179,7 +204,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 if reply["accepted"] as? Bool == true {
                     if action == "start" { WKInterfaceDevice.current().play(.click) }
                 } else {
-                    self.error = reply["error"] as? String ?? "Rejected. Check iPhone."
+                    self.error = reply["error"] as? String ?? "watch.rejected"
                     self.reconcileReadinessError()
                 }
             }
@@ -189,7 +214,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 self.pending = nil; self.pendingAction = nil
                 if self.fresh { self.invalidateFreshness() }
                 self.transportError = true
-                self.error = "No acknowledgement. Check iPhone; Retry Connection before trying again."
+                self.error = "watch.noReply"
             }
         })
         DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
@@ -197,7 +222,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
             self.pending = nil; self.pendingAction = nil
             if self.fresh { self.invalidateFreshness() }
             self.transportError = true
-            self.error = "No acknowledgement. Check iPhone; Retry Connection before trying again."
+            self.error = "watch.noReply"
         }
     }
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
@@ -217,12 +242,12 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     }
     var resultLines: [String] {
         let count = max(0, state["count"] as? Int ?? 0)
-        var lines = ["Shots \(count)"]
-        for (key, label) in [("first", "First"), ("total", "Total")] {
+        var lines = [tr("watch.shots", String(count))]
+        for (key, label) in [("first", "watch.first"), ("total", "watch.total")] {
             let value = count > 0 ? metric(key) : nil
-            lines.append("\(label) \(value ?? "—")")
+            lines.append(tr(label, value ?? "—"))
         }
-        if count > 1, let split = metric("split") { lines.append("Last split \(split)") }
+        if count > 1, let split = metric("split") { lines.append(tr("watch.split", split)) }
         return lines
     }
     private func metric(_ key: String) -> String? {
@@ -236,7 +261,7 @@ struct WatchTimerView: View {
     @State private var helpAtDoubleTap = false
     @ScaledMetric(relativeTo: .title2) private var statusHeight: CGFloat = 36
     private var isContextualStatus: Bool {
-        ["Check iPhone connection", "Open Shot Timer app on iPhone."].contains(model.status)
+        ["watch.connection", "watch.open"].contains(model.status)
     }
     var body: some View {
         ScrollView {
@@ -249,14 +274,14 @@ struct WatchTimerView: View {
                             .accessibilityHidden(true)
                     }
                     Group {
-                        if model.status == "STAND BY" {
-                            Text(model.status)
+                        if model.status == "watch.standby" {
+                            Text(tr(model.status))
                                 .font(.title2.weight(.bold))
                                 .foregroundStyle(Color(red: 1, green: 0.75, blue: 0))
                         } else {
-                            Text(model.status)
+                            Text(tr(model.status))
                                 .font(.title3.weight(.semibold))
-                                .foregroundStyle(["READY TO TIME SHOTS", "FINISHED"].contains(model.status)
+                                .foregroundStyle(["watch.ready", "watch.finished"].contains(model.status)
                                                  ? Color.white.opacity(0.7) : Color.white)
                         }
                     }
@@ -269,9 +294,10 @@ struct WatchTimerView: View {
                 .frame(minHeight: statusHeight, alignment: .top)
                 .accessibilityAddTraits(.isHeader)
                 Button { model.performPrimaryAction() } label: {
-                    Label(model.primaryAction == "stop" ? "STOP" : "START",
+                    Label(tr(model.primaryAction == "stop" ? "watch.stop" : "watch.start"),
                           systemImage: model.primaryAction == "stop" ? "stop.fill" : "play.fill")
                         .font(.system(size: 28, weight: .bold))
+                        .lineLimit(1).minimumScaleFactor(0.6)
                         .frame(maxWidth: .infinity, minHeight: 70)
                         .foregroundStyle(model.primaryAction == "stop" ? Color.white : Color.black)
                         .background(model.primaryAction == "stop" ? Color.red : Color.white, in: Capsule())
@@ -280,18 +306,18 @@ struct WatchTimerView: View {
                 .disabled(!model.canPerformPrimaryAction)
                 .handGestureShortcut(.primaryAction)
                 if model.resultsAreStale {
-                    Text("Results (stale)").foregroundStyle(.orange).font(.caption)
+                    Text(tr("watch.stale")).foregroundStyle(.orange).font(.caption)
                 }
                 ForEach(model.resultLines, id: \.self) { Text($0) }
                 if model.showDoubleTapTip {
                     VStack(alignment: .center, spacing: 6) {
-                        Text("Try Double Tap").font(.headline)
+                        Text(tr("watch.tip")).font(.headline)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .multilineTextAlignment(.center)
-                        Text("Raise your wrist, then tap your thumb and index finger together twice to start or stop.")
+                        Text(tr("watch.tipBody"))
                             .font(.caption)
-                        Button("Got it") { model.dismissDoubleTapTip() }
-                        Button("Learn how") {
+                        Button(tr("watch.gotIt")) { model.dismissDoubleTapTip() }
+                        Button(tr("watch.learn")) {
                             helpAtDoubleTap = true
                             model.helpPresented = true
                         }
@@ -304,14 +330,14 @@ struct WatchTimerView: View {
                     helpAtDoubleTap = false
                     model.helpPresented = true
                 } label: {
-                    Label("Help", systemImage: "info.circle").font(.caption)
+                    Label(tr("watch.help"), systemImage: "info.circle").font(.caption)
                 }.buttonStyle(.plain).padding(.top, 16).padding(.bottom, 8)
-                if !model.error.isEmpty { Text(model.error).font(.caption).foregroundStyle(.orange) }
+                if !model.error.isEmpty { Text(tr(model.error)).font(.caption).foregroundStyle(.orange) }
                 if let error = model.state["error"] as? String, !error.isEmpty {
-                    Text("Phone: \(error)").font(.caption).foregroundStyle(.orange)
+                    Text(tr("watch.phone", tr(error))).font(.caption).foregroundStyle(.orange)
                 }
                 if model.showRetry {
-                    Button("Retry Connection") { model.send("sync") }.disabled(model.pending != nil)
+                    Button(tr("watch.retry")) { model.send("sync") }.disabled(model.pending != nil)
                 }
             }.monospacedDigit()
         }
@@ -327,17 +353,17 @@ struct WatchHelpView: View {
         ScrollViewReader { reader in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Using the watch").font(.headline)
-                    Text("START uses the delay selected on iPhone. STOP during countdown cancels it and STOP while running finishes the run.")
+                    Text(tr("watch.using")).font(.headline)
+                    Text(tr("watch.controls"))
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Double Tap").font(.headline)
-                        Text("Raise your wrist and tap your thumb and index finger together twice. On a supported Apple Watch, Double Tap activates the current eligible START or STOP button. You can always tap the screen instead.")
-                        Text("Check Settings on Apple Watch: Gestures → Double Tap. On some watchOS versions, look under Tap Gestures. Availability and wording depend on your watch and watchOS. This app does not automatically enable the setting.")
+                        Text(tr("watch.gesture")).font(.headline)
+                        Text(tr("watch.gestureBody"))
+                        Text(tr("watch.settings"))
                     }.id("doubleTap")
-                    Text("Keep iPhone ready").font(.headline)
-                    Text("Leave iPhone awake and unlocked with Shot Timer in the foreground and the Timer tab visible.")
-                    Text("Listen to iPhone").font(.headline)
-                    Text("The phone plays the beep and detects shots. The watch only controls the timer and displays the results.")
+                    Text(tr("watch.keep")).font(.headline)
+                    Text(tr("watch.keepBody"))
+                    Text(tr("watch.listen")).font(.headline)
+                    Text(tr("watch.listenBody"))
                 }.font(.caption).frame(maxWidth: .infinity, alignment: .leading)
             }
             .onAppear {

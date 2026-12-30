@@ -80,10 +80,10 @@ final class WatchBridge: NSObject, WCSessionDelegate {
                 replyHandler(["accepted": true, "state": self.snapshot()]); return
             }
             guard !self.pending, self.state["ready"] as? Bool == true else {
-                replyHandler(["accepted": false, "error": "Open Shot Timer app on iPhone.", "state": self.snapshot()]); return
+                replyHandler(["accepted": false, "error": "watch.open", "state": self.snapshot()]); return
             }
             if action == "start" && self.state["canStart"] as? Bool != true {
-                replyHandler(["accepted": false, "error": "Timer busy. Wait for readiness.", "state": self.snapshot()]); return
+                replyHandler(["accepted": false, "error": "watch.busy", "state": self.snapshot()]); return
             }
             self.pending = true
             self.publish() // release the idle lease before the timer takes ownership
@@ -92,7 +92,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
             ]) { response in
                 self.pending = false
                 self.revision += 1
-                var reply = response as? [String: Any] ?? ["accepted": false, "error": "Phone timer unavailable."]
+                var reply = response as? [String: Any] ?? ["accepted": false, "error": "watch.unavailable"]
                 reply["state"] = self.snapshot()
                 replyHandler(reply)
                 self.publish()

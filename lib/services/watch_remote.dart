@@ -17,10 +17,7 @@ class WatchRemote {
 
   Future<Map<String, Object>> command(String action) async {
     if (!await ready()) {
-      return {
-        'accepted': false,
-        'error': 'Open Shot Timer app on iPhone.'
-      };
+      return {'accepted': false, 'error': 'watch.open'};
     }
     try {
       if (action == 'start' &&
@@ -31,18 +28,17 @@ class WatchRemote {
             read().phase == TimerPhase.running;
         return {
           'accepted': accepted,
-          if (!accepted)
-            'error': read().error ?? 'Start cancelled. Check iPhone.'
+          if (!accepted) 'error': read().error ?? 'watch.cancelled'
         };
       }
       if (action == 'stop') {
         await stop();
         return {'accepted': true};
       }
-      return {'accepted': false, 'error': 'Timer busy or invalid command.'};
+      return {'accepted': false, 'error': 'watch.invalid'};
     } catch (_) {
       await stop();
-      return {'accepted': false, 'error': 'Timer failed. Check iPhone.'};
+      return {'accepted': false, 'error': 'watch.failed'};
     }
   }
 }

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		535354574154434849434F03 /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 535354574154434849434F04 /* i18n */; };
 		535354574154434849434F01 /* Watch Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 535354574154434849434F02 /* Assets.xcassets */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		2D9B6DD643E1F48D69D20A28 /* ShotTimerWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 72E7F1B825222A48380E7F61 /* ShotTimerWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -74,6 +75,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		535354574154434849434F04 /* i18n */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ../assets/i18n; sourceTree = SOURCE_ROOT; };
 		535354574154434849434F02 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -182,6 +184,7 @@
 			children = (
 				535354574154434849434F02 /* Assets.xcassets */,
 				3692E181DC01266ABEA94DB5 /* ShotTimerWatchApp.swift */,
+				535354574154434849434F04 /* i18n */,
 			);
 			path = ShotTimerWatch;
 			sourceTree = "<group>";
@@ -400,6 +403,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				535354574154434849434F01 /* Watch Assets.xcassets in Resources */,
+				535354574154434849434F03 /* i18n in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

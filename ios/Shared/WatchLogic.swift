@@ -7,14 +7,14 @@ import Foundation
 final class WatchCommandGate {
     private var seen: [String: Double] = [:]
     func reject(_ message: [String: Any], now: Double, foreground: Bool) -> String? {
-        guard foreground else { return "Open Shot Timer app on iPhone." }
+        guard foreground else { return "watch.open" }
         guard let id = message["id"] as? String, UUID(uuidString: id) != nil,
               let sent = message["sent"] as? Double, sent.isFinite,
               now - sent >= -2, now - sent <= 5,
               let action = message["action"] as? String,
-              ["start", "stop", "sync"].contains(action) else { return "Invalid or expired command." }
+              ["start", "stop", "sync"].contains(action) else { return "watch.expired" }
         seen = seen.filter { now - $0.value < 10 }
-        guard seen[id] == nil else { return "Duplicate command ignored." }
+        guard seen[id] == nil else { return "watch.duplicate" }
         seen[id] = now
         return nil
     }
