@@ -86,7 +86,8 @@ void main() {
       () async {
     for (final error in [
       null,
-      'errors.micPermissionDenied',
+      'mic.refused',
+      'errors.startFailed',
       'errors.micStartFailed'
     ]) {
       var state = TimerState.idle();

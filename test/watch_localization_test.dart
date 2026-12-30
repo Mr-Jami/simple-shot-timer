@@ -41,7 +41,8 @@ void main() {
           reason: lang);
       for (final key in {
         ...keys,
-        'errors.micPermissionDenied',
+        'mic.refused',
+        'errors.startFailed',
         'errors.micStartFailed',
         'errors.saveFailed'
       }) {
