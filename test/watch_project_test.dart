@@ -44,6 +44,34 @@ void main() {
     expect(embeddedProduct, contains('fileRef = $product'));
   });
 
+  final watchConfigs = _entry(
+    project,
+    _reference(_target(project, 'ShotTimerWatch'),
+        'Build configuration list for PBXNativeTarget "ShotTimerWatch"'),
+  );
+  for (final mode in ['Debug', 'Profile', 'Release']) {
+    test('watch $mode uses Flutter versions and watchOS build settings', () {
+      final config = _entry(project, _reference(watchConfigs, mode));
+      expect(config, contains(r'MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";'));
+      expect(config,
+          contains(r'CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";'));
+      expect(config, contains('GENERATE_INFOPLIST_FILE = YES;'));
+      final base = RegExp(r'baseConfigurationReference = ([0-9A-F]{24})')
+          .firstMatch(config);
+      expect(base, isNotNull);
+      expect(_entry(project, base!.group(1)!),
+          contains('path = Flutter/Generated.xcconfig;'));
+      expect(config, contains('SDKROOT = watchos;'));
+      expect(
+          config, contains('SUPPORTED_PLATFORMS = "watchos watchsimulator";'));
+      expect(config, contains(r'ARCHS = "$(ARCHS_STANDARD)";'));
+      expect(
+          config,
+          contains(
+              r'CONFIGURATION_BUILD_DIR = "$(BUILD_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)";'));
+    });
+  }
+
   test('watch resources point to the shared translation folder', () {
     final watch = _target(project, 'ShotTimerWatch');
     final resources = _entry(project, _reference(watch, 'Resources'));
