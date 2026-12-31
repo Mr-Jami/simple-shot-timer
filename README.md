@@ -366,8 +366,23 @@ Bundle and uploads it to Google Play.
 
 - **Tag push** matching `v*.*.*` (e.g. `v1.0.0`) — publishes to the
   `internal` track.
-- **Manual** via the *Run workflow* button — choose the track (`internal`,
-  `alpha`, `beta`, `production`).
+- **Manual** via the *Run workflow* button — choose the track:
+
+  | Track | In the Play Console | Who gets the build |
+  | --- | --- | --- |
+  | `internal` | Internal testing | Up to 100 testers you name |
+  | `alpha` | Closed testing | Members of the tester group |
+  | `beta` | Open testing | Everyone who joins from the store listing |
+  | `production` | Production | All users |
+
+To publish code that isn't released yet to a testing track, pick the branch
+and type the coming version (e.g. `3.0.0`) into *version*. Otherwise the
+build carries the version in `pubspec.yaml`, on `main` the last released one.
+Production takes no *version*. The *What's new* text of a test build is that
+of the latest GitHub Release; change it in the Play Console if needed.
+
+Open testing has to be set up once in the Play Console (*Test and release →
+Testing → Open testing*): choose the countries and enter a feedback address.
 
 ### Required GitHub secrets
 

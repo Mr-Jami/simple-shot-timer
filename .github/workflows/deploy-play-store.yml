@@ -7,9 +7,24 @@ on:
   workflow_dispatch:
     inputs:
       track:
-        description: 'Play Store track (internal, alpha, beta, production)'
+        description: >-
+          Who gets the build: internal = internal testing, alpha = closed
+          testing (the tester group), beta = open testing (everyone can
+          join), production = all users
         required: true
-        default: 'internal'
+        type: choice
+        default: internal
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      version:
+        description: >-
+          Version for a test build of unreleased code, e.g. 3.0.0. Empty: the
+          version in pubspec.yaml. Not for production.
+        required: false
+        default: ''
 
 jobs:
   deploy:
@@ -25,6 +40,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Check the version input
+        # Before the long build: a typo fails here, in seconds. Production
+        # always gets the released version, the one in pubspec.yaml.
+        env:
+          TRACK: ${{ inputs.track }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$VERSION" ] && ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version must look like 3.0.0, got '$VERSION'"
+            exit 1
+          fi
+          if [ -n "$VERSION" ] && [ "$TRACK" = production ]; then
+            echo "::error::version is for test builds only, leave it empty for production"
+            exit 1
+          fi
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -72,12 +103,16 @@ jobs:
         # github.run_number gives us a monotonically increasing integer per
         # workflow run, which Play Store requires for every upload. The
         # versionName (e.g. 1.2.3) still comes from pubspec.yaml, which
-        # release-please manages on its release PR.
+        # release-please manages on its release PR, unless the version input
+        # overrides it.
         # --obfuscate and --split-debug-info make the Dart code about 1.2 MB
         # smaller; its stack traces then need the symbols kept below
         # (flutter symbolize -i <trace> -d app.android-arm64.symbols).
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           flutter build appbundle --release \
+            ${VERSION:+--build-name="$VERSION"} \
             --build-number=${{ github.run_number }} \
             --obfuscate --split-debug-info="$PWD/build/symbols" \
             --extra-gen-snapshot-options=--save-obfuscation-map="$PWD/build/symbols/obfuscation-map.json"
