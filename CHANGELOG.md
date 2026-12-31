@@ -1,5 +1,48 @@
 # Changelog
 
+## [3.0.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v2.7.0...v3.0.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **video:** The video editor no longer has the stats, the shot list, the label, the notes and the penalty. They are in Review.
+* **timer:** The mode, the start delay and the par time are now set on the Timer tab, no longer in Settings.
+
+### Features
+
+* **drills:** move a drill in a playlist by holding its row, with no handle next to the remove button ([#150](https://github.com/Mr-Jami/simple-shot-timer/issues/150)) ([13bbdf1](https://github.com/Mr-Jami/simple-shot-timer/commit/13bbdf1a44db1f4f7be24024f702aaff8f01d266))
+* **drills:** the app asks before you save a drill in your playlists as a Standard drill, which they would skip ([#151](https://github.com/Mr-Jami/simple-shot-timer/issues/151)) ([97d4c42](https://github.com/Mr-Jami/simple-shot-timer/commit/97d4c425b2651d593d49e043527120ee84d404db))
+* **history:** undo a deleted string or shot, and delete a string from Review ([#139](https://github.com/Mr-Jami/simple-shot-timer/issues/139)) ([95546b5](https://github.com/Mr-Jami/simple-shot-timer/commit/95546b55b433ca0990c99c379425d57b0127343c))
+* jump to any drill of a playlist by tapping its mark, a result stays until the next START, and sheets close with a drag from anywhere ([#161](https://github.com/Mr-Jami/simple-shot-timer/issues/161)) ([3285c31](https://github.com/Mr-Jami/simple-shot-timer/commit/3285c31dea55317bd8a5d53fdfa4a73e83b14b3d))
+* **timer:** change the mode, the start delay and the par time right on the Timer tab ([#148](https://github.com/Mr-Jami/simple-shot-timer/issues/148)) ([de94291](https://github.com/Mr-Jami/simple-shot-timer/commit/de94291f21cc04a70849eec1dfc288208de2ff83))
+* **timer:** see the drill, the par time and a much larger time while a string runs ([#149](https://github.com/Mr-Jami/simple-shot-timer/issues/149)) ([8635994](https://github.com/Mr-Jami/simple-shot-timer/commit/86359941a96479052068bed842ecef2aa17986a8))
+* **timer:** see why the microphone is needed, and get to the settings when it is not allowed ([#145](https://github.com/Mr-Jami/simple-shot-timer/issues/145)) ([f97ddea](https://github.com/Mr-Jami/simple-shot-timer/commit/f97ddea7acc58d756c87f629f209518913ab4e12))
+* **ui:** on iPhone, switches, dialogs, menus and text fields now look like iOS ([#158](https://github.com/Mr-Jami/simple-shot-timer/issues/158)) ([ecea066](https://github.com/Mr-Jami/simple-shot-timer/commit/ecea066e1bab4800e393ecc5d5283c28fe4ca590))
+* **video:** a larger video in the editor, which is now only for START and the shots ([#152](https://github.com/Mr-Jami/simple-shot-timer/issues/152)) ([68f654d](https://github.com/Mr-Jami/simple-shot-timer/commit/68f654d05999faa5e246957c56d1f59ae3e7cb76))
+* **video:** see the whole video with its overlay while you choose the export options ([#153](https://github.com/Mr-Jami/simple-shot-timer/issues/153)) ([adca1ee](https://github.com/Mr-Jami/simple-shot-timer/commit/adca1eef3f90b784c9f9339e2f4e4e896f2cd9cb))
+
+
+### Bug Fixes
+
+* **drills:** the drill you tap is shown as selected, even when another one has the same settings ([#147](https://github.com/Mr-Jami/simple-shot-timer/issues/147)) ([2b654fd](https://github.com/Mr-Jami/simple-shot-timer/commit/2b654fdbfc10d5bd2ff5792f4dce040bb646115f))
+* **i18n:** long page titles are no longer cut off, and in Russian every page shows one unit and the right counts ([#157](https://github.com/Mr-Jami/simple-shot-timer/issues/157)) ([918ce6d](https://github.com/Mr-Jami/simple-shot-timer/commit/918ce6d4a016a38fe65f8b1c6443c733fad060d7))
+* **review:** a label or note is saved as you type, and no longer lost on Back ([#135](https://github.com/Mr-Jami/simple-shot-timer/issues/135)) ([87f63a3](https://github.com/Mr-Jami/simple-shot-timer/commit/87f63a329c60b1d315392bfd028de632d20d5bd3))
+* **review:** Add shot accepts a decimal comma and only times from 0 to 999.99 s ([#137](https://github.com/Mr-Jami/simple-shot-timer/issues/137)) ([502ebae](https://github.com/Mr-Jami/simple-shot-timer/commit/502ebaea3a99d1ab41ffed1d48ed6d2cfad0e44b))
+* **settings:** "Keep most recent" asks before it deletes saved strings ([#140](https://github.com/Mr-Jami/simple-shot-timer/issues/140)) ([d55e393](https://github.com/Mr-Jami/simple-shot-timer/commit/d55e393c4fbd0b114e70866bf3f6b5e932595b6b))
+* **share:** tapping Share again while the share sheet is open no longer shows an error ([#142](https://github.com/Mr-Jami/simple-shot-timer/issues/142)) ([5aa54e0](https://github.com/Mr-Jami/simple-shot-timer/commit/5aa54e090d0ac69966ebe577e9a13458e64a752d))
+* **timer:** Add shot after a run asks for the time, and a shot's time can be changed in Review ([#138](https://github.com/Mr-Jami/simple-shot-timer/issues/138)) ([3044f72](https://github.com/Mr-Jami/simple-shot-timer/commit/3044f726682200b86a49a3f99dc66edf7f928b82))
+* **timer:** the start flash can now be seen in the light theme ([#143](https://github.com/Mr-Jami/simple-shot-timer/issues/143)) ([7285b18](https://github.com/Mr-Jami/simple-shot-timer/commit/7285b181f5a3eb6e5702a13a750505791c0aa9cc))
+* **timer:** the time no longer jumps back when the start beep sounds ([#141](https://github.com/Mr-Jami/simple-shot-timer/issues/141)) ([b06cab4](https://github.com/Mr-Jami/simple-shot-timer/commit/b06cab4a72a3f9a3b0df890328372d1e37e08239))
+* **ui:** errors say in your language what to do, and a failed save can be tried again ([#146](https://github.com/Mr-Jami/simple-shot-timer/issues/146)) ([203673e](https://github.com/Mr-Jami/simple-shot-timer/commit/203673ecfd35957ac2c8638f2661c81db425984e))
+* **ui:** see at a glance which option is selected and which switches are off ([#144](https://github.com/Mr-Jami/simple-shot-timer/issues/144)) ([884615f](https://github.com/Mr-Jami/simple-shot-timer/commit/884615f9967aab0a816efce57e4b0a724446e4fd))
+* **video:** the button that deletes a string from the video editor says so, in every language ([#156](https://github.com/Mr-Jami/simple-shot-timer/issues/156)) ([7cbb003](https://github.com/Mr-Jami/simple-shot-timer/commit/7cbb003ca0ebc1cc4c2d2aabdd3d5e53eae6d9cd))
+
+
+### Performance
+
+* general improvements: the last string shows at once when you open the app, and the microphone test stops listening when you leave it ([#162](https://github.com/Mr-Jami/simple-shot-timer/issues/162)) ([4dbb11e](https://github.com/Mr-Jami/simple-shot-timer/commit/4dbb11e8b646440e98338686792998f4d07a9c58))
+* **video:** exporting a video takes half as long or less, and long strings no longer take many minutes ([#155](https://github.com/Mr-Jami/simple-shot-timer/issues/155)) ([d21d911](https://github.com/Mr-Jami/simple-shot-timer/commit/d21d911d70a8ff52d6000148d9a5395d8d8317d7))
+
 ## [2.7.0](https://github.com/Mr-Jami/simple-shot-timer/compare/v2.6.0...v2.7.0) (2026-12-20)
 
 
