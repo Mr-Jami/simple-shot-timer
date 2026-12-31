@@ -565,8 +565,8 @@ Built and maintained by [Tareq Jami](https://tareqjami.de) of
 Hamburg, Germany. The app ships under `cc.jami.simpleshottimer` on
 [Google Play](https://play.google.com/store/apps/details?id=cc.jami.simpleshottimer)
 and the [App Store](https://apps.apple.com/app/simple-shot-timer/id6819042653);
-on Android, see [JOIN_TESTING.md](JOIN_TESTING.md) to get new builds early
-through the beta. Bugs and feedback: [GitHub Issues](https://github.com/Mr-Jami/simple-shot-timer/issues).
+see [JOIN_TESTING.md](JOIN_TESTING.md) to get new builds early through the
+beta, on iPhone and Android. Bugs and feedback: [GitHub Issues](https://github.com/Mr-Jami/simple-shot-timer/issues).
 
 ## License
 
