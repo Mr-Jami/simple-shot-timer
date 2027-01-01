@@ -142,7 +142,9 @@ void main() {
     final bundleIds = {
       for (final m in RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = ([\w.]+);')
           .allMatches(project))
-        if (!m[1]!.endsWith('.RunnerTests')) m[1]!,
+        // The watch companion does not handle the phone's universal links.
+        if (!m[1]!.endsWith('.RunnerTests') && !m[1]!.endsWith('.watchkitapp'))
+          m[1]!,
     };
     expect(bundleIds, hasLength(1));
     final apps = detail['appIDs'] as List<dynamic>;

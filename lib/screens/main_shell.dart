@@ -11,10 +11,12 @@ import '../i18n/app_localizations.dart';
 import '../models/drill_import.dart';
 import '../models/enums.dart';
 import '../providers/app_busy_provider.dart';
+import '../providers/mic_access_provider.dart';
 import '../providers/playlist_player_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/timer_provider.dart';
 import '../services/video/clip_audio_source.dart';
+import '../services/watch_link.dart';
 import '../utils/motion.dart';
 import '../widgets/adaptive/app_navigation_bar.dart';
 import '../widgets/flash_overlay.dart';
@@ -55,6 +57,52 @@ class _MainShellState extends ConsumerState<MainShell> {
   static const int _drillsTab = 1;
 
   int _index = 0;
+  WatchLink? _watch;
+
+  @override
+  void initState() {
+    super.initState();
+    if (WatchLink.isSupported) {
+      _watch = WatchLink(
+        read: () => ref.read(timerProvider),
+        micRefused: () => ref.read(micRefusedProvider),
+        playlistActive: () => ref.read(playlistPlayerProvider) != null,
+        runKeepAwake: () =>
+            ref.read(timerProvider).inProgress ||
+            ref.read(settingsProvider).keepScreenAwake,
+        start: (ready) =>
+            ref.read(timerProvider.notifier).start(allowed: ready),
+        stop: () => ref.read(timerProvider.notifier).stop(),
+        canStart: () => ref.read(timerProvider.notifier).canStart,
+        screenReady: () =>
+            mounted &&
+            _index == 0 &&
+            (ModalRoute.of(context)?.isCurrent ?? false),
+      );
+      // listenManual is owned by this ConsumerState and closed on unmount.
+      ref.listenManual(timerProvider, (_, __) => _watch?.stateChanged());
+      ref.listenManual(micRefusedProvider, (_, __) => _watch?.stateChanged());
+      ref.listenManual(
+          playlistPlayerProvider, (_, __) => _watch?.stateChanged());
+      ref.listenManual(settingsProvider, (_, __) => _watch?.stateChanged());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // ModalRoute.isCurrent registers a dependency: push/pop changes readiness.
+    ModalRoute.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _watch?.stateChanged();
+    });
+  }
+
+  @override
+  void dispose() {
+    _watch?.dispose();
+    super.dispose();
+  }
 
   /// The tabs that lead to another one. With their callbacks they can't be
   /// constant like the rest, so they are built once: a rebuild of the shell,
@@ -111,6 +159,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     if (index == _index) return;
     if (_index == 0) ref.read(timerProvider.notifier).clearError();
     setState(() => _index = index);
+    _watch?.stateChanged();
   }
 
   @override
