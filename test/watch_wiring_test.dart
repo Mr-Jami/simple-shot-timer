@@ -49,6 +49,11 @@ void main() {
       expect(help, isNot(contains('performPrimaryAction')));
     },
   );
+  test('the watch does not add a haptic to the start acknowledgement', () {
+    final watch = File('ios/ShotTimerWatch/ShotTimerWatchApp.swift')
+        .readAsStringSync();
+    expect(watch, isNot(contains('WKInterfaceDevice.current().play(')));
+  });
   test('status reserves stable primary control space', () {
     final watch = File(
       'ios/ShotTimerWatch/ShotTimerWatchApp.swift',

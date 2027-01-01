@@ -4,7 +4,6 @@
 
 import SwiftUI
 import WatchConnectivity
-import WatchKit
 
 // Use the watch's language even before the phone is reachable. Cache once per launch.
 private enum WatchStrings {
@@ -203,9 +202,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 guard self.pending == id else { return }
                 self.pending = nil; self.pendingAction = nil
                 if let state = reply["state"] as? [String: Any] { self.apply(state) }
-                if reply["accepted"] as? Bool == true {
-                    if action == "start" { WKInterfaceDevice.current().play(.click) }
-                } else {
+                if reply["accepted"] as? Bool != true {
                     self.error = reply["error"] as? String ?? "watch.rejected"
                     self.transportError = self.error == "watch.noReply"
                     self.reconcileReadinessError()

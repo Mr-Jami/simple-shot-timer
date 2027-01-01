@@ -5,7 +5,7 @@ Use Apple Watch (watchOS 11+) to control the timer and view results. The iPhone 
 ## Start and stop
 
 1. On iPhone, allow microphone access, choose a drill and delay, and leave the **Timer** tab open. Keep the phone awake and unlocked.
-2. Tap **START** on the watch or use Double Tap. The watch buzz confirms that the iPhone accepted your start request. **The drill begins when the iPhone beeps, not when the watch buzzes.**
+2. Tap **START** on the watch or use Double Tap. **The drill begins when the iPhone beeps.**
 3. Tap **STOP** or use Double Tap again. This cancels a countdown or ends an active run.
 
 The watch shows shot count, first shot time, total time and, after two shots, the last split.
