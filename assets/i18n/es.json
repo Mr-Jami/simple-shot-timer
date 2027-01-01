@@ -424,6 +424,8 @@
   "watch.connection": "Comprueba la conexión con el iPhone",
   "watch.refreshing": "Actualizando…",
   "watch.open": "Abre Shot Timer en el iPhone.",
+  "watch.micFirst": "Pulsa START en el iPhone y permite el acceso al micrófono.",
+  "watch.micDenied": "Activa el acceso al micrófono para Shot Timer en Ajustes del iPhone.",
   "watch.standby": "EN ESPERA",
   "watch.listening": "ESCUCHANDO",
   "watch.finished": "FINALIZADO",

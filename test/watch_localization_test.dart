@@ -51,6 +51,35 @@ void main() {
       }
     }
   });
+  test('mic instructions distinguish first use from denial in every locale',
+      () {
+    for (final lang in ['en', 'de', 'es', 'fi', 'fr', 'pl', 'pt', 'ru']) {
+      final strings =
+          jsonDecode(File('assets/i18n/$lang.json').readAsStringSync()) as Map;
+      expect(strings['watch.micFirst'], contains(strings['home.start']),
+          reason: lang);
+      expect(strings['watch.micDenied'], contains('Shot Timer'), reason: lang);
+      expect(strings['watch.micDenied'], isNot(strings['watch.micFirst']));
+    }
+  });
+  test('only a fresh foreground Timer snapshot can show mic instructions', () {
+    final phone = File('ios/Runner/WatchBridge.swift').readAsStringSync();
+    expect(phone, contains('recordPermission == .granted'));
+    expect(phone, isNot(contains('requestRecordPermission')));
+    expect(phone, contains('if screenReady && phoneActive'));
+    expect(phone,
+        contains('case .undetermined: value["micHint"] = "watch.micFirst"'));
+    expect(
+        phone, contains('case .denied: value["micHint"] = "watch.micDenied"'));
+    expect(phone, contains('value["ready"] = screenReady && foreground'));
+    final status = watch.substring(
+        watch.indexOf('var status: String'), watch.indexOf('var canStop:'));
+    expect(
+        status, contains('return state["micHint"] as? String ?? "watch.open"'));
+    expect(status.indexOf('return "watch.connection"'),
+        inInclusiveRange(0, status.indexOf('state["micHint"]')));
+    expect(watch, contains('"watch.micFirst", "watch.micDenied"'));
+  });
   test('watch can load help and errors offline, with English fallback', () {
     expect(watch, contains('Locale.preferredLanguages'));
     expect(watch, contains('subdirectory: "i18n"'));

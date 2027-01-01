@@ -17,10 +17,11 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     private var pending: Bool { pendingID != nil }
     private var idleLease = WatchIdleLease()
     private var observers: [NSObjectProtocol] = []
+    private var phoneActive: Bool {
+        UIApplication.shared.applicationState == .active && UIApplication.shared.isProtectedDataAvailable
+    }
     private var foreground: Bool {
-        UIApplication.shared.applicationState == .active &&
-        UIApplication.shared.isProtectedDataAvailable &&
-        AVAudioSession.sharedInstance().recordPermission == .granted
+        phoneActive && AVAudioSession.sharedInstance().recordPermission == .granted
     }
     init(messenger: FlutterBinaryMessenger) {
         channel = FlutterMethodChannel(name: "cc.jami.simpleshottimer/watch", binaryMessenger: messenger)
@@ -52,7 +53,16 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     }
     private func snapshot(forceUnavailable: Bool = false) -> [String: Any] {
         var value = state
-        value["ready"] = !forceUnavailable && foreground && (state["ready"] as? Bool == true) && !pending
+        let screenReady = !forceUnavailable && (state["ready"] as? Bool == true) && !pending
+        value["ready"] = screenReady && foreground
+        // Only the phone requests access. Explain the next step without enabling remote commands.
+        if screenReady && phoneActive {
+            switch AVAudioSession.sharedInstance().recordPermission {
+            case .undetermined: value["micHint"] = "watch.micFirst"
+            case .denied: value["micHint"] = "watch.micDenied"
+            default: break
+            }
+        }
         value["canStart"] = value["ready"] as? Bool == true && state["canStart"] as? Bool == true
         if pending { value["phase"] = "preparing" }
         value["revision"] = revision

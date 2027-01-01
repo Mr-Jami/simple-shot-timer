@@ -424,6 +424,8 @@
   "watch.connection": "Tarkista iPhone-yhteys",
   "watch.refreshing": "Päivitetään…",
   "watch.open": "Avaa Shot Timer iPhonessa.",
+  "watch.micFirst": "Napauta iPhonessa ALOITA ja salli mikrofonin käyttö.",
+  "watch.micDenied": "Salli Shot Timerin käyttää mikrofonia iPhonen asetuksissa.",
   "watch.standby": "ODOTA",
   "watch.listening": "KUUNNELLAAN",
   "watch.finished": "PÄÄTTYNYT",

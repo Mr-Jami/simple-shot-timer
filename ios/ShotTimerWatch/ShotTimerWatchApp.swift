@@ -95,7 +95,9 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         }
         if connecting { return "watch.connecting" }
         guard fresh && WCSession.default.isReachable else { return "watch.connection" }
-        guard state["ready"] as? Bool == true else { return "watch.open" }
+        guard state["ready"] as? Bool == true else {
+            return state["micHint"] as? String ?? "watch.open"
+        }
         switch phase {
         case "countdown": return "watch.standby"
         case "running": return "watch.listening"
@@ -143,8 +145,8 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     // These are contextual instructions, unlike a failed start/save operation.
     private func reconcileReadinessError() {
         guard error == "watch.open" else { return }
-        error = fresh && WCSession.default.isReachable && state["ready"] as? Bool == true
-            ? "" : "watch.open"
+        // The current status already explains whether to open the phone or allow the mic.
+        if fresh && WCSession.default.isReachable { error = "" }
     }
     private func apply(_ value: [String: Any]) {
         guard active, WCSession.default.isReachable,
@@ -262,7 +264,7 @@ struct WatchTimerView: View {
     @State private var helpAtDoubleTap = false
     @ScaledMetric(relativeTo: .title2) private var statusHeight: CGFloat = 36
     private var isContextualStatus: Bool {
-        ["watch.connection", "watch.open"].contains(model.status)
+        ["watch.connection", "watch.open", "watch.micFirst", "watch.micDenied"].contains(model.status)
     }
     var body: some View {
         ScrollView {
@@ -334,7 +336,8 @@ struct WatchTimerView: View {
                     Label(tr("watch.help"), systemImage: "info.circle").font(.caption)
                 }.buttonStyle(.plain).padding(.top, 16).padding(.bottom, 8)
                 if !model.error.isEmpty { Text(tr(model.error)).font(.caption).foregroundStyle(.orange) }
-                if let error = model.state["error"] as? String, !error.isEmpty {
+                if let error = model.state["error"] as? String, !error.isEmpty,
+                   !(error == "mic.refused" && model.status == "watch.micDenied") {
                     Text(tr("watch.phone", tr(error))).font(.caption).foregroundStyle(.orange)
                 }
                 if model.showRetry {
